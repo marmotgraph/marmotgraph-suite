@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button, Spinner } from "react-bootstrap";
 
 /** A save button which reports that the save was successful for a moment. */
-export default function SaveButton({ disabled, onSave }: { disabled: boolean; onSave: () => Promise<boolean> }) {
+export default function SaveButton({ disabled = false, onSave }: { disabled?: boolean; onSave: () => Promise<boolean> }) {
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
 
   useEffect(() => {

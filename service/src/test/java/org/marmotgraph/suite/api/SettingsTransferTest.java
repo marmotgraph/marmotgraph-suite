@@ -115,11 +115,14 @@ class SettingsTransferTest {
         when(spaces.getSpecification("unspecified")).thenReturn(new SpaceSpecification(null, "unspecified", false, false, false, false));
         when(setup.listRoleDefinitions()).thenReturn(List.of(new JsonLdDocument(Map.of("_key", "specified:owner", "email", "owner@example.org"))));
         when(tenants.list()).thenReturn(List.of("default", "mytenant"));
-        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant")));
-        when(tenants.getCss("mytenant")).thenReturn(CSS);
+        when(tenants.get(anyString())).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant")));
+        when(tenants.getCss(anyString())).thenReturn(CSS);
+        when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.of(List.of("specified")));
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
-        when(tenants.getLogo("mytenant", true)).thenReturn(Optional.empty());
+        when(tenants.getLogo(anyString(), eq(true))).thenReturn(Optional.empty());
+        when(tenants.getLogo("default", false)).thenReturn(Optional.empty());
         when(tenants.getBackground(anyString(), anyBoolean())).thenReturn(Optional.empty());
+        when(tenants.getFavicon("default")).thenReturn(Optional.empty());
         when(tenants.getFavicon("mytenant")).thenReturn(Optional.of("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8)));
         when(tools.listCategories()).thenReturn(List.of(new ToolCategory(SEARCH, "Search", "<svg/>")));
         when(tools.listDefinitions()).thenReturn(List.of(new ToolDefinition(DATASET_SEARCH, "Dataset search", null,
@@ -136,19 +139,22 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.permissions[0].space").value("specified"))
                 .andExpect(jsonPath("$.permissions[0].role").value("owner"))
                 .andExpect(jsonPath("$.permissions[0].claims.email").value("owner@example.org"))
-                // The default tenant can't be modified - it is left out
-                .andExpect(jsonPath("$.tenants.length()").value(1))
-                .andExpect(jsonPath("$.tenants[0].name").value("mytenant"))
-                .andExpect(jsonPath("$.tenants[0].theme.font.fontFamily").value("Inter"))
-                .andExpect(jsonPath("$.tenants[0].theme.customCss").value(".custom { color: red; }"))
-                .andExpect(jsonPath("$.tenants[0].images.length()").value(2))
-                .andExpect(jsonPath("$.tenants[0].images[0].image").value("logo"))
-                .andExpect(jsonPath("$.tenants[0].images[0].darkMode").value(false))
-                .andExpect(jsonPath("$.tenants[0].images[0].contentType").value("image/png"))
-                .andExpect(jsonPath("$.tenants[0].images[0].data").value(Base64.getEncoder().encodeToString(PNG)))
-                .andExpect(jsonPath("$.tenants[0].images[1].image").value("favicon"))
-                .andExpect(jsonPath("$.tenants[0].images[1].darkMode").doesNotExist())
-                .andExpect(jsonPath("$.tenants[0].images[1].contentType").value("image/svg+xml"))
+                // The default tenant is exported as well - it never has a space restriction
+                .andExpect(jsonPath("$.tenants.length()").value(2))
+                .andExpect(jsonPath("$.tenants[0].name").value("default"))
+                .andExpect(jsonPath("$.tenants[0].spaceRestriction").doesNotExist())
+                .andExpect(jsonPath("$.tenants[1].name").value("mytenant"))
+                .andExpect(jsonPath("$.tenants[1].spaceRestriction[0]").value("specified"))
+                .andExpect(jsonPath("$.tenants[1].theme.font.fontFamily").value("Inter"))
+                .andExpect(jsonPath("$.tenants[1].theme.customCss").value(".custom { color: red; }"))
+                .andExpect(jsonPath("$.tenants[1].images.length()").value(2))
+                .andExpect(jsonPath("$.tenants[1].images[0].image").value("logo"))
+                .andExpect(jsonPath("$.tenants[1].images[0].darkMode").value(false))
+                .andExpect(jsonPath("$.tenants[1].images[0].contentType").value("image/png"))
+                .andExpect(jsonPath("$.tenants[1].images[0].data").value(Base64.getEncoder().encodeToString(PNG)))
+                .andExpect(jsonPath("$.tenants[1].images[1].image").value("favicon"))
+                .andExpect(jsonPath("$.tenants[1].images[1].darkMode").doesNotExist())
+                .andExpect(jsonPath("$.tenants[1].images[1].contentType").value("image/svg+xml"))
                 .andExpect(jsonPath("$.tools.categories[0].name").value("Search"))
                 .andExpect(jsonPath("$.tools.categories[0].id").doesNotExist())
                 .andExpect(jsonPath("$.tools.definitions[0].name").value("Dataset search"))
@@ -194,7 +200,8 @@ class SettingsTransferTest {
                   ],
                   "tenants": [{"name": "mytenant", "title": "My Tenant",
                     "theme": {"font": {"fontFamily": "Inter"}, "colors": {"brandColors": {"primary": "#000"}}, "customCss": ".a {}"},
-                    "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}]}],
+                    "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}],
+                    "spaceRestriction": ["project"]}],
                   "tools": {
                     "categories": [{"name": "Search", "icon": "<svg/>"}, {"name": "Dashboards"}],
                     "definitions": [
@@ -210,9 +217,9 @@ class SettingsTransferTest {
                         .contentType(MediaType.APPLICATION_JSON).content(document))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(9))
-                .andExpect(jsonPath("$[0].section").value("tenants"))
-                .andExpect(jsonPath("$[0].error").doesNotExist())
-                .andExpect(jsonPath("$[1].section").value("spaces"))
+                .andExpect(jsonPath("$[0].section").value("spaces"))
+                .andExpect(jsonPath("$[1].section").value("tenants"))
+                .andExpect(jsonPath("$[1].error").doesNotExist())
                 .andExpect(jsonPath("$[2].item").value("owner (project)"))
                 .andExpect(jsonPath("$[2].error").doesNotExist())
                 .andExpect(jsonPath("$[3].item").value("unknown (global)"))
@@ -225,11 +232,13 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$[8].error").value("The category \"Missing\" doesn't exist"));
 
         var order = inOrder(tenants, spaces, setup, tools);
+        // The spaces have to exist before a tenant can be restricted to them
+        order.verify(spaces).createOrUpdateSpecification(eq("project"), any());
         order.verify(tenants).define(eq("mytenant"), any());
         order.verify(tenants).setFont(eq("mytenant"), any());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);
-        order.verify(spaces).createOrUpdateSpecification(eq("project"), any());
+        order.verify(tenants).setSpaceRestriction("mytenant", List.of("project"));
         order.verify(setup).createRoleDefinition(RoleMapping.OWNER, Map.of("email", "owner@example.org"), "project");
         order.verify(tools).updateCategory(SEARCH, "Search", "<svg/>");
         order.verify(tools).createCategory("Dashboards", null);
@@ -266,8 +275,12 @@ class SettingsTransferTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].error").value("Forbidden (403)"))
-                .andExpect(jsonPath("$[1].error").value("The default tenant can not be modified"))
+                .andExpect(jsonPath("$[1].error").doesNotExist())
                 .andExpect(jsonPath("$[2].error").exists());
+        // The default tenant can be modified as well - an existing restriction is kept if the export doesn't contain one
+        verify(tenants).define(eq("default"), any());
+        verify(tenants, never()).removeSpaceRestriction(anyString());
+        verify(tenants, never()).setSpaceRestriction(anyString(), any());
     }
 
     @Test

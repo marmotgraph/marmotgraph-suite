@@ -11,8 +11,10 @@ to delete permissions.
 
 ## Tenants
 
-Define the tenants of the core together with their branding - colors, font and custom stylesheet. Requires the
-permission to manage tenants.
+Define the tenants of the core together with their branding - colors, font and custom stylesheet - and the spaces they
+cover. A tenant covers all spaces unless it is restricted to some of them (the spaces have to exist). The `default`
+tenant can be customized like any other: whatever another tenant doesn't define is taken from it. It always covers all
+spaces. Requires the permission to manage tenants.
 
 ## Tools
 
@@ -38,8 +40,9 @@ tools and permissions after the database has been wiped or to transfer them to a
 - **Spaces** - the settings of every space you manage which has a specification (auto release, client space, defer
   cache). The types assigned to a space are not part of the export.
 - **Permissions** - the claims of every role, global and per space.
-- **Tenants** - every tenant except the default one, with its definition, theme (font, colors, custom stylesheet) and
-  images (logos, backgrounds and favicon).
+- **Tenants** - every tenant including the default one, with its definition, theme (font, colors, custom stylesheet),
+  images (logos, backgrounds and favicon) and space restriction. Tenants are imported after the spaces, so they can be
+  restricted to spaces of the same file.
 - **Tools** - the categories with their icons and the tools with their claims. Tools refer to their category by name.
 
 You can choose which sections to export and, after selecting a file, which of the sections it contains to import. Only

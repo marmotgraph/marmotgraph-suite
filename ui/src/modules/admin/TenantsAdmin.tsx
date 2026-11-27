@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
+import { fetchSpaces } from "../../services/spaces";
 import {
   Colors,
   defineTenant,
@@ -16,6 +17,9 @@ import {
   setColors,
   setCustomCss,
   setFont,
+  setSpaceRestriction,
+  fetchSpaceRestriction,
+  SpaceRestriction,
   Tenant,
   TENANT_NAME_PATTERN,
   TenantDefinition,
@@ -154,7 +158,6 @@ export default function TenantsAdmin() {
 type Modify = (action: (token: string, name: string) => Promise<void>) => Promise<boolean>;
 
 function TenantDetails({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
-  const disabled = !tenant.editable;
   return (
     <div className="instance-focus-panel admin-details">
       <div className="instance-header">
@@ -162,26 +165,30 @@ function TenantDetails({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Mo
         <h2 className="instance-name">{tenant.title || tenant.name}</h2>
         <div className="admin-identifier">{tenant.name}</div>
       </div>
-      {disabled && (
+      {tenant.defaultTenant && (
         <Alert variant="info" className="py-2">
-          The "{tenant.name}" tenant is provided by the core and can not be modified.
+          Whatever another tenant doesn't define is taken from the "{tenant.name}" tenant - and from the built-in values of the
+          core if this tenant doesn't define it either.
         </Alert>
       )}
       <Tabs defaultActiveKey="general" className="mb-3">
         <Tab eventKey="general" title="General">
-          <GeneralForm tenant={tenant} disabled={disabled} modify={modify} />
+          <GeneralForm tenant={tenant} modify={modify} />
         </Tab>
         <Tab eventKey="font" title="Font">
-          <FontForm font={tenant.theme.font} disabled={disabled} modify={modify} />
+          <FontForm font={tenant.theme.font} modify={modify} />
         </Tab>
         <Tab eventKey="colors" title="Colors">
-          <ColorsForm colors={tenant.theme.colors} disabled={disabled} modify={modify} />
+          <ColorsForm colors={tenant.theme.colors} modify={modify} />
         </Tab>
         <Tab eventKey="images" title="Images">
-          <ImagesForm name={tenant.name} disabled={disabled} modify={modify} />
+          <ImagesForm name={tenant.name} modify={modify} />
         </Tab>
         <Tab eventKey="css" title="Custom CSS">
-          <CustomCssForm css={tenant.theme.customCss} disabled={disabled} modify={modify} />
+          <CustomCssForm css={tenant.theme.customCss} modify={modify} />
+        </Tab>
+        <Tab eventKey="spaces" title="Spaces">
+          <SpacesForm tenant={tenant} modify={modify} />
         </Tab>
         <Tab eventKey="resultingCss" title="Resulting CSS">
           <pre className="admin-code admin-resulting-css">{tenant.css}</pre>
@@ -194,11 +201,9 @@ function TenantDetails({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Mo
 
 function DefinitionFields({
   definition,
-  disabled,
   onChange,
 }: Readonly<{
   definition: TenantDefinition;
-  disabled: boolean;
   onChange: (definition: TenantDefinition) => void;
 }>) {
   return (
@@ -207,7 +212,6 @@ function DefinitionFields({
         <Form.Label>Title</Form.Label>
         <Form.Control
           size="sm"
-          disabled={disabled}
           value={definition.title ?? ""}
           onChange={(e) => onChange({ ...definition, title: e.target.value })}
         />
@@ -217,7 +221,6 @@ function DefinitionFields({
         <Form.Control
           size="sm"
           type="email"
-          disabled={disabled}
           value={definition.contactEmail ?? ""}
           onChange={(e) => onChange({ ...definition, contactEmail: e.target.value })}
         />
@@ -226,7 +229,6 @@ function DefinitionFields({
         <Form.Label>Copyright</Form.Label>
         <Form.Control
           size="sm"
-          disabled={disabled}
           value={definition.copyright ?? ""}
           onChange={(e) => onChange({ ...definition, copyright: e.target.value })}
         />
@@ -235,7 +237,7 @@ function DefinitionFields({
   );
 }
 
-function GeneralForm({ tenant, disabled, modify }: Readonly<{ tenant: Tenant; disabled: boolean; modify: Modify }>) {
+function GeneralForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
   const [definition, setDefinition] = useState<TenantDefinition>({
     title: tenant.title,
     contactEmail: tenant.contactEmail,
@@ -243,19 +245,19 @@ function GeneralForm({ tenant, disabled, modify }: Readonly<{ tenant: Tenant; di
   });
   return (
     <Form onSubmit={(e) => e.preventDefault()}>
-      <DefinitionFields definition={definition} disabled={disabled} onChange={setDefinition} />
+      <DefinitionFields definition={definition} onChange={setDefinition} />
       {tenant.idNamespace && (
         <Form.Group className="mb-3">
           <Form.Label>Id namespace</Form.Label>
           <Form.Control size="sm" readOnly plaintext value={tenant.idNamespace} />
         </Form.Group>
       )}
-      <SaveButton disabled={disabled} onSave={() => modify((token, name) => defineTenant(token, name, definition))} />
+      <SaveButton onSave={() => modify((token, name) => defineTenant(token, name, definition))} />
     </Form>
   );
 }
 
-function FontForm({ font: initial, disabled, modify }: Readonly<{ font: Font; disabled: boolean; modify: Modify }>) {
+function FontForm({ font: initial, modify }: Readonly<{ font: Font; modify: Modify }>) {
   const [draft, setDraft] = useState<Font>(initial ?? {});
   return (
     <Form onSubmit={(e) => e.preventDefault()}>
@@ -263,7 +265,6 @@ function FontForm({ font: initial, disabled, modify }: Readonly<{ font: Font; di
         <Form.Label>Font URL</Form.Label>
         <Form.Control
           size="sm"
-          disabled={disabled}
           placeholder="https://fonts.googleapis.com/css?family=..."
           value={draft.url ?? ""}
           onChange={(e) => setDraft({ ...draft, url: e.target.value })}
@@ -274,13 +275,12 @@ function FontForm({ font: initial, disabled, modify }: Readonly<{ font: Font; di
         <Form.Label>Font family</Form.Label>
         <Form.Control
           size="sm"
-          disabled={disabled}
           placeholder="'Roboto', sans-serif"
           value={draft.fontFamily ?? ""}
           onChange={(e) => setDraft({ ...draft, fontFamily: e.target.value })}
         />
       </Form.Group>
-      <SaveButton disabled={disabled} onSave={() => modify((token, name) => setFont(token, name, draft))} />
+      <SaveButton onSave={() => modify((token, name) => setFont(token, name, draft))} />
     </Form>
   );
 }
@@ -291,7 +291,7 @@ function pickerValue(color: string | null | undefined): string | undefined {
   return match ? `#${match[1]}` : undefined;
 }
 
-function ColorsForm({ colors: initial, disabled, modify }: Readonly<{ colors: Colors; disabled: boolean; modify: Modify }>) {
+function ColorsForm({ colors: initial, modify }: Readonly<{ colors: Colors; modify: Modify }>) {
   const [draft, setDraft] = useState<Colors>(initial);
   const change = (group: string, color: string, value: string) =>
     setDraft({ ...draft, [group]: { ...draft[group], [color]: value } });
@@ -313,7 +313,7 @@ function ColorsForm({ colors: initial, disabled, modify }: Readonly<{ colors: Co
                       type="color"
                       size="sm"
                       className="admin-color-picker"
-                      disabled={disabled || !picker}
+                      disabled={!picker}
                       title={picker ? "Pick a color" : "Only available for colors in the format #rrggbb(aa)"}
                       value={picker ?? "#000000"}
                       // Keeps the alpha channel of the previous value (the picker doesn't support it)
@@ -322,7 +322,6 @@ function ColorsForm({ colors: initial, disabled, modify }: Readonly<{ colors: Co
                     <Form.Control
                       size="sm"
                       className="admin-code"
-                      disabled={disabled}
                       isInvalid={!value?.trim()}
                       value={value ?? ""}
                       onChange={(e) => change(group, color, e.target.value)}
@@ -337,12 +336,12 @@ function ColorsForm({ colors: initial, disabled, modify }: Readonly<{ colors: Co
         </fieldset>
       ))}
       {missing && <p className="text-danger small">All colors are required.</p>}
-      <SaveButton disabled={disabled || missing} onSave={() => modify((token, name) => setColors(token, name, draft))} />
+      <SaveButton disabled={missing} onSave={() => modify((token, name) => setColors(token, name, draft))} />
     </Form>
   );
 }
 
-function ImagesForm({ name, disabled, modify }: Readonly<{ name: string; disabled: boolean; modify: Modify }>) {
+function ImagesForm({ name, modify }: Readonly<{ name: string; modify: Modify }>) {
   const { coreUrl } = useConfig();
   const [version, setVersion] = useState(() => Date.now());
   const variants: { image: TenantImage; darkMode: boolean; label: string }[] = (
@@ -376,7 +375,7 @@ function ImagesForm({ name, disabled, modify }: Readonly<{ name: string; disable
             />
           </div>
           <Form.Label
-            className={`btn btn-sm btn-outline-secondary mt-2 d-inline-flex align-items-center ${disabled ? "disabled" : ""}`}
+            className="btn btn-sm btn-outline-secondary mt-2 d-inline-flex align-items-center"
           >
             <Upload size={14} className="me-1" />
             Upload
@@ -384,7 +383,6 @@ function ImagesForm({ name, disabled, modify }: Readonly<{ name: string; disable
               type="file"
               accept="image/*"
               hidden
-              disabled={disabled}
               onChange={(e) => {
                 void upload(image, darkMode, e.target.files?.[0]);
                 e.target.value = "";
@@ -397,7 +395,7 @@ function ImagesForm({ name, disabled, modify }: Readonly<{ name: string; disable
   );
 }
 
-function CustomCssForm({ css: initial, disabled, modify }: Readonly<{ css: string; disabled: boolean; modify: Modify }>) {
+function CustomCssForm({ css: initial, modify }: Readonly<{ css: string; modify: Modify }>) {
   const [css, setCss] = useState(initial ?? "");
   return (
     <Form onSubmit={(e) => e.preventDefault()}>
@@ -406,14 +404,103 @@ function CustomCssForm({ css: initial, disabled, modify }: Readonly<{ css: strin
           as="textarea"
           rows={12}
           className="admin-code"
-          disabled={disabled}
           placeholder=".my-class { ... }"
           value={css}
           onChange={(e) => setCss(e.target.value)}
         />
         <Form.Text muted>Appended to the stylesheet generated from the font and colors of the tenant.</Form.Text>
       </Form.Group>
-      <SaveButton disabled={disabled} onSave={() => modify((token, name) => setCustomCss(token, name, css))} />
+      <SaveButton onSave={() => modify((token, name) => setCustomCss(token, name, css))} />
+    </Form>
+  );
+}
+
+/**
+ * Restricts the tenant to some spaces - or lets it cover all of them. The default tenant always covers all spaces.
+ * Spaces the tenant is restricted to but which aren't listed for the user are offered as well (so they aren't lost on save).
+ */
+function SpacesForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
+  const { getAccessToken } = useAuth();
+  const [restriction, setRestriction] = useState<SpaceRestriction>();
+  const [spaces, setSpaces] = useState<string[]>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    if (tenant.defaultTenant) {
+      return;
+    }
+    getAccessToken()
+      .then((token) => Promise.all([fetchSpaceRestriction(token, tenant.name), fetchSpaces(token)]))
+      .then(([r, s]) => {
+        setRestriction(r);
+        setSpaces(s.map((space) => space.identifier));
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [getAccessToken, tenant.name, tenant.defaultTenant]);
+
+  if (tenant.defaultTenant) {
+    return <p className="admin-transfer-hint">The "{tenant.name}" tenant always covers all spaces - it can not be restricted.</p>;
+  }
+  if (error) {
+    return <Alert variant="danger">{error}</Alert>;
+  }
+  if (restriction === undefined || !spaces) {
+    return (
+      <div className="admin-loading">
+        <Spinner animation="border" size="sm" /> Loading spaces...
+      </div>
+    );
+  }
+
+  const selectable = [...new Set([...spaces, ...(restriction ?? [])])].sort((a, b) => a.localeCompare(b));
+  const toggle = (space: string, checked: boolean) =>
+    setRestriction((current) => (checked ? [...(current ?? []), space] : (current ?? []).filter((s) => s !== space)));
+
+  return (
+    <Form onSubmit={(e) => e.preventDefault()}>
+      <fieldset className="mb-3">
+        <legend className="admin-kicker">Covered spaces</legend>
+        <Form.Check
+          type="radio"
+          id="tenant-spaces-all"
+          name="tenant-spaces"
+          label="All spaces"
+          checked={restriction === null}
+          onChange={() => setRestriction(null)}
+        />
+        <Form.Check
+          type="radio"
+          id="tenant-spaces-restricted"
+          name="tenant-spaces"
+          label="Only the selected spaces"
+          checked={restriction !== null}
+          onChange={() => setRestriction([])}
+        />
+      </fieldset>
+      {restriction !== null && (
+        <fieldset className="mb-3">
+          <legend className="admin-kicker">
+            Spaces <span className="admin-result-count">{`${restriction.length} of ${selectable.length} selected`}</span>
+          </legend>
+          {selectable.length === 0 ? (
+            <p className="admin-empty">No spaces exist yet.</p>
+          ) : (
+            <div className="admin-checklist">
+              {selectable.map((space) => (
+                <Form.Check
+                  key={space}
+                  id={`tenant-space-${space}`}
+                  label={space}
+                  checked={restriction.includes(space)}
+                  onChange={(e) => toggle(space, e.target.checked)}
+                />
+              ))}
+            </div>
+          )}
+          {restriction.length === 0 && <Form.Text muted>Without a selected space, the tenant covers no spaces at all.</Form.Text>}
+        </fieldset>
+      )}
+      <SaveButton onSave={() => modify((token, name) => setSpaceRestriction(token, name, restriction))} />
     </Form>
   );
 }
@@ -491,7 +578,7 @@ function CreateTenantModal({
             />
             <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>
           </Form.Group>
-          <DefinitionFields definition={definition} disabled={false} onChange={setDefinition} />
+          <DefinitionFields definition={definition} onChange={setDefinition} />
           <Form.Text muted>The theme (font, colors, images) can be customized once the tenant is created.</Form.Text>
         </Form>
       </Modal.Body>

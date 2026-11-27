@@ -13,7 +13,7 @@ type FakeKeycloak = Record<string, unknown> & { init: ReturnType<typeof vi.fn>; 
 const keycloaks = vi.hoisted(() => ({ created: [] as unknown[], authenticated: true }));
 
 vi.mock("../services/embedding", () => embedding);
-vi.mock("./ConfigContext", () => ({ useConfig: () => ({ authUrl: "a", authTokenUrl: "t", authClientId: "c" }) }));
+vi.mock("./ConfigContext", () => ({ useConfig: () => ({ authUrl: "a", authTokenUrl: "t", authClientId: "c", tenant: "acme" }) }));
 vi.mock("keycloak-js", () => ({
   default: class {
     authenticated = false;
@@ -21,6 +21,7 @@ vi.mock("keycloak-js", () => ({
     refreshToken = "refresh";
     idToken = "id";
     login = vi.fn();
+    createLoginUrl = vi.fn(async () => "https://auth.example.org/auth?client_id=c&state=s");
     init = vi.fn(async () => {
       this.authenticated = keycloaks.authenticated;
     });
@@ -43,6 +44,16 @@ const renderProvider = async () => {
 };
 const last = () => keycloaks.created[keycloaks.created.length - 1] as FakeKeycloak;
 
+describe("withTenant", () => {
+  it("adds the tenant to the authorization request", async () => {
+    const { withTenant } = await import("./AuthContext");
+    expect(withTenant("https://auth.example.org/auth?client_id=c", "my tenant")).toBe(
+      "https://auth.example.org/auth?client_id=c&tenant=my+tenant",
+    );
+    expect(withTenant("https://auth.example.org/auth?client_id=c", undefined)).toBe("https://auth.example.org/auth?client_id=c");
+  });
+});
+
 describe("AuthProvider", () => {
   beforeEach(() => {
     keycloaks.created = [];
@@ -58,6 +69,13 @@ describe("AuthProvider", () => {
 
     expect(last().init).toHaveBeenCalledWith(expect.objectContaining({ onLoad: "login-required" }));
     expect(screen.getByText("app")).toBeInTheDocument();
+  });
+
+  it("passes the tenant of the deployment to the login", async () => {
+    await renderProvider();
+
+    const createLoginUrl = last().createLoginUrl as () => Promise<string>;
+    await expect(createLoginUrl()).resolves.toBe("https://auth.example.org/auth?client_id=c&state=s&tenant=acme");
   });
 
   it("only checks for an existing session when embedded", async () => {

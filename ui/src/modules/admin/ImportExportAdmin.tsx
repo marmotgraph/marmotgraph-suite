@@ -95,7 +95,7 @@ function ExportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
       <div className="admin-space-body admin-transfer-body">
         <p className="admin-transfer-hint">
           Downloads the selected settings as a JSON file. Spaces are exported with their settings but without the types assigned
-          to them. Tenants include their theme and images.
+          to them. Tenants include their theme, images and space restriction.
         </p>
         {error && (
           <Alert variant="danger" dismissible onClose={() => setError(undefined)}>

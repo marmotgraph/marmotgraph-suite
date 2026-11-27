@@ -26,9 +26,12 @@ export interface Tenant extends TenantDefinition {
   theme: Theme;
   /** The resulting stylesheet of the tenant as provided by the core (generated from its theme) */
   css?: string;
-  /** false for the default tenant which can not be modified */
-  editable: boolean;
+  /** true for the default tenant - the fallback for whatever another tenant doesn't define, it always covers all spaces */
+  defaultTenant: boolean;
 }
+
+/** The spaces a tenant is restricted to (possibly none) - null if it covers all spaces. */
+export type SpaceRestriction = string[] | null;
 
 export type TenantImage = "logo" | "background" | "favicon";
 
@@ -52,6 +55,17 @@ export function fetchTenant(accessToken: string, name: string): Promise<Tenant> 
 /** Creates the tenant - or updates its definition if it already exists. */
 export function defineTenant(accessToken: string, name: string, definition: TenantDefinition): Promise<void> {
   return send("PUT", base(name), "save the tenant", accessToken, definition);
+}
+
+export function fetchSpaceRestriction(accessToken: string, name: string): Promise<SpaceRestriction> {
+  return getJson<{ spaces: SpaceRestriction }>(`${base(name)}/spaceRestriction`, "the space restriction", accessToken).then(
+    (r) => r.spaces ?? null,
+  );
+}
+
+/** Restricts the tenant to the spaces (replacing the previous restriction) - or lifts the restriction for null. */
+export function setSpaceRestriction(accessToken: string, name: string, spaces: SpaceRestriction): Promise<void> {
+  return send("PUT", `${base(name)}/spaceRestriction`, "save the space restriction", accessToken, { spaces });
 }
 
 export function setFont(accessToken: string, name: string, font: Font): Promise<void> {

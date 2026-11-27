@@ -72,9 +72,12 @@ public class SettingsTransfer {
     public record SpaceSettings(String identifier, boolean autoRelease, boolean clientSpace, boolean deferCache) {
     }
 
+    /**
+     * @param spaceRestriction the spaces the tenant is restricted to - null if it covers all spaces
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TenantSettings(String name, String title, String contactEmail, String copyright, Tenants.Theme theme,
-                                 List<TenantImage> images) {
+                                 List<TenantImage> images, List<String> spaceRestriction) {
     }
 
     /**
@@ -131,7 +134,8 @@ public class SettingsTransfer {
 
     /**
      * Imports the settings of the given sections (all of the document if none are given) - in the order of their
-     * dependencies (the spaces before their permissions, the categories before their tools). The import continues if a
+     * dependencies (the spaces before their permissions and the tenants restricted to them, the categories before their
+     * tools). The import continues if a
      * setting can't be imported - the outcome is reported for each of them.
      */
     @PostMapping("/import")
@@ -146,14 +150,14 @@ public class SettingsTransfer {
         }
         Set<Section> selected = selected(sections);
         List<ImportResult> results = new ArrayList<>();
-        if (selected.contains(Section.tenants) && document.tenants() != null) {
-            document.tenants().stream().filter(Objects::nonNull).forEach(tenant -> results.add(run(Section.tenants, tenant.name(),
-                    () -> importTenant(client, tenant))));
-        }
         if (selected.contains(Section.spaces) && document.spaces() != null) {
             document.spaces().stream().filter(Objects::nonNull).forEach(space -> results.add(run(Section.spaces, space.identifier(),
                     () -> spaceManagement.createOrUpdate(client, space.identifier(),
                             new SpaceManagement.Settings(space.autoRelease(), space.clientSpace(), space.deferCache())))));
+        }
+        if (selected.contains(Section.tenants) && document.tenants() != null) {
+            document.tenants().stream().filter(Objects::nonNull).forEach(tenant -> results.add(run(Section.tenants, tenant.name(),
+                    () -> importTenant(client, tenant))));
         }
         if (selected.contains(Section.permissions) && document.permissions() != null) {
             document.permissions().stream().filter(Objects::nonNull).forEach(definition -> results.add(run(Section.permissions, roleLabel(definition),
@@ -182,15 +186,14 @@ public class SettingsTransfer {
     }
 
     /**
-     * The tenants which can be modified (not the default one) - with their theme and the images they define.
+     * The tenants (including the default one) - with their theme, the images they define and their space restriction.
      */
     private List<TenantSettings> exportTenants(MarmotGraphClient client) {
         return tenants.list(client).stream()
-                .filter(name -> !Tenants.DEFAULT_TENANT.equals(name))
                 .map(name -> {
                     Tenants.Tenant tenant = tenants.get(client, name);
                     return new TenantSettings(name, tenant.title(), tenant.contactEmail(), tenant.copyright(), tenant.theme(),
-                            exportImages(client, name));
+                            exportImages(client, name), tenants.getSpaceRestriction(client, name).spaces());
                 })
                 .toList();
     }
@@ -220,9 +223,6 @@ public class SettingsTransfer {
     }
 
     private void importTenant(MarmotGraphClient client, TenantSettings tenant) {
-        if (Tenants.DEFAULT_TENANT.equals(tenant.name())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default tenant can not be modified");
-        }
         tenants.define(client, tenant.name(), new Tenants.TenantDefinition(tenant.title(), tenant.contactEmail(), tenant.copyright()));
         Tenants.Theme theme = tenant.theme();
         if (theme != null) {
@@ -238,6 +238,10 @@ public class SettingsTransfer {
         }
         if (tenant.images() != null) {
             tenant.images().stream().filter(Objects::nonNull).forEach(image -> importImage(client, tenant.name(), image));
+        }
+        // Like everything else, an existing restriction is kept if the export doesn't contain one (an import never removes)
+        if (tenant.spaceRestriction() != null) {
+            tenants.setSpaceRestriction(client, tenant.name(), new Tenants.SpaceRestriction(tenant.spaceRestriction()));
         }
     }
 

@@ -1,5 +1,6 @@
 package org.marmotgraph.suite.api;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphClient;
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -135,7 +137,7 @@ class TenantsTest {
                 .andExpect(jsonPath("$.name").value("mytenant"))
                 .andExpect(jsonPath("$.title").value("My Tenant"))
                 .andExpect(jsonPath("$.idNamespace").value("https://example.org/"))
-                .andExpect(jsonPath("$.editable").value(true))
+                .andExpect(jsonPath("$.defaultTenant").value(false))
                 .andExpect(jsonPath("$.theme.font.fontFamily").value("'Roboto', sans-serif"))
                 .andExpect(jsonPath("$.theme.colors.brandColors.secondary").value("#E67634"))
                 .andExpect(jsonPath("$.theme.customCss").value(".custom { color: red; }"))
@@ -143,13 +145,51 @@ class TenantsTest {
     }
 
     @Test
-    void theDefaultTenantIsNotEditable() throws Exception {
+    void theDefaultTenantIsFlagged() throws Exception {
         when(tenants.get("default")).thenReturn(new JsonLdDocument(Map.of("title", "MarmotGraph")));
         when(tenants.getCss("default")).thenReturn(CSS);
 
         mockMvc.perform(get("/admin/tenants/default").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.editable").value(false));
+                .andExpect(jsonPath("$.defaultTenant").value(true));
+    }
+
+    @Test
+    void spaceRestrictionIsNullIfTheTenantCoversAllSpaces() throws Exception {
+        when(tenants.getSpaceRestriction("restricted")).thenReturn(Optional.of(List.of("alpha", "beta")));
+        when(tenants.getSpaceRestriction("unrestricted")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/admin/tenants/restricted/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spaces[1]").value("beta"));
+        mockMvc.perform(get("/admin/tenants/unrestricted/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spaces").value(Matchers.nullValue()));
+        mockMvc.perform(get("/admin/tenants/default/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spaces").value(Matchers.nullValue()));
+        verify(tenants, never()).getSpaceRestriction("default");
+    }
+
+    @Test
+    void spaceRestrictionIsSetOrLifted() throws Exception {
+        mockMvc.perform(put("/admin/tenants/mytenant/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"spaces\": []}"))
+                .andExpect(status().isOk());
+        verify(tenants).setSpaceRestriction("mytenant", List.of());
+
+        mockMvc.perform(put("/admin/tenants/mytenant/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"spaces\": null}"))
+                .andExpect(status().isOk());
+        verify(tenants).removeSpaceRestriction("mytenant");
+    }
+
+    @Test
+    void theDefaultTenantCanNotBeRestricted() throws Exception {
+        mockMvc.perform(put("/admin/tenants/default/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"spaces\": [\"alpha\"]}"))
+                .andExpect(status().isBadRequest());
+        verify(tenants, never()).setSpaceRestriction(anyString(), any());
     }
 
     @Test

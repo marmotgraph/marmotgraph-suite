@@ -6,6 +6,7 @@ import org.marmotgraph.sdk.model.JsonLdDocument;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -36,7 +37,8 @@ import java.util.regex.Pattern;
 public class Tenants {
 
     /**
-     * The tenant which is provided by the core as fallback - it can not be modified.
+     * The tenant which is provided by the core as fallback for whatever another tenant doesn't define - it can be
+     * modified like any other tenant but always covers all spaces (it can not be restricted).
      */
     static final String DEFAULT_TENANT = "default";
 
@@ -85,11 +87,17 @@ public class Tenants {
 
     /**
      * @param css      the resulting stylesheet of the tenant as provided by the core (generated from its theme)
-     * @param editable false for the default tenant which can not be modified
+     * @param defaultTenant true for the default tenant - the fallback of the other tenants, which can not be restricted to spaces
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Tenant(String name, String title, String contactEmail, String copyright, String idNamespace, Theme theme, String css,
-                         boolean editable) {
+                         boolean defaultTenant) {
+    }
+
+    /**
+     * @param spaces the spaces the tenant is restricted to (possibly none) - null if it isn't restricted (covers all spaces)
+     */
+    public record SpaceRestriction(List<String> spaces) {
     }
 
     @GetMapping
@@ -106,7 +114,7 @@ public class Tenants {
         JsonLdDocument definition = client.tenants().get(name);
         String css = client.tenants().getCss(name);
         return new Tenant(name, string(definition.get("title")), string(definition.get("contactEmail")), string(definition.get("copyright")),
-                string(definition.get("idNamespace")), theme(css), css, !DEFAULT_TENANT.equals(name));
+                string(definition.get("idNamespace")), theme(css), css, DEFAULT_TENANT.equals(name));
     }
 
     /**
@@ -120,6 +128,35 @@ public class Tenants {
         body.put("contactEmail", definition.contactEmail());
         body.put("copyright", definition.copyright());
         client.tenants().define(name, body);
+    }
+
+    @GetMapping("/{name}/spaceRestriction")
+    public SpaceRestriction getSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
+        validateName(name);
+        return new SpaceRestriction(DEFAULT_TENANT.equals(name) ? null : client.tenants().getSpaceRestriction(name).orElse(null));
+    }
+
+    /**
+     * Restricts the tenant to the given spaces (replacing the previous restriction) - or lifts the restriction if the
+     * spaces are null. The spaces have to exist and the default tenant can not be restricted.
+     */
+    @PutMapping("/{name}/spaceRestriction")
+    public void setSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody SpaceRestriction restriction) {
+        validateName(name);
+        if (restriction.spaces() == null) {
+            client.tenants().removeSpaceRestriction(name);
+            return;
+        }
+        if (DEFAULT_TENANT.equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default tenant always covers all spaces");
+        }
+        client.tenants().setSpaceRestriction(name, restriction.spaces());
+    }
+
+    @DeleteMapping("/{name}/spaceRestriction")
+    public void removeSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
+        validateName(name);
+        client.tenants().removeSpaceRestriction(name);
     }
 
     @PutMapping("/{name}/theme/font")
