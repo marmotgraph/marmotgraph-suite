@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -219,6 +220,17 @@ class TenantsTest {
         mockMvc.perform(get("/admin/tenants/mytenant/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assignableSpaces").value(Matchers.contains("alpha", "beta")));
+    }
+
+    @Test
+    void removeDeletesTheTenantButNotTheDefaultOne() throws Exception {
+        mockMvc.perform(delete("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk());
+        verify(tenants).remove("mytenant");
+
+        mockMvc.perform(delete("/admin/tenants/default").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isBadRequest());
+        verify(tenants, never()).remove("default");
     }
 
     @Test

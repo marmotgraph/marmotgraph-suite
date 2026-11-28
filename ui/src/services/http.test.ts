@@ -1,4 +1,4 @@
-import { getJson, send } from "./http";
+import { getJson, send, setRequestTenant } from "./http";
 
 function respondWith(body: unknown) {
   return vi.fn().mockResolvedValue({
@@ -105,5 +105,26 @@ describe("send", () => {
     await expect(send("PUT", "/api/x", "update x", "token", {})).rejects.toThrow(
       "Failed to update x (403 Forbidden): No rights",
     );
+  });
+});
+
+describe("tenant", () => {
+  afterEach(() => {
+    setRequestTenant(undefined);
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the tenant the user switched to with every request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]), text: () => Promise.resolve("") });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getJson("/api/types", "the types", "token");
+    setRequestTenant("acme");
+    await getJson("/api/types", "the types", "token");
+    await send("PUT", "/api/types", "save the type", "token", {});
+
+    expect(fetchMock.mock.calls[0][1].headers.Tenant).toBeUndefined();
+    expect(fetchMock.mock.calls[1][1].headers.Tenant).toBe("acme");
+    expect(fetchMock.mock.calls[2][1].headers.Tenant).toBe("acme");
   });
 });

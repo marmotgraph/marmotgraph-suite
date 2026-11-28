@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import TenantsAdmin from "./TenantsAdmin";
-import { defineTenant, fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
+import { defineTenant, deleteTenant, fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
@@ -13,6 +13,7 @@ vi.mock("../../services/tenants", async (original) => ({
   fetchTenantNames: vi.fn(),
   fetchTenant: vi.fn(),
   defineTenant: vi.fn(),
+  deleteTenant: vi.fn(),
   fetchSpaceRestriction: vi.fn(),
   setSpaceRestriction: vi.fn(),
 }));
@@ -42,6 +43,26 @@ beforeEach(() => {
 });
 
 describe("TenantsAdmin", () => {
+  it("deletes a tenant after confirmation and selects the next one", async () => {
+    vi.mocked(fetchTenantNames).mockResolvedValue(["acme", "default"]);
+    vi.mocked(fetchTenant).mockImplementation(async (_, name) => tenant(name));
+    vi.mocked(deleteTenant).mockResolvedValue();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<TenantsAdmin />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete tenant" }));
+    expect(deleteTenant).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete tenant" }));
+
+    await waitFor(() => expect(deleteTenant).toHaveBeenCalledWith("token", "acme"));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "acme" })).toBeNull();
+    // The default tenant is selected then - which can't be deleted
+    expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Delete tenant" })).disabled).toBe(true);
+    expect(fetchTenant).toHaveBeenLastCalledWith("token", "default");
+    confirm.mockRestore();
+  });
+
   it("lets the default tenant be modified but not restricted", async () => {
     await openSpacesTab("default");
 

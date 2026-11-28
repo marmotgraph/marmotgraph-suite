@@ -13,7 +13,9 @@ to delete permissions.
 
 Define the tenants of the core together with their branding - colors, font and custom stylesheet - and the spaces they
 cover. The `default` tenant can be customized like any other: whatever another tenant doesn't define is taken from it.
-Requires the permission to manage tenants.
+Tenants can be deleted (after a confirmation) together with their theme and space restriction - except for `default`.
+Users who worked within a deleted tenant are switched to another one listed to them. Requires the permission to manage
+tenants.
 
 - **Login** - what the login page of the tenant offers: the login with username and password and either all identity
   providers of the realm or only the listed ones (by their alias in Keycloak, in the order given, optionally with an
@@ -26,10 +28,17 @@ Requires the permission to manage tenants.
   spaces can't be assigned: the private space of each user ("myspace") is part of every tenant. `default` always covers
   all spaces.
 
-A Suite that serves a tenant (configured by `TENANT`) passes it on to the core, which then only returns what is in
-the spaces of the tenant (and in the private space of the user) - for instances, queries, spaces, types and
-statistics. `default` doesn't restrict anything. The administration always works across tenants, so it shows and
-manages all spaces.
+A single Suite serves all tenants. Users who get more than one tenant listed (by its visibility - or all of them with
+the permission to manage tenants) can switch between them in the sidebar, where tenants are called **portals**, shown
+with their title and logo (and their name, except for `default`). The Suite is loaded again within the selected tenant, in its branding, and remembers the
+choice in the browser. The core then only returns what is in the spaces of the tenant (and in the private space of the
+user) - for instances, queries, spaces, types and statistics. Without a selection, the Suite works within `default`,
+which doesn't restrict anything. If the selected tenant (or `default`, without a selection) isn't listed to the user,
+the Suite switches to the first tenant that is. A user without any tenant listed isn't set up to see anything: instead
+of the Suite, a page explains that no portal is assigned to them yet. The administration always works across tenants, so it shows and manages all spaces.
+
+The Suite logs in without tenant, so the login pages show the branding of `default`. Clients deployed for a single
+tenant (e.g. a search) can still pass theirs to the login.
 
 ## Tools
 

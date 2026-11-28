@@ -17,6 +17,27 @@ export function isNotFoundStatus(status: number | undefined): boolean {
   return status === 404 || status === 400;
 }
 
+/**
+ * The tenant the user switched to - sent with every request to the backend, which works within it then (instead of
+ * the tenant of the deployment). Undefined if the user didn't switch.
+ */
+let requestTenant: string | undefined;
+
+/** Sets the tenant sent with every request (see requestTenant) - undefined to work within the tenant of the deployment. */
+export function setRequestTenant(tenant: string | undefined) {
+  requestTenant = tenant;
+}
+
+/** The header the backend reads the tenant the user switched to from */
+export const TENANT_HEADER = "Tenant";
+
+function withTenant(headers: Record<string, string>): Record<string, string> {
+  if (requestTenant) {
+    headers[TENANT_HEADER] = requestTenant;
+  }
+  return headers;
+}
+
 /** The requests currently in flight - identified by their url and the access token they are issued with. */
 const pending = new Map<string, Promise<unknown>>();
 
@@ -32,7 +53,7 @@ export function getJson<T>(
   what: string,
   accessToken?: string,
 ): Promise<T> {
-  const key = `${accessToken ?? ""} ${url}`;
+  const key = `${accessToken ?? ""} ${requestTenant ?? ""} ${url}`;
   let request = pending.get(key) as Promise<T> | undefined;
   if (!request) {
     request = load<T>(url, what, accessToken).finally(() =>
@@ -52,7 +73,7 @@ async function load<T>(
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
-  const response = await fetch(url, { headers });
+  const response = await fetch(url, { headers: withTenant(headers) });
   if (!response.ok) {
     throw new HttpError(
       `Failed to load ${what} (${response.status} ${response.statusText})`,
@@ -90,7 +111,7 @@ export async function send<T = void>(
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const response = await fetch(url, { method, headers, body: payload });
+  const response = await fetch(url, { method, headers: withTenant(headers), body: payload });
   const text = await response.text();
   const json = text ? safeParse(text) : undefined;
   if (!response.ok) {

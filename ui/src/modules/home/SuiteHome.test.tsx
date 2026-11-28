@@ -35,8 +35,8 @@ describe("SuiteHome", () => {
     expect(screen.getByRole("link", { name: /^APIs/ })).toHaveAttribute("href", "/core-api");
   });
 
-  it("falls back to the name of the suite without a tenant", () => {
-    vi.mocked(useConfig).mockReturnValue({ tenant: "" } as never);
+  it("falls back to the name of the suite within the default tenant", () => {
+    vi.mocked(useConfig).mockReturnValue({ tenant: "default" } as never);
     renderHome();
 
     expect(screen.getByRole("heading", { name: "Knowledge Graph Suite" })).toBeInTheDocument();

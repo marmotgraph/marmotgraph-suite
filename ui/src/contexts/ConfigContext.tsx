@@ -1,6 +1,8 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { AppConfig, ServiceUnavailableError, fetchConfig } from "../services/config";
 import { applyTenantStylesheet } from "../services/tenants";
+import { setRequestTenant } from "../services/http";
+import { DEFAULT_TENANT, selectedTenant } from "../services/tenantSelection";
 import { applyTenantUiStyle } from "../tenants/tenantStyles";
 import StartupStatus from "../components/StartupStatus";
 import Outage from "../components/Outage";
@@ -23,7 +25,11 @@ export function ConfigProvider({ children }: Readonly<{ children: ReactNode }>) 
     setError(undefined);
     setChecking(true);
     fetchConfig()
-      .then(async (loaded) => {
+      .then(async (backend) => {
+        // The tenant the user switched to (if any) - for the requests and the style
+        const selected = selectedTenant();
+        setRequestTenant(selected);
+        const loaded: AppConfig = { ...backend, tenant: selected ?? DEFAULT_TENANT };
         applyTenantStylesheet(loaded.coreUrl, loaded.tenant);
         // Tenants with their own UI style (e.g. CSCS) get it before the UI is shown - everyone else keeps the default
         await applyTenantUiStyle(loaded.tenant);

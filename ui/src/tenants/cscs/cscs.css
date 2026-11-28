@@ -103,6 +103,28 @@ html[data-tenant="cscs"] .sidebar-nav-link.active {
     font-weight: 500 !important;
 }
 
+/* The tenant switcher: the bordered field of the sidebar, the green tint for the current tenant */
+html[data-tenant="cscs"] .tenant-switcher-toggle {
+    border-color: var(--cscs-border);
+    border-radius: var(--cscs-radius-sm);
+    color: var(--cscs-text);
+}
+
+html[data-tenant="cscs"] .tenant-switcher-toggle:hover,
+html[data-tenant="cscs"] .tenant-switcher-item:hover {
+    background-color: var(--cscs-hover);
+}
+
+html[data-tenant="cscs"] .tenant-switcher-toggle:focus-visible {
+    outline-color: var(--cscs-brand);
+}
+
+html[data-tenant="cscs"] .tenant-switcher-item.active,
+html[data-tenant="cscs"] .tenant-switcher-item:active {
+    background-color: var(--cscs-brand-tint);
+    color: var(--cscs-text);
+}
+
 html[data-tenant="cscs"] .sidebar-bottom {
     border-top: 1px solid var(--cscs-border);
 }

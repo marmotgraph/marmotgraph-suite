@@ -18,6 +18,7 @@ import { spaceManagementAvailable, useManagedSpaces } from "../hooks/useManagedS
 import { modelerAvailable } from "../services/modeler";
 import { useTools } from "../contexts/ToolsContext";
 import ToolCategoryIcon from "./ToolCategoryIcon";
+import TenantSwitcher from "./TenantSwitcher";
 import {
   ArrowDownUp,
   Blocks,
@@ -100,6 +101,8 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
           />
         )}
       </div>
+
+      <TenantSwitcher isCollapsed={isCollapsed} />
 
       {/* Navigation Links */}
       <div className="flex-column flex-grow-1 px-2 d-flex sidebar-nav">

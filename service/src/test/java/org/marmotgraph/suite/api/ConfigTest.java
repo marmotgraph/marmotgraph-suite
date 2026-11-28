@@ -41,7 +41,6 @@ class ConfigTest {
         Variables variables() {
             Variables variables = Mockito.mock(Variables.class);
             when(variables.shortCommitId()).thenReturn(Optional.empty());
-            when(variables.tenant()).thenReturn("cscs");
             return variables;
         }
     }
@@ -63,7 +62,7 @@ class ConfigTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "7"))
                 .andExpect(jsonPath("$.retryInterval").value(7))
-                .andExpect(jsonPath("$.tenant").value("cscs"))
+                .andExpect(jsonPath("$.tenant").doesNotExist())
                 .andExpect(jsonPath("$.detail").value("The MarmotGraph core is not reachable"));
     }
 

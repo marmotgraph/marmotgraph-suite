@@ -1,5 +1,5 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import Keycloak, { type KeycloakLoginOptions } from "keycloak-js";
+import Keycloak from "keycloak-js";
 import { useConfig } from "./ConfigContext";
 import { AppConfig } from "../services/config";
 import StartupStatus from "../components/StartupStatus";
@@ -27,19 +27,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
  */
 let initialization: Promise<Keycloak> | undefined;
 
-/**
- * Adds the tenant to the authorization request - the login pages of the provider are branded with its theme (the
- * "marmotgraph" Keycloak theme of the core reads the query parameter "tenant").
- */
-export function withTenant(loginUrl: string, tenant: string | undefined): string {
-  if (!tenant) {
-    return loginUrl;
-  }
-  const url = new URL(loginUrl);
-  url.searchParams.set("tenant", tenant);
-  return url.toString();
-}
-
 function initialize(config: AppConfig, onSignInRequired: () => void, tokens?: SignInTokens): Promise<Keycloak> {
   if (!initialization) {
     const keycloak = new Keycloak({
@@ -50,9 +37,7 @@ function initialize(config: AppConfig, onSignInRequired: () => void, tokens?: Si
         end_session_endpoint: config.authLogoutUrl,
       },
     });
-    // Every login (the initial redirect, keycloak.login() and the silent check of the session) uses this url
-    const createLoginUrl = keycloak.createLoginUrl;
-    keycloak.createLoginUrl = async (options?: KeycloakLoginOptions) => withTenant(await createLoginUrl(options), config.tenant);
+    // The login is requested without tenant: the suite serves all tenants, the user switches between them once logged in
     // If the refresh token is rejected, keycloak clears the tokens and redirects to the login (due to "login-required").
     // Other failures (e.g. network issues) are retried with the next request - see getAccessToken.
     keycloak.onTokenExpired = () => {

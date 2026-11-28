@@ -5,11 +5,13 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
+import { DisabledHint } from "../../components/DisabledHint";
 import { Claims, parseClaims } from "../../services/permissions";
 import { EVERY_AUTHENTICATED_USER, iconSource, isEveryAuthenticatedUser } from "../../services/tools";
 import {
   Colors,
   defineTenant,
+  deleteTenant,
   definitionOf,
   fetchTenant,
   fetchTenantNames,
@@ -109,6 +111,26 @@ export default function TenantsAdmin() {
     }
   };
 
+  const remove = async (name: string) => {
+    if (
+      !window.confirm(
+        `Delete the tenant "${name}"? Its definition, theme and space restriction are removed - users who work within it are switched to another portal.`,
+      )
+    ) {
+      return;
+    }
+    setError(undefined);
+    try {
+      await deleteTenant(await getAccessToken(), name);
+      const remaining = (names ?? []).filter((n) => n !== name);
+      setNames(remaining);
+      setTenant(undefined);
+      setSelected(remaining[0]);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   useSubNavActions([{ label: "Create new tenant", icon: <Plus size={16} />, onClick: () => setCreating(true) }]);
 
   return (
@@ -152,7 +174,7 @@ export default function TenantsAdmin() {
               <Spinner animation="border" size="sm" /> Loading tenant...
             </div>
           )}
-          {tenant && <TenantDetails key={tenant.name} tenant={tenant} modify={modify} />}
+          {tenant && <TenantDetails key={tenant.name} tenant={tenant} modify={modify} onDelete={() => void remove(tenant.name)} />}
         </Col>
       </Row>
       <CreateTenantModal show={creating} existing={names ?? []} onHide={() => setCreating(false)} onCreated={created} />
@@ -162,13 +184,27 @@ export default function TenantsAdmin() {
 
 type Modify = (action: (token: string, name: string) => Promise<void>) => Promise<boolean>;
 
-function TenantDetails({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
+function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; modify: Modify; onDelete: () => void }>) {
   return (
     <div className="instance-focus-panel admin-details">
-      <div className="instance-header">
-        <div className="instance-type-label">Tenant</div>
-        <h2 className="instance-name">{tenant.title || tenant.name}</h2>
-        <div className="admin-identifier">{tenant.name}</div>
+      <div className="instance-header admin-details-header">
+        <div className="admin-details-heading">
+          <div className="instance-type-label">Tenant</div>
+          <h2 className="instance-name">{tenant.title || tenant.name}</h2>
+          <div className="admin-identifier">{tenant.name}</div>
+        </div>
+        <DisabledHint reason={tenant.defaultTenant ? `The "${tenant.name}" tenant can't be deleted - it is the fallback of all others` : undefined}>
+          <Button
+            variant="link"
+            size="sm"
+            className="admin-delete-btn d-inline-flex align-items-center"
+            disabled={tenant.defaultTenant}
+            onClick={onDelete}
+          >
+            <Trash2 size={14} className="me-1" />
+            Delete tenant
+          </Button>
+        </DisabledHint>
       </div>
       {tenant.defaultTenant && (
         <Alert variant="info" className="py-2">

@@ -184,6 +184,18 @@
     margin-bottom: 16px;
 }
 
+/* The heading of the details with its (quiet) delete action on the right */
+.admin-details-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.admin-details-heading {
+    flex: 1;
+    min-width: 0;
+}
+
 .admin-identifier {
     font-family: monospace;
     font-size: 0.75rem;

@@ -11,7 +11,7 @@ The suite has one default style (the Editor visual system in [reference.md](refe
 | The apps: Editor, Query Builder, Visualizer, Modeler, Statistics, Admin | `ui/src/tenants/cscs/apps.css` (imported by `cscs.css`) |
 | Test of the loader | `ui/src/tenants/tenantStyles.test.ts` |
 
-The tenant name comes from the config (`useConfig().tenant`) and is matched in lower case (`CSCS` and `cscs` are the same). A tenant without an entry in `TENANT_STYLES` keeps the default.
+The tenant name comes from the config (`useConfig().tenant`) - the tenant the user switched to in the sidebar, `default` without a selection - and is matched in lower case (`CSCS` and `cscs` are the same). A tenant without an entry in `TENANT_STYLES` keeps the default.
 
 ## Rules
 

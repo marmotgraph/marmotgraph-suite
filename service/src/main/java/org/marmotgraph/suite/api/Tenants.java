@@ -183,6 +183,19 @@ public class Tenants {
         client.tenants().define(name, body);
     }
 
+    /**
+     * Removes the tenant with its theme and its space restriction - users who worked within it are switched to another
+     * tenant listed to them by the UI. The default tenant can't be removed.
+     */
+    @DeleteMapping("/{name}")
+    public void remove(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
+        validateName(name);
+        if (DEFAULT_TENANT.equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default tenant can't be deleted");
+        }
+        client.tenants().remove(name);
+    }
+
     @GetMapping("/{name}/spaceRestriction")
     public SpaceRestriction getSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
         validateName(name);

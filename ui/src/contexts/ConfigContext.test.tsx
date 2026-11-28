@@ -2,14 +2,17 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigProvider, useConfig } from "./ConfigContext";
+import { setRequestTenant } from "../services/http";
+import { applyTenantStylesheet } from "../services/tenants";
 
 vi.mock("../services/tenants", () => ({ applyTenantStylesheet: vi.fn() }));
+vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../tenants/tenantStyles", () => ({ applyTenantUiStyle: vi.fn(async () => undefined) }));
 
-const CONFIG = { authUrl: "a", authTokenUrl: "t", authClientId: "c", coreUrl: "http://core", tenant: "Test" };
+const CONFIG = { authUrl: "a", authTokenUrl: "t", authClientId: "c", coreUrl: "http://core" };
 
 function outageResponse(retryInterval: number) {
-  return new Response(JSON.stringify({ detail: "The MarmotGraph core at http://core is not reachable", retryInterval, tenant: "Test" }), {
+  return new Response(JSON.stringify({ detail: "The MarmotGraph core at http://core is not reachable", retryInterval }), {
     status: 503,
     headers: { "Content-Type": "application/problem+json" },
   });
@@ -42,6 +45,7 @@ describe("ConfigProvider", () => {
   });
 
   it("shows the outage page instead of the suite while the core is unreachable - and retries in the interval", async () => {
+    localStorage.setItem("marmotgraph.selectedTenant", "Test");
     fetchMock.mockResolvedValueOnce(outageResponse(3)).mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
 
     render(
@@ -89,8 +93,8 @@ describe("ConfigProvider", () => {
     expect(screen.getByText("Next attempt in 60s")).toBeTruthy();
   });
 
-  it("shows the outage page if the suite backend can't be reached - in the style of the last known tenant", async () => {
-    localStorage.setItem("marmotgraph.tenant", "Remembered");
+  it("shows the outage page if the suite backend can't be reached - in the style of the selected tenant", async () => {
+    localStorage.setItem("marmotgraph.selectedTenant", "Remembered");
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
 
     render(
@@ -109,8 +113,7 @@ describe("ConfigProvider", () => {
     });
     await flush();
 
-    expect(screen.getByText("Suite for Test")).toBeTruthy();
-    expect(localStorage.getItem("marmotgraph.tenant")).toBe("Test");
+    expect(screen.getByText("Suite for Remembered")).toBeTruthy();
   });
 
   it("treats an error page of a proxy in front of the backend as outage of the suite", async () => {
@@ -144,5 +147,35 @@ describe("ConfigProvider", () => {
 
     expect(screen.getByText("Failed to load the configuration (500 Internal Server Error): Boom")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry now" })).toBeNull();
+  });
+
+  it("works within the default tenant without a selection", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
+
+    render(
+      <ConfigProvider>
+        <Probe />
+      </ConfigProvider>,
+    );
+    await flush();
+
+    expect(screen.getByText("Suite for default")).toBeTruthy();
+    expect(setRequestTenant).toHaveBeenCalledWith(undefined);
+  });
+
+  it("works within the tenant the user switched to", async () => {
+    localStorage.setItem("marmotgraph.selectedTenant", "Other");
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
+
+    render(
+      <ConfigProvider>
+        <Probe />
+      </ConfigProvider>,
+    );
+    await flush();
+
+    expect(screen.getByText("Suite for Other")).toBeTruthy();
+    expect(setRequestTenant).toHaveBeenCalledWith("Other");
+    expect(applyTenantStylesheet).toHaveBeenCalledWith("http://core", "Other");
   });
 });

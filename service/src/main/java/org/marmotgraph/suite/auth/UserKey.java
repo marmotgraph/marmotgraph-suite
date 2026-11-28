@@ -11,8 +11,8 @@ import java.lang.annotation.Target;
 /**
  * Marks a {@link String} parameter of a controller method to be resolved to a key identifying the user who issued the
  * request (e.g. to cache user specific data by). It is a hash of the bearer token of the request - so it can't be
- * forged without the token itself but changes whenever the token is renewed. Requests without a bearer token are
- * rejected with 401.
+ * forged without the token itself but changes whenever the token is renewed. It is specific to the tenant the user
+ * works within, since what is listed to the user depends on it. Requests without a bearer token are rejected with 401.
  */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)

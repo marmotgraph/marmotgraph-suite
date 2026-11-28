@@ -96,6 +96,11 @@ export function defineTenant(accessToken: string, name: string, definition: Tena
   return send("PUT", base(name), "save the tenant", accessToken, definition);
 }
 
+/** Deletes the tenant with its theme and its space restriction - the default tenant can't be deleted. */
+export function deleteTenant(accessToken: string, name: string): Promise<void> {
+  return send("DELETE", base(name), "delete the tenant", accessToken);
+}
+
 export function fetchSpaceRestriction(accessToken: string, name: string): Promise<SpaceRestrictionDetails> {
   return getJson<Partial<SpaceRestrictionDetails>>(`${base(name)}/spaceRestriction`, "the space restriction", accessToken).then(
     (r) => ({ spaces: r.spaces ?? null, assignableSpaces: r.assignableSpaces ?? [] }),

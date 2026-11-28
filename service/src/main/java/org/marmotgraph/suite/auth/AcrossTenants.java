@@ -7,7 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a controller whose {@link AuthenticatedClient}s don't work within the tenant of the suite - e.g. the
+ * Marks a controller whose {@link AuthenticatedClient}s don't work within the tenant the user selected - e.g. the
  * administration, which manages the setup of the whole core (all spaces, the tenants themselves, ...) and therefore
  * mustn't be limited to the spaces of a tenant.
  */

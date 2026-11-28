@@ -44,16 +44,6 @@ const renderProvider = async () => {
 };
 const last = () => keycloaks.created[keycloaks.created.length - 1] as FakeKeycloak;
 
-describe("withTenant", () => {
-  it("adds the tenant to the authorization request", async () => {
-    const { withTenant } = await import("./AuthContext");
-    expect(withTenant("https://auth.example.org/auth?client_id=c", "my tenant")).toBe(
-      "https://auth.example.org/auth?client_id=c&tenant=my+tenant",
-    );
-    expect(withTenant("https://auth.example.org/auth?client_id=c", undefined)).toBe("https://auth.example.org/auth?client_id=c");
-  });
-});
-
 describe("AuthProvider", () => {
   beforeEach(() => {
     keycloaks.created = [];
@@ -71,11 +61,11 @@ describe("AuthProvider", () => {
     expect(screen.getByText("app")).toBeInTheDocument();
   });
 
-  it("passes the tenant of the deployment to the login", async () => {
+  it("requests the login without tenant", async () => {
     await renderProvider();
 
     const createLoginUrl = last().createLoginUrl as () => Promise<string>;
-    await expect(createLoginUrl()).resolves.toBe("https://auth.example.org/auth?client_id=c&state=s&tenant=acme");
+    await expect(createLoginUrl()).resolves.toBe("https://auth.example.org/auth?client_id=c&state=s");
   });
 
   it("only checks for an existing session when embedded", async () => {
