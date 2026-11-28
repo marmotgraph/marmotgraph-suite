@@ -10,6 +10,7 @@ import org.marmotgraph.sdk.model.Stage;
 import org.marmotgraph.sdk.model.TypeInformation;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.sdk.resources.TypeListOptions;
+import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.marmotgraph.suite.spaces.SpaceCache;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,7 @@ import java.util.regex.Pattern;
  * which doesn't exist yet creates it. The claims of the roles in a space are managed by {@link Permissions}.
  */
 @AllArgsConstructor
+@AcrossTenants
 @RestController
 @RequestMapping("/admin/spaces")
 public class SpaceManagement {

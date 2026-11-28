@@ -1,9 +1,33 @@
 import { getJson, send } from "./http";
+import { Claims } from "./permissions";
+
+/** An identity provider of Keycloak offered on the login page of the tenant. */
+export interface IdentityProvider {
+  /** The alias of the identity provider in Keycloak */
+  alias: string;
+  /** A self-contained SVG document - the icon of Keycloak is shown without it */
+  icon?: string;
+}
+
+/** What the login page of the tenant offers - presentation only, Keycloak still accepts every login of the realm. */
+export interface Login {
+  /** Whether the username / password form is offered - true if not set */
+  localLogin?: boolean;
+  /** The identity providers offered, in this order - all of the realm if not set */
+  identityProviders?: IdentityProvider[];
+}
+
+/** The longest icon of an identity provider the core accepts (in characters). */
+export const MAX_ICON_LENGTH = 100000;
 
 export interface TenantDefinition {
   title?: string;
   contactEmail?: string;
   copyright?: string;
+  /** How the login page offers to log in - the one of the default tenant applies without it */
+  login?: Login;
+  /** The claim pattern a user has to match to get the tenant listed - listed to everybody without it */
+  visibility?: Claims;
 }
 
 export interface Font {
@@ -33,6 +57,12 @@ export interface Tenant extends TenantDefinition {
 /** The spaces a tenant is restricted to (possibly none) - null if it covers all spaces. */
 export type SpaceRestriction = string[] | null;
 
+export interface SpaceRestrictionDetails {
+  spaces: SpaceRestriction;
+  /** The spaces the tenant can be restricted to - all but the private ones (which are part of every tenant) */
+  assignableSpaces: string[];
+}
+
 export type TenantImage = "logo" | "background" | "favicon";
 
 /** The images which are defined for the dark and bright mode individually */
@@ -52,14 +82,23 @@ export function fetchTenant(accessToken: string, name: string): Promise<Tenant> 
   return getJson(base(name), `the tenant "${name}"`, accessToken);
 }
 
-/** Creates the tenant - or updates its definition if it already exists. */
+/** The definition of the tenant - to be sent along with every change of it since the core replaces it as a whole. */
+export function definitionOf(tenant: Tenant): TenantDefinition {
+  const { title, contactEmail, copyright, login, visibility } = tenant;
+  return { title, contactEmail, copyright, login, visibility };
+}
+
+/**
+ * Creates the tenant - or updates its definition if it already exists. The definition is replaced as a whole: a login
+ * configuration or visibility which isn't part of it is removed (see definitionOf).
+ */
 export function defineTenant(accessToken: string, name: string, definition: TenantDefinition): Promise<void> {
   return send("PUT", base(name), "save the tenant", accessToken, definition);
 }
 
-export function fetchSpaceRestriction(accessToken: string, name: string): Promise<SpaceRestriction> {
-  return getJson<{ spaces: SpaceRestriction }>(`${base(name)}/spaceRestriction`, "the space restriction", accessToken).then(
-    (r) => r.spaces ?? null,
+export function fetchSpaceRestriction(accessToken: string, name: string): Promise<SpaceRestrictionDetails> {
+  return getJson<Partial<SpaceRestrictionDetails>>(`${base(name)}/spaceRestriction`, "the space restriction", accessToken).then(
+    (r) => ({ spaces: r.spaces ?? null, assignableSpaces: r.assignableSpaces ?? [] }),
   );
 }
 

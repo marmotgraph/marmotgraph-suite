@@ -403,9 +403,59 @@ legend.admin-kicker .admin-result-count {
     object-fit: contain;
 }
 
+/* Tenants - the identity providers offered on the login page */
+.admin-idp-list {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    background-color: #fff;
+}
+
+.admin-idp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.admin-idp-row:last-child {
+    border-bottom: none;
+}
+
+.admin-tool-icon-preview.admin-idp-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.admin-idp-icon img {
+    width: 24px;
+    height: 24px;
+}
+
+.admin-idp-alias {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-idp-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
 @media (max-width: 767.98px) {
     .admin-type-occurrences {
         display: none;
+    }
+
+    .admin-idp-row {
+        flex-wrap: wrap;
+    }
+
+    .admin-idp-actions {
+        width: 100%;
+        justify-content: flex-end;
     }
 }
 

@@ -3,6 +3,7 @@ package org.marmotgraph.suite.api;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.JsonLdDocument;
 import org.marmotgraph.sdk.model.RoleMapping;
+import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ import java.util.Objects;
  * Manages the claims mapped to the roles of the MarmotGraph core (globally or per space) - on behalf of the user who
  * issued the request (who needs the rights to manage permissions in the core).
  */
+@AcrossTenants
 @RestController
 @RequestMapping("/admin/permissions")
 public class Permissions {

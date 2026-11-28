@@ -4,6 +4,7 @@ import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.ToolCategory;
 import org.marmotgraph.sdk.model.ToolDefinition;
 import org.marmotgraph.sdk.model.ToolSpecification;
+import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import java.util.UUID;
  * Manages the tools built on top of the graph and the categories they are listed in - on behalf of the user who issued
  * the request (who needs DEFINE_TOOLS in the core). The core validates the definitions (e.g. the endpoint and the icon).
  */
+@AcrossTenants
 @RestController
 @RequestMapping("/admin/tools")
 public class ToolsAdmin {

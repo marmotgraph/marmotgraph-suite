@@ -3,6 +3,9 @@ package org.marmotgraph.suite.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.SpaceInformation;
+import org.marmotgraph.sdk.resources.SpaceListOptions;
+import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +36,7 @@ import java.util.regex.Pattern;
  * The core doesn't provide the font and colors of a tenant individually but only the stylesheet generated from them -
  * they are therefore parsed from this stylesheet (see {@link #theme(String)}).
  */
+@AcrossTenants
 @RestController
 @RequestMapping("/admin/tenants")
 public class Tenants {
@@ -71,8 +76,33 @@ public class Tenants {
 
     public enum Image {logo, background, favicon}
 
+    /**
+     * @param login      how the login page of the tenant offers to log in - null for the one of the default tenant
+     * @param visibility the claim pattern a user has to match to get the tenant listed - null if it is listed to everybody
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TenantDefinition(String title, String contactEmail, String copyright) {
+    public record TenantDefinition(String title, String contactEmail, String copyright, Login login, Map<String, Object> visibility) {
+
+        public TenantDefinition(String title, String contactEmail, String copyright) {
+            this(title, contactEmail, copyright, null, null);
+        }
+    }
+
+    /**
+     * What the login page of the tenant offers (presentation only - Keycloak still accepts every login of the realm).
+     *
+     * @param localLogin        whether the username / password form is offered - null for true
+     * @param identityProviders the aliases of the identity providers of Keycloak offered (in this order) - null for all of the realm
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Login(Boolean localLogin, List<IdentityProvider> identityProviders) {
+    }
+
+    /**
+     * @param icon a self-contained SVG document - null for the icon of Keycloak
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record IdentityProvider(String alias, String icon) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -90,15 +120,27 @@ public class Tenants {
      * @param defaultTenant true for the default tenant - the fallback of the other tenants, which can not be restricted to spaces
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Tenant(String name, String title, String contactEmail, String copyright, String idNamespace, Theme theme, String css,
-                         boolean defaultTenant) {
+    public record Tenant(String name, String title, String contactEmail, String copyright, Login login, Map<String, Object> visibility,
+                         String idNamespace, Theme theme, String css, boolean defaultTenant) {
     }
 
     /**
-     * @param spaces the spaces the tenant is restricted to (possibly none) - null if it isn't restricted (covers all spaces)
+     * @param spaces           the spaces the tenant is restricted to (possibly none) - null if it isn't restricted (covers all spaces)
+     * @param assignableSpaces the spaces the tenant can be restricted to - all spaces except the private ones (which are
+     *                         part of every tenant). Only provided when reading the restriction.
      */
-    public record SpaceRestriction(List<String> spaces) {
+    public record SpaceRestriction(List<String> spaces, @JsonInclude(JsonInclude.Include.NON_NULL) List<String> assignableSpaces) {
+
+        public SpaceRestriction(List<String> spaces) {
+            this(spaces, null);
+        }
     }
+
+    /**
+     * The prefix of the (internal) names of the private spaces of the users - the one of the user is exposed as
+     * {@link Queries#PRIVATE_SPACE}.
+     */
+    private static final String PRIVATE_SPACE_PREFIX = "private-";
 
     @GetMapping
     public List<String> list(@AuthenticatedClient MarmotGraphClient client) {
@@ -114,11 +156,13 @@ public class Tenants {
         JsonLdDocument definition = client.tenants().get(name);
         String css = client.tenants().getCss(name);
         return new Tenant(name, string(definition.get("title")), string(definition.get("contactEmail")), string(definition.get("copyright")),
-                string(definition.get("idNamespace")), theme(css), css, DEFAULT_TENANT.equals(name));
+                login(definition.get("login")), visibility(definition.get("visibility")), string(definition.get("idNamespace")), theme(css),
+                css, DEFAULT_TENANT.equals(name));
     }
 
     /**
-     * Creates the tenant - or updates its definition if it already exists.
+     * Creates the tenant - or updates its definition if it already exists. The definition is replaced as a whole - a
+     * login configuration or visibility which isn't sent is removed.
      */
     @PutMapping("/{name}")
     public void define(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody TenantDefinition definition) {
@@ -127,18 +171,41 @@ public class Tenants {
         body.put("title", definition.title());
         body.put("contactEmail", definition.contactEmail());
         body.put("copyright", definition.copyright());
+        if (definition.login() != null) {
+            body.put("login", loginBody(definition.login()));
+        }
+        if (definition.visibility() != null) {
+            if (definition.visibility().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The visibility must not be empty - leave it out to list the tenant to everybody");
+            }
+            body.put("visibility", definition.visibility());
+        }
         client.tenants().define(name, body);
     }
 
     @GetMapping("/{name}/spaceRestriction")
     public SpaceRestriction getSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
         validateName(name);
-        return new SpaceRestriction(DEFAULT_TENANT.equals(name) ? null : client.tenants().getSpaceRestriction(name).orElse(null));
+        if (DEFAULT_TENANT.equals(name)) {
+            return new SpaceRestriction(null);
+        }
+        List<String> assignable = client.spaces().list(SpaceListOptions.defaults()).allItems().map(SpaceInformation::identifier)
+                .filter(space -> !isPrivateSpace(space)).sorted().toList();
+        return new SpaceRestriction(spaceRestriction(client, name), assignable);
+    }
+
+    /**
+     * @return the spaces the tenant is restricted to - null if it covers all spaces (as the default tenant always does)
+     */
+    List<String> spaceRestriction(MarmotGraphClient client, String name) {
+        validateName(name);
+        return DEFAULT_TENANT.equals(name) ? null : client.tenants().getSpaceRestriction(name).orElse(null);
     }
 
     /**
      * Restricts the tenant to the given spaces (replacing the previous restriction) - or lifts the restriction if the
-     * spaces are null. The spaces have to exist and the default tenant can not be restricted.
+     * spaces are null. The spaces have to exist and the default tenant can not be restricted. Private spaces can't be
+     * assigned - the private space of the user is part of every tenant anyway.
      */
     @PutMapping("/{name}/spaceRestriction")
     public void setSpaceRestriction(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody SpaceRestriction restriction) {
@@ -150,6 +217,10 @@ public class Tenants {
         if (DEFAULT_TENANT.equals(name)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default tenant always covers all spaces");
         }
+        restriction.spaces().stream().filter(Tenants::isPrivateSpace).findFirst().ifPresent(space -> {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    String.format("The private space \"%s\" can't be assigned - the private space of the user is part of every tenant", space));
+        });
         client.tenants().setSpaceRestriction(name, restriction.spaces());
     }
 
@@ -256,6 +327,53 @@ public class Tenants {
         if (name == null || !TENANT_NAME.matcher(name).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tenant names may only contain letters, digits, \"-\" and \"_\"");
         }
+    }
+
+    static boolean isPrivateSpace(String space) {
+        return space != null && (space.equals(Queries.PRIVATE_SPACE) || space.startsWith(PRIVATE_SPACE_PREFIX));
+    }
+
+    private static Map<String, Object> loginBody(Login login) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (login.localLogin() != null) {
+            body.put("localLogin", login.localLogin());
+        }
+        if (login.identityProviders() != null) {
+            List<Map<String, Object>> providers = new ArrayList<>();
+            for (IdentityProvider provider : login.identityProviders()) {
+                if (provider == null || provider.alias() == null || provider.alias().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Every identity provider needs an alias");
+                }
+                Map<String, Object> providerBody = new LinkedHashMap<>();
+                providerBody.put("alias", provider.alias().strip());
+                if (provider.icon() != null && !provider.icon().isBlank()) {
+                    providerBody.put("icon", provider.icon());
+                }
+                providers.add(providerBody);
+            }
+            body.put("identityProviders", providers);
+        }
+        return body;
+    }
+
+    /**
+     * The login configuration of the definition of the core - null if there is none.
+     */
+    static Login login(Object value) {
+        if (!(value instanceof Map<?, ?> login)) {
+            return null;
+        }
+        List<IdentityProvider> providers = null;
+        if (login.get("identityProviders") instanceof List<?> list) {
+            providers = list.stream().filter(Map.class::isInstance).map(Map.class::cast)
+                    .map(provider -> new IdentityProvider(string(provider.get("alias")), string(provider.get("icon")))).toList();
+        }
+        return new Login(login.get("localLogin") instanceof Boolean localLogin ? localLogin : null, providers);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> visibility(Object value) {
+        return value instanceof Map<?, ?> visibility ? (Map<String, Object>) visibility : null;
     }
 
     private static Map<String, String> colors(String... colorsAndVariables) {

@@ -1,39 +1,44 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import TenantsAdmin from "./TenantsAdmin";
-import { fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
-import { fetchSpaces } from "../../services/spaces";
+import { defineTenant, fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../contexts/SubNavActionsContext", () => ({ useSubNavActions: vi.fn() }));
 vi.mock("../../contexts/ConfigContext", () => ({ useConfig: () => ({ coreUrl: "https://core.example.org" }) }));
-vi.mock("../../services/spaces", () => ({ fetchSpaces: vi.fn() }));
 vi.mock("../../services/tenants", async (original) => ({
   ...(await original<object>()),
   fetchTenantNames: vi.fn(),
   fetchTenant: vi.fn(),
+  defineTenant: vi.fn(),
   fetchSpaceRestriction: vi.fn(),
   setSpaceRestriction: vi.fn(),
 }));
 
-const tenant = (name: string): Tenant => ({
+const tenant = (name: string, definition: Partial<Tenant> = {}): Tenant => ({
+  ...definition,
   name,
   theme: { font: {}, colors: {}, customCss: "" },
   defaultTenant: name === "default",
 });
 
-async function openSpacesTab(name: string) {
+async function openTab(tab: string, name: string, definition: Partial<Tenant> = {}) {
   vi.mocked(fetchTenantNames).mockResolvedValue([name]);
-  vi.mocked(fetchTenant).mockResolvedValue(tenant(name));
+  vi.mocked(fetchTenant).mockResolvedValue(tenant(name, definition));
   render(<TenantsAdmin />);
-  fireEvent.click(await screen.findByRole("tab", { name: "Spaces" }));
+  fireEvent.click(await screen.findByRole("tab", { name: tab }));
 }
+
+const openSpacesTab = (name: string) => openTab("Spaces", name);
+
+/** The save button of the form the element is part of */
+const saveOf = (element: HTMLElement) => within(element.closest("form")!).getByRole<HTMLButtonElement>("button", { name: "Save" });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(fetchSpaces).mockResolvedValue([{ identifier: "alpha" }, { identifier: "beta" }]);
+  vi.mocked(defineTenant).mockResolvedValue();
 });
 
 describe("TenantsAdmin", () => {
@@ -46,7 +51,7 @@ describe("TenantsAdmin", () => {
   });
 
   it("restricts a tenant to the selected spaces", async () => {
-    vi.mocked(fetchSpaceRestriction).mockResolvedValue(null);
+    vi.mocked(fetchSpaceRestriction).mockResolvedValue({ spaces: null, assignableSpaces: ["alpha", "beta"] });
     vi.mocked(setSpaceRestriction).mockResolvedValue();
     await openSpacesTab("acme");
 
@@ -60,10 +65,63 @@ describe("TenantsAdmin", () => {
   });
 
   it("keeps restricted spaces which aren't listed for the user", async () => {
-    vi.mocked(fetchSpaceRestriction).mockResolvedValue(["hidden"]);
+    vi.mocked(fetchSpaceRestriction).mockResolvedValue({ spaces: ["hidden"], assignableSpaces: ["alpha", "beta"] });
     await openSpacesTab("acme");
 
     expect((await screen.findByLabelText<HTMLInputElement>("hidden")).checked).toBe(true);
     expect(screen.getByText("1 of 3 selected")).toBeTruthy();
+  });
+
+  it("configures the identity providers of the login page and keeps the rest of the definition", async () => {
+    const visibility = { groups: ["^/acme$"] };
+    await openTab("Login", "acme", { title: "ACME", visibility, login: { identityProviders: [{ alias: "github" }] } });
+
+    expect((await screen.findByLabelText<HTMLInputElement>("Only the following, in this order")).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Offer the login with username and password"));
+    fireEvent.click(screen.getByRole("button", { name: "Add identity provider" }));
+    const save = saveOf(screen.getByLabelText("Alias of github"));
+    expect(screen.getByText("Every identity provider needs an alias.")).toBeTruthy();
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Alias of identity provider 2"), { target: { value: " edugain " } });
+    fireEvent.click(screen.getByRole("button", { name: "Move edugain up" }));
+    fireEvent.click(save);
+
+    await waitFor(() =>
+      expect(defineTenant).toHaveBeenCalledWith("token", "acme", {
+        title: "ACME",
+        contactEmail: undefined,
+        copyright: undefined,
+        visibility,
+        login: { localLogin: false, identityProviders: [{ alias: "edugain" }, { alias: "github" }] },
+      }),
+    );
+  });
+
+  it("limits who gets the tenant listed", async () => {
+    await openTab("Visibility", "acme", { title: "ACME" });
+
+    expect((await screen.findByLabelText<HTMLInputElement>("Everybody")).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Users matching the claims"));
+    const json = screen.getByLabelText("Claims (JSON)");
+    fireEvent.change(json, { target: { value: "[]" } });
+    expect(saveOf(json).disabled).toBe(true);
+
+    fireEvent.change(json, { target: { value: '{"groups": ["^/acme$"]}' } });
+    fireEvent.click(saveOf(json));
+
+    await waitFor(() =>
+      expect(defineTenant).toHaveBeenCalledWith("token", "acme", expect.objectContaining({ title: "ACME", visibility: { groups: ["^/acme$"] } })),
+    );
+  });
+
+  it("removes the visibility to list the tenant to everybody", async () => {
+    await openTab("Visibility", "acme", { visibility: { authenticated: true } });
+
+    expect((await screen.findByLabelText<HTMLInputElement>("Every authenticated user")).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Everybody"));
+    fireEvent.click(saveOf(screen.getByLabelText("Everybody")));
+
+    await waitFor(() => expect(defineTenant).toHaveBeenCalledWith("token", "acme", expect.objectContaining({ visibility: undefined })));
   });
 });

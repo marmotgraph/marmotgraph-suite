@@ -12,9 +12,24 @@ to delete permissions.
 ## Tenants
 
 Define the tenants of the core together with their branding - colors, font and custom stylesheet - and the spaces they
-cover. A tenant covers all spaces unless it is restricted to some of them (the spaces have to exist). The `default`
-tenant can be customized like any other: whatever another tenant doesn't define is taken from it. It always covers all
-spaces. Requires the permission to manage tenants.
+cover. The `default` tenant can be customized like any other: whatever another tenant doesn't define is taken from it.
+Requires the permission to manage tenants.
+
+- **Login** - what the login page of the tenant offers: the login with username and password and either all identity
+  providers of the realm or only the listed ones (by their alias in Keycloak, in the order given, optionally with an
+  SVG icon). This only changes what the page shows - Keycloak still accepts every login of the realm. A tenant without a
+  login configuration of its own uses the one of `default`.
+- **Visibility** - who gets the tenant listed: everybody, every authenticated user or the users matching a claim
+  pattern (like the claims of the tools). Only the users it is listed to can read data within the tenant; the theme
+  stays public. The visibility of `default` isn't inherited.
+- **Spaces** - a tenant covers all spaces unless it is restricted to some of them (the spaces have to exist). Private
+  spaces can't be assigned: the private space of each user ("myspace") is part of every tenant. `default` always covers
+  all spaces.
+
+A Suite that serves a tenant (configured by `TENANT`) passes it on to the core, which then only returns what is in
+the spaces of the tenant (and in the private space of the user) - for instances, queries, spaces, types and
+statistics. `default` doesn't restrict anything. The administration always works across tenants, so it shows and
+manages all spaces.
 
 ## Tools
 
@@ -40,7 +55,8 @@ tools and permissions after the database has been wiped or to transfer them to a
 - **Spaces** - the settings of every space you manage which has a specification (auto release, client space, defer
   cache). The types assigned to a space are not part of the export.
 - **Permissions** - the claims of every role, global and per space.
-- **Tenants** - every tenant including the default one, with its definition, theme (font, colors, custom stylesheet),
+- **Tenants** - every tenant including the default one, with its definition (including the login configuration and
+  the visibility), theme (font, colors, custom stylesheet),
   images (logos, backgrounds and favicon) and space restriction. Tenants are imported after the spaces, so they can be
   restricted to spaces of the same file.
 - **Tools** - the categories with their icons and the tools with their claims. Tools refer to their category by name.

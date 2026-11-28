@@ -39,6 +39,11 @@ export interface ToolSpecification {
 /** The claims listing a tool to every authenticated user */
 export const EVERY_AUTHENTICATED_USER: Claims = { authenticated: true };
 
+/** Whether the claims match every authenticated user (see EVERY_AUTHENTICATED_USER). */
+export function isEveryAuthenticatedUser(claims: Claims | undefined): boolean {
+  return !!claims && Object.keys(claims).length === 1 && claims.authenticated === true;
+}
+
 /** The categories (sorted by name) with the tools available to the user - categories without tools are left out. */
 export function fetchTools(accessToken: string): Promise<CategoryWithTools[]> {
   return getJson("/api/tools", "the tools", accessToken);

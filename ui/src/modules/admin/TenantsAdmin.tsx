@@ -1,18 +1,23 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Col, Form, Modal, Row, Spinner, Tab, Tabs } from "react-bootstrap";
-import { Plus, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
-import { fetchSpaces } from "../../services/spaces";
+import { Claims, parseClaims } from "../../services/permissions";
+import { EVERY_AUTHENTICATED_USER, iconSource, isEveryAuthenticatedUser } from "../../services/tools";
 import {
   Colors,
   defineTenant,
+  definitionOf,
   fetchTenant,
   fetchTenantNames,
   Font,
+  IdentityProvider,
   imageUrl,
+  Login,
+  MAX_ICON_LENGTH,
   MODE_SPECIFIC_IMAGES,
   setColors,
   setCustomCss,
@@ -187,6 +192,12 @@ function TenantDetails({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Mo
         <Tab eventKey="css" title="Custom CSS">
           <CustomCssForm css={tenant.theme.customCss} modify={modify} />
         </Tab>
+        <Tab eventKey="login" title="Login">
+          <LoginForm tenant={tenant} modify={modify} />
+        </Tab>
+        <Tab eventKey="visibility" title="Visibility">
+          <VisibilityForm tenant={tenant} modify={modify} />
+        </Tab>
         <Tab eventKey="spaces" title="Spaces">
           <SpacesForm tenant={tenant} modify={modify} />
         </Tab>
@@ -252,7 +263,250 @@ function GeneralForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modi
           <Form.Control size="sm" readOnly plaintext value={tenant.idNamespace} />
         </Form.Group>
       )}
-      <SaveButton onSave={() => modify((token, name) => defineTenant(token, name, definition))} />
+      <SaveButton onSave={() => modify((token, name) => defineTenant(token, name, { ...definitionOf(tenant), ...definition }))} />
+    </Form>
+  );
+}
+
+/** Why the identity providers can't be saved - undefined if they can. */
+function identityProvidersError(providers: IdentityProvider[]): string | undefined {
+  const aliases = providers.map((p) => p.alias.trim());
+  if (aliases.some((alias) => !alias)) {
+    return "Every identity provider needs an alias.";
+  }
+  if (new Set(aliases).size !== aliases.length) {
+    return "Every identity provider can only be listed once.";
+  }
+  return undefined;
+}
+
+/**
+ * What the login page of the tenant offers: the username / password form and the identity providers of Keycloak (all
+ * of the realm or the listed ones, in this order). Presentation only - Keycloak still accepts every login of the realm.
+ */
+function LoginForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
+  const [localLogin, setLocalLogin] = useState(tenant.login?.localLogin !== false);
+  const [providers, setProviders] = useState<IdentityProvider[] | undefined>(tenant.login?.identityProviders);
+  const [iconError, setIconError] = useState<string>();
+  const error = providers && identityProvidersError(providers);
+
+  const update = (index: number, provider: IdentityProvider) =>
+    setProviders((current) => current?.map((p, i) => (i === index ? provider : p)));
+  const move = (index: number, offset: number) =>
+    setProviders((current) => {
+      const result = [...(current ?? [])];
+      [result[index], result[index + offset]] = [result[index + offset], result[index]];
+      return result;
+    });
+  const remove = (index: number) => setProviders((current) => current?.filter((_, i) => i !== index));
+
+  const uploadIcon = async (index: number, provider: IdentityProvider, file: File | undefined) => {
+    if (!file) {
+      return;
+    }
+    const icon = await file.text();
+    if (icon.length > MAX_ICON_LENGTH) {
+      setIconError(`The icon of "${provider.alias || "the identity provider"}" is too large (at most ${MAX_ICON_LENGTH} characters).`);
+      return;
+    }
+    setIconError(undefined);
+    update(index, { ...provider, icon });
+  };
+
+  const login: Login = {
+    localLogin,
+    identityProviders: providers?.map((p) => ({ alias: p.alias.trim(), icon: p.icon || undefined })),
+  };
+
+  return (
+    <Form onSubmit={(e) => e.preventDefault()}>
+      <Form.Check
+        type="switch"
+        id="tenant-local-login"
+        className="mb-3"
+        label="Offer the login with username and password"
+        checked={localLogin}
+        onChange={(e) => setLocalLogin(e.target.checked)}
+      />
+      <fieldset className="mb-3">
+        <legend className="admin-kicker">Identity providers</legend>
+        <Form.Check
+          type="radio"
+          id="tenant-idps-all"
+          name="tenant-idps"
+          label="All identity providers of the realm"
+          checked={!providers}
+          onChange={() => setProviders(undefined)}
+        />
+        <Form.Check
+          type="radio"
+          id="tenant-idps-listed"
+          name="tenant-idps"
+          label="Only the following, in this order"
+          checked={!!providers}
+          onChange={() => setProviders([])}
+        />
+      </fieldset>
+      {providers && (
+        <div className="mb-3">
+          {providers.length === 0 ? (
+            <p className="admin-empty">No identity provider is offered.</p>
+          ) : (
+            <div className="admin-idp-list">
+              {providers.map((provider, index) => {
+                const label = provider.alias.trim() || `identity provider ${index + 1}`;
+                const preview = iconSource(provider.icon);
+                return (
+                  // eslint-disable-next-line react/no-array-index-key -- the aliases are edited, the position is the identity
+                  <div key={index} className="admin-idp-row">
+                    <div className="admin-tool-icon-preview admin-idp-icon" role="img" aria-label={`Icon of ${label}`}>
+                      {preview ? <img src={preview} alt="" /> : <span>Default</span>}
+                    </div>
+                    <Form.Control
+                      size="sm"
+                      className="admin-idp-alias"
+                      aria-label={`Alias of ${label}`}
+                      placeholder="Alias in Keycloak, e.g. github"
+                      value={provider.alias}
+                      isInvalid={!provider.alias.trim()}
+                      onChange={(e) => update(index, { ...provider, alias: e.target.value })}
+                    />
+                    <div className="admin-idp-actions">
+                      <Form.Label className="btn btn-sm btn-outline-secondary mb-0 d-inline-flex align-items-center" title="Upload an SVG icon">
+                        <Upload size={14} className="me-1" />
+                        Icon
+                        <input
+                          type="file"
+                          accept=".svg,image/svg+xml"
+                          hidden
+                          aria-label={`Icon file of ${label}`}
+                          onChange={(e) => {
+                            void uploadIcon(index, provider, e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+                      </Form.Label>
+                      {provider.icon && (
+                        <Button variant="link" size="sm" className="admin-delete-btn" onClick={() => update(index, { ...provider, icon: undefined })}>
+                          Remove icon
+                        </Button>
+                      )}
+                      <Button
+                        variant="link"
+                        className="edit-icon-btn admin-icon-btn"
+                        aria-label={`Move ${label} up`}
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowUp size={14} />
+                      </Button>
+                      <Button
+                        variant="link"
+                        className="edit-icon-btn admin-icon-btn"
+                        aria-label={`Move ${label} down`}
+                        disabled={index === providers.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowDown size={14} />
+                      </Button>
+                      <Button variant="link" className="edit-icon-btn admin-icon-btn" aria-label={`Remove ${label}`} onClick={() => remove(index)}>
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            className="mt-2 d-inline-flex align-items-center"
+            onClick={() => setProviders((current) => [...(current ?? []), { alias: "" }])}
+          >
+            <Plus size={14} className="me-1" />
+            Add identity provider
+          </Button>
+        </div>
+      )}
+      {iconError && <p className="text-danger small">{iconError}</p>}
+      {error && <p className="text-danger small">{error}</p>}
+      <p className="admin-transfer-hint">
+        This only changes what the login page shows: Keycloak still accepts the login with username and password and with every
+        identity provider of the realm. Icons have to be self-contained SVGs (no scripts, event handlers or external references).
+        {tenant.defaultTenant
+          ? " Tenants without a login configuration of their own use this one."
+          : " Without a configuration of its own, the tenant uses the one of the default tenant - which is shown here then."}
+      </p>
+      <SaveButton disabled={!!error} onSave={() => modify((token, name) => defineTenant(token, name, { ...definitionOf(tenant), login }))} />
+    </Form>
+  );
+}
+
+type Audience = "everybody" | "authenticated" | "claims";
+
+const VISIBILITY_EXAMPLE = '{\n  "groups": ["^/acme$"]\n}';
+
+/**
+ * Who gets the tenant listed (e.g. in a tenant switcher) - everybody, every authenticated user or the users matching a
+ * claim pattern. This limits what is offered, it isn't access control.
+ */
+function VisibilityForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
+  const initial = tenant.visibility;
+  const [audience, setAudience] = useState<Audience>(
+    !initial ? "everybody" : isEveryAuthenticatedUser(initial) ? "authenticated" : "claims",
+  );
+  const [json, setJson] = useState(audience === "claims" && initial ? JSON.stringify(initial, null, 2) : VISIBILITY_EXAMPLE);
+  const parsed = audience === "claims" ? parseClaims(json) : {};
+  const visibility: Claims | undefined =
+    audience === "everybody" ? undefined : audience === "authenticated" ? EVERY_AUTHENTICATED_USER : parsed.claims;
+
+  const option = (value: Audience, label: string) => (
+    <Form.Check
+      type="radio"
+      id={`tenant-visibility-${value}`}
+      name="tenant-visibility"
+      label={label}
+      checked={audience === value}
+      onChange={() => setAudience(value)}
+    />
+  );
+
+  return (
+    <Form onSubmit={(e) => e.preventDefault()}>
+      <fieldset className="mb-3">
+        <legend className="admin-kicker">Listed to</legend>
+        {option("everybody", "Everybody")}
+        {option("authenticated", "Every authenticated user")}
+        {option("claims", "Users matching the claims")}
+      </fieldset>
+      {audience === "claims" && (
+        <Form.Group className="mb-3" controlId="tenant-visibility-json">
+          <Form.Control
+            as="textarea"
+            rows={6}
+            className="admin-code"
+            aria-label="Claims (JSON)"
+            value={json}
+            isInvalid={!!parsed.error}
+            onChange={(e) => setJson(e.target.value)}
+          />
+          <Form.Control.Feedback type="invalid">{parsed.error}</Form.Control.Feedback>
+          <Form.Text muted>
+            Matched against the user information of the identity provider - the leaves are regular expressions (or lists of them),
+            e.g. <code>{'{"groups": ["^/acme$"]}'}</code>.
+          </Form.Text>
+        </Form.Group>
+      )}
+      <p className="admin-transfer-hint">
+        Decides who gets the tenant offered - users with the permission to manage tenants get all of them. It isn't access
+        control: the theme of the tenant stays public, but only the users it is listed to can read data within the tenant.
+        {tenant.defaultTenant && " It isn't inherited by the other tenants."}
+      </p>
+      <SaveButton
+        disabled={audience === "claims" && !parsed.claims}
+        onSave={() => modify((token, name) => defineTenant(token, name, { ...definitionOf(tenant), visibility }))}
+      />
     </Form>
   );
 }
@@ -417,7 +671,8 @@ function CustomCssForm({ css: initial, modify }: Readonly<{ css: string; modify:
 
 /**
  * Restricts the tenant to some spaces - or lets it cover all of them. The default tenant always covers all spaces.
- * Spaces the tenant is restricted to but which aren't listed for the user are offered as well (so they aren't lost on save).
+ * Private spaces aren't offered - the private space of the user is part of every tenant. Spaces the tenant is restricted
+ * to but which aren't listed for the user are offered as well (so they aren't lost on save).
  */
 function SpacesForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
   const { getAccessToken } = useAuth();
@@ -430,10 +685,10 @@ function SpacesForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modif
       return;
     }
     getAccessToken()
-      .then((token) => Promise.all([fetchSpaceRestriction(token, tenant.name), fetchSpaces(token)]))
-      .then(([r, s]) => {
-        setRestriction(r);
-        setSpaces(s.map((space) => space.identifier));
+      .then((token) => fetchSpaceRestriction(token, tenant.name))
+      .then((r) => {
+        setRestriction(r.spaces);
+        setSpaces(r.assignableSpaces);
       })
       .catch((e: Error) => setError(e.message));
   }, [getAccessToken, tenant.name, tenant.defaultTenant]);
@@ -497,9 +752,14 @@ function SpacesForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modif
               ))}
             </div>
           )}
-          {restriction.length === 0 && <Form.Text muted>Without a selected space, the tenant covers no spaces at all.</Form.Text>}
+          {restriction.length === 0 && (
+            <Form.Text muted>Without a selected space, the tenant covers only the private space of each user.</Form.Text>
+          )}
         </fieldset>
       )}
+      <p className="admin-transfer-hint">
+        The private space of each user (&quot;myspace&quot;) is always part of the tenant - it can&apos;t be assigned.
+      </p>
       <SaveButton onSave={() => modify((token, name) => setSpaceRestriction(token, name, restriction))} />
     </Form>
   );

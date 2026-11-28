@@ -5,11 +5,12 @@ import { DisabledHint } from "../../components/DisabledHint";
 import ToolCategoryIcon from "../../components/ToolCategoryIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTools } from "../../contexts/ToolsContext";
-import { Claims } from "../../services/permissions";
+import { Claims, parseClaims } from "../../services/permissions";
 import {
   deleteTool,
   deleteToolCategory,
   EVERY_AUTHENTICATED_USER,
+  isEveryAuthenticatedUser as isEveryone,
   fetchToolCategories,
   fetchToolDefinitions,
   iconSource,
@@ -435,26 +436,3 @@ export default function ToolsAdmin() {
   );
 }
 
-/** Whether the claims list the tool to every authenticated user. */
-function isEveryone(claims: Claims | undefined): boolean {
-  return !!claims && Object.keys(claims).length === 1 && claims.authenticated === true;
-}
-
-/** Parses the JSON of the claims - it has to be a non-empty object. */
-function parseClaims(json: string): { claims?: Claims; error?: string } {
-  if (!json.trim()) {
-    return { error: "The claims are required" };
-  }
-  try {
-    const parsed: unknown = JSON.parse(json);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return { error: "The claims have to be a JSON object" };
-    }
-    if (Object.keys(parsed).length === 0) {
-      return { error: "The claims must not be empty" };
-    }
-    return { claims: parsed as Claims };
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}

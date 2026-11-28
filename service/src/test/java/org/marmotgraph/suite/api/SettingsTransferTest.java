@@ -43,6 +43,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -116,6 +117,8 @@ class SettingsTransferTest {
         when(setup.listRoleDefinitions()).thenReturn(List.of(new JsonLdDocument(Map.of("_key", "specified:owner", "email", "owner@example.org"))));
         when(tenants.list()).thenReturn(List.of("default", "mytenant"));
         when(tenants.get(anyString())).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant")));
+        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
+                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))), "visibility", Map.of("authenticated", true))));
         when(tenants.getCss(anyString())).thenReturn(CSS);
         when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.of(List.of("specified")));
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
@@ -143,8 +146,13 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tenants.length()").value(2))
                 .andExpect(jsonPath("$.tenants[0].name").value("default"))
                 .andExpect(jsonPath("$.tenants[0].spaceRestriction").doesNotExist())
+                .andExpect(jsonPath("$.tenants[0].login").doesNotExist())
+                .andExpect(jsonPath("$.tenants[0].visibility").doesNotExist())
                 .andExpect(jsonPath("$.tenants[1].name").value("mytenant"))
                 .andExpect(jsonPath("$.tenants[1].spaceRestriction[0]").value("specified"))
+                .andExpect(jsonPath("$.tenants[1].login.localLogin").value(false))
+                .andExpect(jsonPath("$.tenants[1].login.identityProviders[0].alias").value("github"))
+                .andExpect(jsonPath("$.tenants[1].visibility.authenticated").value(true))
                 .andExpect(jsonPath("$.tenants[1].theme.font.fontFamily").value("Inter"))
                 .andExpect(jsonPath("$.tenants[1].theme.customCss").value(".custom { color: red; }"))
                 .andExpect(jsonPath("$.tenants[1].images.length()").value(2))
@@ -198,7 +206,8 @@ class SettingsTransferTest {
                     {"space": "project", "role": "owner", "claims": {"email": "owner@example.org"}},
                     {"role": "unknown", "claims": {"email": "x@example.org"}}
                   ],
-                  "tenants": [{"name": "mytenant", "title": "My Tenant",
+                  "tenants": [{"name": "mytenant", "title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": "github"}]},
+                    "visibility": {"groups": ["^/acme$"]},
                     "theme": {"font": {"fontFamily": "Inter"}, "colors": {"brandColors": {"primary": "#000"}}, "customCss": ".a {}"},
                     "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}],
                     "spaceRestriction": ["project"]}],
@@ -234,7 +243,8 @@ class SettingsTransferTest {
         var order = inOrder(tenants, spaces, setup, tools);
         // The spaces have to exist before a tenant can be restricted to them
         order.verify(spaces).createOrUpdateSpecification(eq("project"), any());
-        order.verify(tenants).define(eq("mytenant"), any());
+        order.verify(tenants).define(eq("mytenant"), argThat(definition -> definition.get("login").equals(Map.of("localLogin", false,
+                "identityProviders", List.of(Map.of("alias", "github")))) && definition.get("visibility").equals(Map.of("groups", List.of("^/acme$")))));
         order.verify(tenants).setFont(eq("mytenant"), any());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);

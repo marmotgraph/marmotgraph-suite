@@ -63,3 +63,22 @@ export function individualClaims(claims: Claims): Claims[] {
     return [{ [key]: value }];
   });
 }
+
+/** Parses the JSON of the claims - it has to be a non-empty object. */
+export function parseClaims(json: string): { claims?: Claims; error?: string } {
+  if (!json.trim()) {
+    return { error: "The claims are required" };
+  }
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return { error: "The claims have to be a JSON object" };
+    }
+    if (Object.keys(parsed).length === 0) {
+      return { error: "The claims must not be empty" };
+    }
+    return { claims: parsed as Claims };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}

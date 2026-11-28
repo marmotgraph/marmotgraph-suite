@@ -7,6 +7,7 @@ import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.ToolCategory;
 import org.marmotgraph.sdk.model.ToolDefinition;
 import org.marmotgraph.sdk.model.ToolSpecification;
+import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,6 +46,7 @@ import java.util.stream.IntStream;
  * the claims of a role).
  */
 @AllArgsConstructor
+@AcrossTenants
 @RestController
 @RequestMapping("/admin/settings")
 public class SettingsTransfer {
@@ -73,11 +75,13 @@ public class SettingsTransfer {
     }
 
     /**
+     * @param login            how the login page offers to log in - null for the one of the default tenant
+     * @param visibility       the claim pattern deciding who gets the tenant listed - null if it is listed to everybody
      * @param spaceRestriction the spaces the tenant is restricted to - null if it covers all spaces
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TenantSettings(String name, String title, String contactEmail, String copyright, Tenants.Theme theme,
-                                 List<TenantImage> images, List<String> spaceRestriction) {
+    public record TenantSettings(String name, String title, String contactEmail, String copyright, Tenants.Login login,
+                                 Map<String, Object> visibility, Tenants.Theme theme, List<TenantImage> images, List<String> spaceRestriction) {
     }
 
     /**
@@ -192,8 +196,9 @@ public class SettingsTransfer {
         return tenants.list(client).stream()
                 .map(name -> {
                     Tenants.Tenant tenant = tenants.get(client, name);
-                    return new TenantSettings(name, tenant.title(), tenant.contactEmail(), tenant.copyright(), tenant.theme(),
-                            exportImages(client, name), tenants.getSpaceRestriction(client, name).spaces());
+                    return new TenantSettings(name, tenant.title(), tenant.contactEmail(), tenant.copyright(), tenant.login(),
+                            tenant.visibility(), tenant.theme(),
+                            exportImages(client, name), tenants.spaceRestriction(client, name));
                 })
                 .toList();
     }
@@ -223,7 +228,8 @@ public class SettingsTransfer {
     }
 
     private void importTenant(MarmotGraphClient client, TenantSettings tenant) {
-        tenants.define(client, tenant.name(), new Tenants.TenantDefinition(tenant.title(), tenant.contactEmail(), tenant.copyright()));
+        tenants.define(client, tenant.name(), new Tenants.TenantDefinition(tenant.title(), tenant.contactEmail(), tenant.copyright(),
+                tenant.login(), tenant.visibility()));
         Tenants.Theme theme = tenant.theme();
         if (theme != null) {
             if (theme.font() != null && (theme.font().url() != null || theme.font().fontFamily() != null)) {

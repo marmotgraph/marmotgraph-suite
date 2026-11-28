@@ -5,6 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.SpaceInformation;
+import org.marmotgraph.sdk.pagination.Page;
+import org.marmotgraph.sdk.resources.SpaceListOptions;
+import org.marmotgraph.sdk.resources.SpacesResource;
 import org.marmotgraph.sdk.resources.TenantsResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
@@ -25,6 +29,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -82,6 +87,7 @@ class TenantsTest {
     private MarmotGraphClient client;
 
     private TenantsResource tenants;
+    private SpacesResource spaces;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -89,8 +95,10 @@ class TenantsTest {
         Mockito.reset(client);
         MarmotGraphClient userClient = Mockito.mock(MarmotGraphClient.class);
         tenants = Mockito.mock(TenantsResource.class);
+        spaces = Mockito.mock(SpacesResource.class);
         when(client.withToken("theToken")).thenReturn(userClient);
         when(userClient.tenants()).thenReturn(tenants);
+        when(userClient.spaces()).thenReturn(spaces);
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
@@ -155,7 +163,77 @@ class TenantsTest {
     }
 
     @Test
+    void getProvidesTheLoginConfigurationAndTheVisibility() throws Exception {
+        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
+                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"), Map.of("alias", "edugain", "icon", "<svg/>"))),
+                "visibility", Map.of("groups", List.of("^/acme$")))));
+        when(tenants.getCss("mytenant")).thenReturn(CSS);
+
+        mockMvc.perform(get("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login.localLogin").value(false))
+                .andExpect(jsonPath("$.login.identityProviders[0].alias").value("github"))
+                .andExpect(jsonPath("$.login.identityProviders[0].icon").doesNotExist())
+                .andExpect(jsonPath("$.login.identityProviders[1].icon").value("<svg/>"))
+                .andExpect(jsonPath("$.visibility.groups[0]").value("^/acme$"));
+    }
+
+    @Test
+    void defineForwardsTheLoginConfigurationAndTheVisibility() throws Exception {
+        mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": " github ", "icon": ""}]},
+                                 "visibility": {"authenticated": true}}
+                                """))
+                .andExpect(status().isOk());
+
+        Map<String, Object> expected = new java.util.LinkedHashMap<>();
+        expected.put("title", "My Tenant");
+        expected.put("contactEmail", null);
+        expected.put("copyright", null);
+        expected.put("login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))));
+        expected.put("visibility", Map.of("authenticated", true));
+        verify(tenants).define("mytenant", expected);
+    }
+
+    @Test
+    void identityProvidersWithoutAliasOrAnEmptyVisibilityAreRejected() throws Exception {
+        mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"login\": {\"identityProviders\": [{\"alias\": \" \"}]}}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"visibility\": {}}"))
+                .andExpect(status().isBadRequest());
+        verify(tenants, never()).define(anyString(), anyMap());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void spaceRestrictionOffersAllSpacesButThePrivateOnes() throws Exception {
+        Page<SpaceInformation> page = Mockito.mock(Page.class);
+        when(page.allItems()).thenReturn(Stream.of(new SpaceInformation("beta", "beta", null), new SpaceInformation("myspace", "myspace", null),
+                new SpaceInformation("private-1234", "private-1234", null), new SpaceInformation("alpha", "alpha", null)));
+        when(spaces.list(any(SpaceListOptions.class))).thenReturn(page);
+        when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/admin/tenants/mytenant/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignableSpaces").value(Matchers.contains("alpha", "beta")));
+    }
+
+    @Test
+    void privateSpacesCanNotBeAssigned() throws Exception {
+        for (String space : List.of("myspace", "private-1234")) {
+            mockMvc.perform(put("/admin/tenants/mytenant/spaceRestriction").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"spaces\": [\"alpha\", \"%s\"]}".formatted(space)))
+                    .andExpect(status().isBadRequest());
+        }
+        verify(tenants, never()).setSpaceRestriction(anyString(), any());
+    }
+
+    @Test
     void spaceRestrictionIsNullIfTheTenantCoversAllSpaces() throws Exception {
+        when(spaces.list(any(SpaceListOptions.class))).thenReturn(Mockito.mock(Page.class));
         when(tenants.getSpaceRestriction("restricted")).thenReturn(Optional.of(List.of("alpha", "beta")));
         when(tenants.getSpaceRestriction("unrestricted")).thenReturn(Optional.empty());
 
