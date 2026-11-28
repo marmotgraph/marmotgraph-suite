@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SuiteHome from "./SuiteHome";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { useConfig } from "../../contexts/ConfigContext";
+import { useAvailableTenants } from "../../contexts/TenantContext";
 import { DEFINE_TYPES } from "../../services/modeler";
 
 vi.mock("../../contexts/ConfigContext", () => ({ useConfig: vi.fn() }));
+vi.mock("../../contexts/TenantContext", () => ({ useAvailableTenants: vi.fn() }));
 vi.mock("../../hooks/useGlobalFunctionalities", () => ({ useGlobalFunctionalities: vi.fn() }));
 
 const renderHome = () =>
@@ -23,6 +25,7 @@ describe("SuiteHome", () => {
   beforeEach(() => {
     vi.mocked(useGlobalFunctionalities).mockReturnValue([]);
     vi.mocked(useConfig).mockReturnValue({ tenant: "CSCS" } as never);
+    vi.mocked(useAvailableTenants).mockReturnValue([{ name: "default" }, { name: "CSCS" }]);
   });
 
   it("shows a title and a box linking to each module", () => {
@@ -33,6 +36,13 @@ describe("SuiteHome", () => {
     expect(screen.getByRole("link", { name: /^Query Builder/ })).toHaveAttribute("href", "/queries");
     expect(screen.getByRole("link", { name: /^Statistics/ })).toHaveAttribute("href", "/statistics");
     expect(screen.getByRole("link", { name: /^APIs/ })).toHaveAttribute("href", "/core-api");
+  });
+
+  it("names the suite after the title of the tenant", () => {
+    vi.mocked(useAvailableTenants).mockReturnValue([{ name: "CSCS", title: "Swiss National Supercomputing Centre" }]);
+    renderHome();
+
+    expect(screen.getByRole("heading", { name: "Swiss National Supercomputing Centre Knowledge Graph Suite" })).toBeInTheDocument();
   });
 
   it("falls back to the name of the suite within the default tenant", () => {
