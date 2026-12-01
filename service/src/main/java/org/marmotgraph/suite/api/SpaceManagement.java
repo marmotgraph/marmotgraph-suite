@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 /**
  * Manages the spaces of the MarmotGraph core - their specification and the types assigned to them - on behalf of the
  * user who issued the request (who needs the MANAGE_SPACE functionality for the space in the core). Specifying a space
- * which doesn't exist yet creates it. The claims of the roles in a space are managed by {@link Permissions}.
+ * which doesn't exist yet creates it. The user groups of the roles in a space are managed by {@link Permissions}.
  */
 @AllArgsConstructor
 @AcrossTenants

@@ -3,11 +3,20 @@
 Each section of the admin module is an entry of the "Admin" section of the navigation - you only see the sections you
 have the global permissions for. The [spaces](spaces.md) are part of the section too.
 
+## User groups
+
+A user group decides who is part of it by the user information of the identity provider: either every authenticated
+user or the users matching a claim pattern - e.g. `{"groups": ["^/curators$"]}`, whose leaves are regular expressions.
+Roles, tools and tenants are assigned to user groups instead of claim patterns of their own, so a pattern is defined
+once and reused. Changing the claims of a group applies right away to everything it is assigned to. A group can only be
+deleted once it isn't assigned to a role, a tool or a tenant anymore. Group names are unique, ignoring the case.
+Requires the permission to define user groups.
+
 ## Permissions
 
-The overview of all claims mapped to the roles of the core - the global ones and those of every space. Claims can be
-added to any space (also to one which doesn't exist yet) and removed one by one. Requires the permission to create or
-to delete permissions.
+The overview of the roles of the core and the user groups they are assigned to - the global ones and those of every
+space. A role can be assigned to user groups in any space (also in one which doesn't exist yet), and each user group can
+be removed from a role on its own. Requires the permission to create or to delete permissions.
 
 ## Tenants
 
@@ -21,8 +30,7 @@ tenants.
   providers of the realm or only the listed ones (by their alias in Keycloak, in the order given, optionally with an
   SVG icon). This only changes what the page shows - Keycloak still accepts every login of the realm. A tenant without a
   login configuration of its own uses the one of `default`.
-- **Visibility** - who gets the tenant listed: everybody, every authenticated user or the users matching a claim
-  pattern (like the claims of the tools). Only the users it is listed to can read data within the tenant; the theme
+- **Visibility** - who gets the tenant listed: everybody or the users of the selected [user groups](#user-groups). Only the users it is listed to can read data within the tenant; the theme
   stays public. The visibility of `default` isn't inherited.
 - **Spaces** - a tenant covers all spaces unless it is restricted to some of them (the spaces have to exist). Private
   spaces can't be assigned: the private space of each user ("myspace") is part of every tenant. `default` always covers
@@ -49,9 +57,8 @@ navigation. The entry opens an overview of the tools of the category, from where
 - A **category** has a name and an optional icon: a self-contained SVG (no scripts, event handlers or links to anything
   outside the icon). A category can only be deleted once it has no tools anymore.
 - A **tool** has a name, an optional description, its category and the URL it runs at (`http` or `https`). It is
-  listed either to every authenticated user or to the users matching a claim pattern - e.g.
-  `{"groups": ["^/curators$"]}`, whose leaves are regular expressions matched against the user information of the
-  identity provider.
+  listed to the users of the selected [user groups](#user-groups) (at least one) - in all tenants or only in the
+  selected ones. A tool is listed if both match: a user group of the user and the tenant the user works in.
 
 Users only see the categories with at least one tool listed to them. Administrators see all tools. Requires the
 permission to define tools.
@@ -61,20 +68,26 @@ permission to define tools.
 Export the settings of the admin sections into a single JSON file - and import such a file again, e.g. to restore the
 tools and permissions after the database has been wiped or to transfer them to another deployment. The file contains:
 
+- **User groups** - every user group with its claims.
 - **Spaces** - the settings of every space you manage which has a specification (auto release, client space, defer
   cache). The types assigned to a space are not part of the export.
-- **Permissions** - the claims of every role, global and per space.
+- **Permissions** - the user groups of every role, global and per space.
 - **Tenants** - every tenant including the default one, with its definition (including the login configuration and
   the visibility), theme (font, colors, custom stylesheet),
   images (logos, backgrounds and favicon) and space restriction. Tenants are imported after the spaces, so they can be
   restricted to spaces of the same file.
-- **Tools** - the categories with their icons and the tools with their claims. Tools refer to their category by name.
+- **Tools** - the categories with their icons and the tools with their user groups and tenants. Tools refer to their
+  category by name.
+
+Roles, tenants and tools refer to the user groups by name. The user groups are imported first, so the ones they refer to
+have to exist already or be part of the same file. Files exported before the user groups were introduced can't be
+imported anymore.
 
 You can choose which sections to export and, after selecting a file, which of the sections it contains to import. Only
 the sections you have the permissions for are offered. An import never removes anything: spaces, tenants, categories
-and tools with the same name are updated, everything else is created, and claims are added to the ones a role already
-has. The outcome is reported for each setting - a setting which can't be imported doesn't stop the import of the
+and tools with the same name are updated (user groups ignoring the case), everything else is created, and user groups
+are added to the ones a role already has. The outcome is reported for each setting - a setting which can't be imported doesn't stop the import of the
 others.
 
 The file holds no identifiers of the core, so it can be imported into an empty database. It does contain the claims of
-your permissions - keep it as confidential as the setup itself.
+your user groups - keep it as confidential as the setup itself.

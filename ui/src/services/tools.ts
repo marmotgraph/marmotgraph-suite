@@ -1,5 +1,4 @@
 import { getJson, send } from "./http";
-import { Claims } from "./permissions";
 
 /** A tool built on top of the graph (e.g. a search or a dashboard) - it runs on its own at its endpoint. */
 export interface Tool {
@@ -23,9 +22,12 @@ export interface CategoryWithTools extends ToolCategory {
   tools: Tool[];
 }
 
-/** The full definition of a tool - including the claims a user has to match to get it listed. */
+/** The full definition of a tool - including who gets it listed. A tool is listed if both, user groups and tenants, match. */
 export interface ToolDefinition extends Tool {
-  claims: Claims;
+  /** The ids of the user groups whose users get the tool listed (sorted by the name of the group) */
+  userGroups: string[];
+  /** The names of the tenants the tool is listed in - null if it is listed in all of them */
+  tenants?: string[] | null;
 }
 
 export interface ToolSpecification {
@@ -33,15 +35,10 @@ export interface ToolSpecification {
   description?: string;
   categoryId: string;
   endpoint: string;
-  claims: Claims;
-}
-
-/** The claims listing a tool to every authenticated user */
-export const EVERY_AUTHENTICATED_USER: Claims = { authenticated: true };
-
-/** Whether the claims match every authenticated user (see EVERY_AUTHENTICATED_USER). */
-export function isEveryAuthenticatedUser(claims: Claims | undefined): boolean {
-  return !!claims && Object.keys(claims).length === 1 && claims.authenticated === true;
+  /** At least one */
+  userGroups: string[];
+  /** null to list the tool in all tenants ("default" is the one without tenant) */
+  tenants: string[] | null;
 }
 
 /** The categories (sorted by name) with the tools available to the user - categories without tools are left out. */

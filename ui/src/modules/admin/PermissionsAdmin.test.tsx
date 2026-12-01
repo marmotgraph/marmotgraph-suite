@@ -2,10 +2,12 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import PermissionsAdmin from "./PermissionsAdmin";
 import { fetchRoleDefinitions, fetchRoles, updateRoleDefinition } from "../../services/permissions";
+import { fetchUserGroups } from "../../services/userGroups";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+vi.mock("../../contexts/SubNavActionsContext", () => ({ useSubNavActions: vi.fn() }));
 vi.mock("../../hooks/useManagedSpaces", () => ({ useManagedSpaces: () => ({ spaces: [{ identifier: "known" }, { identifier: "another" }] }) }));
 vi.mock("../../services/permissions", async (original) => ({
   ...(await original<object>()),
@@ -13,77 +15,89 @@ vi.mock("../../services/permissions", async (original) => ({
   fetchRoleDefinitions: vi.fn(),
   updateRoleDefinition: vi.fn(),
 }));
+vi.mock("../../services/userGroups", async (original) => ({
+  ...(await original<object>()),
+  fetchUserGroups: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchRoles).mockResolvedValue(["consumer", "admin"]);
+  vi.mocked(fetchUserGroups).mockResolvedValue([
+    { id: "g-cur", name: "Curators", description: "The curation team", claims: { groups: ["^/curators$"] } },
+    { id: "g-own", name: "Owners", claims: { email: "o@example.org" } },
+    { id: "g-read", name: "Readers", claims: { authenticated: true } },
+  ]);
   vi.mocked(fetchRoleDefinitions).mockResolvedValue([
-    { space: "withclaims", role: "admin", claims: { email: ["a@example.org", "b@example.org"] } },
-    { space: "another", role: "consumer", claims: { roles: { group: ["readers"] } } },
+    { space: "assigned", role: "admin", userGroups: ["g-own", "g-cur"] },
+    { space: "another", role: "consumer", userGroups: ["g-read"] },
   ]);
 });
 
 describe("PermissionsAdmin", () => {
-  it("lists the global claims first and the spaces by name - managed ones even without claims", async () => {
+  it("lists the global roles first and the spaces by name - managed ones even without assignments", async () => {
     render(<PermissionsAdmin />);
-    await screen.findByText("withclaims");
-    const headers = [...document.querySelectorAll(".admin-space-header span")].map((e) => e.textContent);
-    expect(headers).toEqual(["Global", "another", "known", "withclaims"]);
+    await screen.findByText("assigned");
+    const headers = [...document.querySelectorAll(".admin-space-header > span")].map((e) => e.textContent);
+    expect(headers).toEqual(["Global", "another", "assigned", "known"]);
     const global = screen.getByText("Global").closest("section") as HTMLElement;
-    expect(within(global).getByText("No global claims are defined.")).toBeInTheDocument();
+    expect(within(global).getByText("No global roles are assigned.")).toBeInTheDocument();
     const known = screen.getByText("known").closest("section") as HTMLElement;
-    expect(within(known).getByText("No claims are defined for this space.")).toBeInTheDocument();
+    expect(within(known).getByText("No roles are assigned in this space.")).toBeInTheDocument();
     expect(screen.getByText("4 groups")).toBeInTheDocument();
-    // Claims are added per space - not per role
-    expect(screen.queryByRole("button", { name: /Add claim to/ })).not.toBeInTheDocument();
   });
 
-  it("splits the claims of a role so they can be removed one by one", async () => {
+  it("shows the user groups of a role by name - sorted by name with their description", async () => {
+    render(<PermissionsAdmin />);
+    const assigned = (await screen.findByText("assigned")).closest("section") as HTMLElement;
+    await within(assigned).findByText("Curators");
+    expect([...assigned.querySelectorAll(".admin-user-group-name")].map((e) => e.textContent)).toEqual(["Curators", "Owners"]);
+    expect(within(assigned).getByText("The curation team")).toBeInTheDocument();
+  });
+
+  it("removes a single user group from a role", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.mocked(updateRoleDefinition).mockResolvedValue({ space: "withclaims", role: "admin", claims: { email: ["b@example.org"] } });
+    vi.mocked(updateRoleDefinition).mockResolvedValue({ space: "assigned", role: "admin", userGroups: ["g-cur"] });
     render(<PermissionsAdmin />);
-    fireEvent.click(await screen.findByRole("button", { name: 'Remove the claim {"email":["a@example.org"]} from admin' }));
-    await waitFor(() =>
-      expect(updateRoleDefinition).toHaveBeenCalledWith("token", "admin", "withclaims", { email: ["a@example.org"] }, true),
-    );
-    await waitFor(() => expect(screen.queryByText('{"email":["a@example.org"]}')).not.toBeInTheDocument());
-    expect(screen.getByText('{"email":["b@example.org"]}')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove the user group Owners from admin" }));
+    expect(window.confirm).toHaveBeenCalledWith('Remove the user group "Owners" from the role "admin" in the space "assigned"?');
+    await waitFor(() => expect(updateRoleDefinition).toHaveBeenCalledWith("token", "admin", "assigned", ["g-own"], true));
+    await waitFor(() => expect(screen.queryByText("Owners")).not.toBeInTheDocument());
+    expect(screen.getByText("Curators")).toBeInTheDocument();
   });
 
-  it("filters by space and claim", async () => {
+  it("filters by space and user group", async () => {
     render(<PermissionsAdmin />);
-    await screen.findByText("withclaims");
-    fireEvent.change(screen.getByLabelText("Filter by space or claim"), { target: { value: "readers" } });
-    expect(screen.queryByText("withclaims")).not.toBeInTheDocument();
+    await screen.findByText("Readers");
+    fireEvent.change(screen.getByLabelText("Filter by space or user group"), { target: { value: "readers" } });
+    expect(screen.queryByText("assigned")).not.toBeInTheDocument();
     expect(screen.getByText("another")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Filter by space or claim"), { target: { value: "nothing" } });
+    fireEvent.change(screen.getByLabelText("Filter by space or user group"), { target: { value: "nothing" } });
     expect(screen.getByText("No permissions match the filter.")).toBeInTheDocument();
   });
 
-  it("adds a claim to the space of the card", async () => {
-    vi.mocked(updateRoleDefinition).mockResolvedValue({ space: "another", role: "admin", claims: { roles: { group: ["x"] } } });
+  it("assigns the role of the space of the card to user groups - without offering the ones assigned already", async () => {
+    vi.mocked(updateRoleDefinition).mockResolvedValue({ space: "assigned", role: "admin", userGroups: ["g-cur", "g-own", "g-read"] });
     render(<PermissionsAdmin />);
-    await screen.findByText("another");
-    fireEvent.click(screen.getByRole("button", { name: "Add claim (another)" }));
+    await screen.findByText("Curators");
+    fireEvent.click(screen.getByRole("button", { name: "Assign role (assigned)" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByLabelText("Space")).toHaveValue("another");
+    expect(within(dialog).getByLabelText("Space")).toHaveValue("assigned");
+    expect(within(dialog).getByRole("button", { name: "Assign" })).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText("Role"), { target: { value: "admin" } });
-    fireEvent.change(within(dialog).getByLabelText("Claim (JSON)"), { target: { value: '{"roles": {"group": ["x"]}}' } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
-    await waitFor(() =>
-      expect(updateRoleDefinition).toHaveBeenCalledWith("token", "admin", "another", { roles: { group: ["x"] } }, false),
-    );
+    expect(within(dialog).queryByLabelText(/Owners/)).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByLabelText(/Readers/));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Assign" }));
+    await waitFor(() => expect(updateRoleDefinition).toHaveBeenCalledWith("token", "admin", "assigned", ["g-read"], false));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("rejects claims which are no JSON object", async () => {
+  it("points to the user groups if there are none to assign", async () => {
+    vi.mocked(fetchUserGroups).mockResolvedValue([]);
     render(<PermissionsAdmin />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add claim (Global)" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByLabelText("Space")).toHaveValue("");
-    fireEvent.change(within(dialog).getByLabelText("Claim (JSON)"), { target: { value: "[1]" } });
-    expect(within(dialog).getByText("The claim has to be a JSON object")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Add" })).toBeDisabled();
+    await screen.findByText("assigned");
+    fireEvent.click(screen.getByRole("button", { name: "Assign role (Global)" }));
+    expect(within(screen.getByRole("dialog")).getByText(/No user groups are defined yet/)).toBeInTheDocument();
   });
 
   it("reports if the permissions can't be loaded", async () => {

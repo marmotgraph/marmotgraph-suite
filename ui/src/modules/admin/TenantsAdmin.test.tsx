@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import TenantsAdmin from "./TenantsAdmin";
 import { defineTenant, deleteTenant, fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
+import { fetchUserGroups } from "../../services/userGroups";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
@@ -16,6 +17,10 @@ vi.mock("../../services/tenants", async (original) => ({
   deleteTenant: vi.fn(),
   fetchSpaceRestriction: vi.fn(),
   setSpaceRestriction: vi.fn(),
+}));
+vi.mock("../../services/userGroups", async (original) => ({
+  ...(await original<object>()),
+  fetchUserGroups: vi.fn(),
 }));
 
 const tenant = (name: string, definition: Partial<Tenant> = {}): Tenant => ({
@@ -94,7 +99,7 @@ describe("TenantsAdmin", () => {
   });
 
   it("configures the identity providers of the login page and keeps the rest of the definition", async () => {
-    const visibility = { groups: ["^/acme$"] };
+    const visibility = ["g-acme"];
     await openTab("Login", "acme", { title: "ACME", visibility, login: { identityProviders: [{ alias: "github" }] } });
 
     expect((await screen.findByLabelText<HTMLInputElement>("Only the following, in this order")).checked).toBe(true);
@@ -119,27 +124,34 @@ describe("TenantsAdmin", () => {
     );
   });
 
-  it("limits who gets the tenant listed", async () => {
+  it("limits who gets the tenant listed to user groups", async () => {
+    vi.mocked(fetchUserGroups).mockResolvedValue([
+      { id: "g-acme", name: "ACME staff", description: "Everybody at ACME", claims: { groups: ["^/acme$"] } },
+      { id: "g-all", name: "All staff", claims: { authenticated: true } },
+    ]);
     await openTab("Visibility", "acme", { title: "ACME" });
 
     expect((await screen.findByLabelText<HTMLInputElement>("Everybody")).checked).toBe(true);
-    fireEvent.click(screen.getByLabelText("Users matching the claims"));
-    const json = screen.getByLabelText("Claims (JSON)");
-    fireEvent.change(json, { target: { value: "[]" } });
-    expect(saveOf(json).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("The users of the selected user groups"));
+    const save = saveOf(screen.getByLabelText("Everybody"));
+    // At least one user group is required
+    expect(save.disabled).toBe(true);
+    expect(screen.getByText("Everybody at ACME")).toBeTruthy();
 
-    fireEvent.change(json, { target: { value: '{"groups": ["^/acme$"]}' } });
-    fireEvent.click(saveOf(json));
+    fireEvent.click(screen.getByLabelText(/ACME staff/));
+    fireEvent.click(save);
 
     await waitFor(() =>
-      expect(defineTenant).toHaveBeenCalledWith("token", "acme", expect.objectContaining({ title: "ACME", visibility: { groups: ["^/acme$"] } })),
+      expect(defineTenant).toHaveBeenCalledWith("token", "acme", expect.objectContaining({ title: "ACME", visibility: ["g-acme"] })),
     );
   });
 
   it("removes the visibility to list the tenant to everybody", async () => {
-    await openTab("Visibility", "acme", { visibility: { authenticated: true } });
+    vi.mocked(fetchUserGroups).mockResolvedValue([{ id: "g-acme", name: "ACME staff", claims: { groups: ["^/acme$"] } }]);
+    await openTab("Visibility", "acme", { visibility: ["g-acme"] });
 
-    expect((await screen.findByLabelText<HTMLInputElement>("Every authenticated user")).checked).toBe(true);
+    expect((await screen.findByLabelText<HTMLInputElement>("The users of the selected user groups")).checked).toBe(true);
+    expect((await screen.findByLabelText<HTMLInputElement>(/ACME staff/)).checked).toBe(true);
     fireEvent.click(screen.getByLabelText("Everybody"));
     fireEvent.click(saveOf(screen.getByLabelText("Everybody")));
 

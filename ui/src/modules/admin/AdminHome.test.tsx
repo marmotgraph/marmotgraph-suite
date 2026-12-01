@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import AdminHome from "./AdminHome";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 
+vi.mock("./UserGroupsAdmin", () => ({ default: () => <div>user groups view</div> }));
 vi.mock("./PermissionsAdmin", () => ({ default: () => <div>permissions view</div> }));
 vi.mock("./TenantsAdmin", () => ({ default: () => <div>tenants view</div> }));
 vi.mock("./ToolsAdmin", () => ({ default: () => <div>tools view</div> }));
@@ -33,6 +34,12 @@ describe("AdminHome", () => {
     renderAt(path, ALL);
     expect(await screen.findByText("permissions view")).toBeInTheDocument();
     expect(screen.getByTestId("location").textContent).toBe("/admin/permissions");
+  });
+
+  it("shows the user groups first with the right to define them", async () => {
+    renderAt("/admin", [...ALL, "DEFINE_USER_GROUPS"]);
+    expect(await screen.findByText("user groups view")).toBeInTheDocument();
+    expect(screen.getByTestId("location").textContent).toBe("/admin/user-groups");
   });
 
   it("shows the tenants", async () => {

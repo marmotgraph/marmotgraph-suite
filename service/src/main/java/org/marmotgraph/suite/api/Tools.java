@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 /**
  * The tools built on top of the graph (e.g. a search or a dashboard) which are listed to the user who issued the request
- * - the core decides which ones by the claims of the user. They are user specific and therefore not part of the
+ * - the core decides which ones by the user groups of the user and the tenant. They are user specific and therefore not part of the
  * (public) configuration.
  */
 @RestController

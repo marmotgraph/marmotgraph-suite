@@ -14,6 +14,7 @@ import {
   saveSpaceSpecification,
 } from "../../services/spaces";
 import { fetchRoleDefinitions, fetchRoles } from "../../services/permissions";
+import { fetchUserGroups } from "../../services/userGroups";
 import { SubNavActionsProvider, useRegisteredSubNavActions } from "../../contexts/SubNavActionsContext";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
@@ -33,6 +34,7 @@ vi.mock("../../services/permissions", async (original) => ({
   fetchRoles: vi.fn(),
   fetchRoleDefinitions: vi.fn(),
 }));
+vi.mock("../../services/userGroups", async (original) => ({ ...(await original<object>()), fetchUserGroups: vi.fn() }));
 
 const ALL_OFF = { autoRelease: false, clientSpace: false, deferCache: false };
 const DEVICE = "https://example.org/types/Device";
@@ -89,8 +91,12 @@ beforeEach(() => {
   vi.mocked(deleteSpaceSpecification).mockResolvedValue();
   vi.mocked(fetchRoles).mockResolvedValue(["consumer", "admin"]);
   vi.mocked(fetchRoleDefinitions).mockResolvedValue([
-    { space: "alpha", role: "admin", claims: { email: ["a@example.org"] } },
-    { space: "beta", role: "admin", claims: { email: ["b@example.org"] } },
+    { space: "alpha", role: "admin", userGroups: ["g-a"] },
+    { space: "beta", role: "admin", userGroups: ["g-b"] },
+  ]);
+  vi.mocked(fetchUserGroups).mockResolvedValue([
+    { id: "g-a", name: "Alpha team", claims: { email: ["a@example.org"] } },
+    { id: "g-b", name: "Beta team", claims: { email: ["b@example.org"] } },
   ]);
 });
 
@@ -181,15 +187,15 @@ describe("SpacesHome", () => {
     expect(fetchRoleDefinitions).not.toHaveBeenCalled();
   });
 
-  it("shows the claims of the space with the permissions to manage them", async () => {
+  it("shows the user groups of the roles of the space with the permissions to manage them", async () => {
     vi.mocked(useGlobalFunctionalities).mockReturnValue(["CREATE_PERMISSION"]);
     renderAt("/spaces/alpha");
     fireEvent.click(await screen.findByRole("tab", { name: "Permissions" }));
-    expect(await screen.findByText('{"email":["a@example.org"]}')).toBeInTheDocument();
-    expect(screen.queryByText('{"email":["b@example.org"]}')).not.toBeInTheDocument();
-    // The claims are managed in the admin module
-    expect(screen.queryByRole("button", { name: /Remove the claim/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Add claim/ })).not.toBeInTheDocument();
+    expect(await screen.findByText("Alpha team")).toBeInTheDocument();
+    expect(screen.queryByText("Beta team")).not.toBeInTheDocument();
+    // The assignments are managed in the admin module
+    expect(screen.queryByRole("button", { name: /Remove the user group/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Assign role/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "permissions" })).toHaveAttribute("href", "/admin/permissions");
   });
 

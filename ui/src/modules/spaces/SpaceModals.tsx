@@ -156,7 +156,7 @@ export function DeleteSpaceModal({ space, onHide, onDeleted }: {
           Delete the specification of the space <strong className="admin-space-name">{space}</strong>?
         </p>
         <p className="mb-0">
-          A space without types is removed. Otherwise, it stays with the default settings. The claims of the space are
+          A space without types is removed. Otherwise, it stays with the default settings. The roles assigned in the space are
           not removed.
         </p>
       </Modal.Body>

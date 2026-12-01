@@ -1,5 +1,4 @@
 import { getJson, send } from "./http";
-import { Claims } from "./permissions";
 
 /** An identity provider of Keycloak offered on the login page of the tenant. */
 export interface IdentityProvider {
@@ -26,8 +25,8 @@ export interface TenantDefinition {
   copyright?: string;
   /** How the login page offers to log in - the one of the default tenant applies without it */
   login?: Login;
-  /** The claim pattern a user has to match to get the tenant listed - listed to everybody without it */
-  visibility?: Claims;
+  /** The ids of the user groups whose users get the tenant listed - listed to everybody without it */
+  visibility?: string[];
 }
 
 export interface Font {

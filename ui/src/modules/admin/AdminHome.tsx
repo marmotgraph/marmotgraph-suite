@@ -1,6 +1,7 @@
 import React from "react";
 import { Spinner } from "react-bootstrap";
 import { Navigate, Route, Routes } from "react-router-dom";
+import UserGroupsAdmin from "./UserGroupsAdmin";
 import PermissionsAdmin from "./PermissionsAdmin";
 import TenantsAdmin from "./TenantsAdmin";
 import ToolsAdmin from "./ToolsAdmin";
@@ -10,6 +11,7 @@ import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import "./Admin.css";
 
 const ELEMENTS: Record<AdminSection, React.ReactNode> = {
+  "user-groups": <UserGroupsAdmin />,
   permissions: <PermissionsAdmin />,
   tenants: <TenantsAdmin />,
   tools: <ToolsAdmin />,

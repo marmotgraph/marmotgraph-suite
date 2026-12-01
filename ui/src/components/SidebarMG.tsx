@@ -35,10 +35,12 @@ import {
   PanelLeftOpen,
   PanelRightOpenIcon,
   ShieldCheck,
+  UsersRound,
   Wrench,
 } from "lucide-react";
 
 const ADMIN_SECTION_ICONS: Record<AdminSection, React.ReactNode> = {
+  "user-groups": <UsersRound size={18} />,
   permissions: <KeyRound size={18} />,
   tenants: <Building2 size={18} />,
   tools: <Wrench size={18} />,

@@ -1,11 +1,12 @@
 import { getJson, send } from "./http";
 
 /** The sections of the admin module whose settings can be exported - in the order of the navigation. */
-export type SettingsSection = "spaces" | "permissions" | "tenants" | "tools";
+export type SettingsSection = "userGroups" | "spaces" | "permissions" | "tenants" | "tools";
 
-export const SETTINGS_SECTIONS: SettingsSection[] = ["spaces", "permissions", "tenants", "tools"];
+export const SETTINGS_SECTIONS: SettingsSection[] = ["userGroups", "spaces", "permissions", "tenants", "tools"];
 
 export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
+  userGroups: "User groups",
   spaces: "Spaces",
   permissions: "Permissions",
   tenants: "Tenants",
@@ -23,6 +24,7 @@ export interface SettingsDocument {
   format: string;
   version: number;
   exportedAt?: string;
+  userGroups?: unknown[];
   spaces?: unknown[];
   permissions?: unknown[];
   tenants?: unknown[];

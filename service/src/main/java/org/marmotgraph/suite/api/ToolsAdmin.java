@@ -64,7 +64,7 @@ public class ToolsAdmin {
     }
 
     /**
-     * The definitions of all tools including their claims.
+     * The definitions of all tools including the user groups and tenants they are listed to.
      */
     @GetMapping("/definitions")
     public List<ToolDefinition> listDefinitions(@AuthenticatedClient MarmotGraphClient client) {

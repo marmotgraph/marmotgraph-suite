@@ -23,7 +23,6 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -102,14 +101,15 @@ class ToolsTest {
 
     @Test
     void definitionsAreForwarded() throws Exception {
+        UUID everybody = UUID.randomUUID();
         ToolSpecification specification = new ToolSpecification("Dataset search", null, SEARCH, "https://search.example.org",
-                Map.of("authenticated", true));
+                List.of(everybody), List.of("default"));
         when(tools.create(any())).thenReturn(new ToolDefinition(UUID.randomUUID(), "Dataset search", null,
-                new Tool.CategoryReference(SEARCH, "Search"), "https://search.example.org", Map.of("authenticated", true)));
+                new Tool.CategoryReference(SEARCH, "Search"), "https://search.example.org", List.of(everybody), List.of("default")));
 
         mockMvc.perform(post("/admin/tools/definitions").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\": \"Dataset search\", \"categoryId\": \"" + SEARCH + "\", \"endpoint\": \"https://search.example.org\", \"claims\": {\"authenticated\": true}}"))
+                        .content("{\"name\": \"Dataset search\", \"categoryId\": \"" + SEARCH + "\", \"endpoint\": \"https://search.example.org\", \"userGroups\": [\"" + everybody + "\"], \"tenants\": [\"default\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.category.name").value("Search"));
         verify(tools).create(specification);

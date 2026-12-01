@@ -3,6 +3,7 @@ import { adminSections } from "./adminSections";
 describe("adminSections", () => {
   it("provides the sections in the order of the navigation", () => {
     expect(adminSections(["DEFINE_TOOLS", "TENANT_MANAGEMENT", "READ", "CREATE_PERMISSION"])).toEqual(["permissions", "tenants", "tools", "import-export"]);
+    expect(adminSections(["DEFINE_TOOLS", "DEFINE_USER_GROUPS"])).toEqual(["user-groups", "tools", "import-export"]);
   });
 
   it("provides the permissions with the right to create or to delete permissions", () => {

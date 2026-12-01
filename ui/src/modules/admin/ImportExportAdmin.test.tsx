@@ -23,9 +23,10 @@ vi.mock("../../services/settings", async (original) => ({
 
 const FILE = {
   format: "marmotgraph-suite-settings",
-  version: 1,
+  version: 2,
+  userGroups: [{ name: "Admins", claims: { email: "admin@example.org" } }],
   spaces: [{ identifier: "project" }],
-  permissions: [{ role: "admin", claims: {} }, { role: "owner", space: "project", claims: {} }],
+  permissions: [{ role: "admin", userGroups: ["Admins"] }, { role: "owner", space: "project", userGroups: ["Admins"] }],
   tenants: [{ name: "mytenant" }],
   tools: { categories: [{ name: "Search" }], definitions: [] },
 };
@@ -45,7 +46,8 @@ beforeEach(() => {
 
 describe("permittedSections", () => {
   it("provides the sections the user may manage", () => {
-    expect(permittedSections(["CREATE_PERMISSION", "TENANT_MANAGEMENT", "DEFINE_TOOLS"], true)).toEqual([
+    expect(permittedSections(["DEFINE_USER_GROUPS", "CREATE_PERMISSION", "TENANT_MANAGEMENT", "DEFINE_TOOLS"], true)).toEqual([
+      "userGroups",
       "spaces",
       "permissions",
       "tenants",
@@ -64,7 +66,7 @@ describe("ImportExportAdmin", () => {
   });
 
   it("exports the selected sections the user has the permissions for", async () => {
-    vi.mocked(exportSettings).mockResolvedValue({ format: "marmotgraph-suite-settings", version: 1 });
+    vi.mocked(exportSettings).mockResolvedValue({ format: "marmotgraph-suite-settings", version: 2 });
     URL.createObjectURL = vi.fn(() => "blob:settings");
     URL.revokeObjectURL = vi.fn();
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
@@ -94,10 +96,11 @@ describe("ImportExportAdmin", () => {
     render(<ImportExportAdmin />);
     chooseFile(JSON.stringify(FILE));
 
-    // The tenants are part of the file but the user may not manage them
+    // The tenants and user groups are part of the file but the user may not manage them
     const tenants = await screen.findByLabelText(/Tenants/);
     expect(tenants).toBeDisabled();
     expect(tenants).not.toBeChecked();
+    expect(screen.getByLabelText(/User groups/)).toBeDisabled();
     expect(screen.getByLabelText(/Permissions 2/)).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Import settings" }));
 

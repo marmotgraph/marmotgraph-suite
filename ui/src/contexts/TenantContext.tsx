@@ -1,7 +1,14 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useConfig } from "./ConfigContext";
-import { fetchAvailableTenants, switchTenant, TenantOption } from "../services/tenantSelection";
+import {
+  fetchAvailableTenants,
+  rememberSelectedTenant,
+  selectedTenant,
+  switchTenant,
+  TenantOption,
+} from "../services/tenantSelection";
+import { setRequestTenant } from "../services/http";
 import StartupStatus from "../components/StartupStatus";
 import NoPortal from "../components/NoPortal";
 
@@ -11,7 +18,7 @@ const TenantContext = createContext<TenantOption[] | undefined>(undefined);
  * Loads the tenants listed to the user and only renders its children within one of them. A user without any tenant
  * isn't set up to see anything - the "no portal" page is shown instead of the suite. If the current tenant isn't listed
  * to the user (e.g. the one switched to was withdrawn, or the user doesn't see "default"), the first listed one is
- * switched to.
+ * switched to. Without any selection yet, the first listed one is selected as well - so the tenant is always sent.
  */
 export function TenantProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { getAccessToken } = useAuth();
@@ -33,6 +40,15 @@ export function TenantProvider({ children }: Readonly<{ children: ReactNode }>) 
           // The suite is loaded again - the page stays on "Loading portals..." meanwhile
           switchTenant(listed[0].name);
           return;
+        }
+        if (listed.length > 0 && selectedTenant() === undefined) {
+          if (listed[0].name !== tenant) {
+            switchTenant(listed[0].name);
+            return;
+          }
+          // Already within it - it only needs to be remembered and sent from now on
+          rememberSelectedTenant(tenant);
+          setRequestTenant(tenant);
         }
         setTenants(listed);
       })

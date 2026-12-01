@@ -5,12 +5,13 @@ import { DisabledHint } from "../../components/DisabledHint";
 import ToolCategoryIcon from "../../components/ToolCategoryIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTools } from "../../contexts/ToolsContext";
-import { Claims, parseClaims } from "../../services/permissions";
+import { useUserGroups } from "../../hooks/useUserGroups";
+import { fetchTenantNames } from "../../services/tenants";
+import { isEveryAuthenticatedUser, sortByName } from "../../services/userGroups";
+import { UserGroupChecklist, UserGroupNames } from "./UserGroupPicker";
 import {
   deleteTool,
   deleteToolCategory,
-  EVERY_AUTHENTICATED_USER,
-  isEveryAuthenticatedUser as isEveryone,
   fetchToolCategories,
   fetchToolDefinitions,
   iconSource,
@@ -32,16 +33,15 @@ interface ToolDraft {
   description: string;
   categoryId: string;
   endpoint: string;
-  /** Listed to every authenticated user - otherwise to the users matching the claims */
-  everyone: boolean;
-  claims: string;
+  /** The ids of the user groups whose users get the tool listed */
+  userGroups: string[];
+  /** The names of the tenants the tool is listed in - null for all of them */
+  tenants: string[] | null;
 }
-
-const CLAIMS_EXAMPLE = '{\n  "groups": ["^/dashboard-users$"]\n}';
 
 /**
  * Manages the tools built on top of the graph - grouped by the category they are listed in. Categories carry the icon
- * shown in the navigation, tools the claims deciding who gets them listed.
+ * shown in the navigation, tools the user groups and tenants deciding who gets them listed.
  */
 export default function ToolsAdmin() {
   const { getAccessToken } = useAuth();
@@ -53,6 +53,17 @@ export default function ToolsAdmin() {
   const [busy, setBusy] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft>();
   const [toolDraft, setToolDraft] = useState<ToolDraft>();
+  const { userGroups, error: userGroupsError } = useUserGroups();
+  const [tenantNames, setTenantNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    getAccessToken()
+      .then(fetchTenantNames)
+      .then(setTenantNames)
+      .catch((e: Error) => setError(e.message));
+  }, [getAccessToken]);
+
+  useEffect(() => setError((current) => current ?? userGroupsError), [userGroupsError]);
 
   const load = useCallback(() => {
     getAccessToken()
@@ -123,14 +134,8 @@ export default function ToolsAdmin() {
     }
   };
 
-  const draftClaims = useMemo(() => (toolDraft && !toolDraft.everyone ? parseClaims(toolDraft.claims) : {}), [toolDraft]);
-
   const saveToolDraft = async () => {
     if (!toolDraft) {
-      return;
-    }
-    const claims = toolDraft.everyone ? EVERY_AUTHENTICATED_USER : draftClaims.claims;
-    if (!claims) {
       return;
     }
     const specification = {
@@ -138,29 +143,48 @@ export default function ToolsAdmin() {
       description: toolDraft.description.trim() || undefined,
       categoryId: toolDraft.categoryId,
       endpoint: toolDraft.endpoint.trim(),
-      claims,
+      userGroups: toolDraft.userGroups,
+      tenants: toolDraft.tenants,
     };
     if (await modify((token) => saveTool(token, specification, toolDraft.id))) {
       setToolDraft(undefined);
     }
   };
 
+  /** Opens the tool - a new one is listed in all tenants to the (first) user group of every authenticated user. */
   const openTool = (categoryId: string, tool?: ToolDefinition) => {
-    const everyone = !tool || isEveryone(tool.claims);
+    const everybody = userGroups?.find((g) => isEveryAuthenticatedUser(g.claims));
     setToolDraft({
       id: tool?.id,
       name: tool?.name ?? "",
       description: tool?.description ?? "",
       categoryId: tool?.category?.id ?? categoryId,
       endpoint: tool?.endpoint ?? "",
-      everyone,
-      claims: tool && !everyone ? JSON.stringify(tool.claims, null, 2) : CLAIMS_EXAMPLE,
+      userGroups: tool ? tool.userGroups ?? [] : everybody ? [everybody.id] : [],
+      tenants: tool?.tenants ?? null,
     });
   };
 
+  /** The tenants a tool can be listed in - including the ones of the tool which aren't listed to the user. */
+  const selectableTenants = useMemo(
+    () => [...new Set([...tenantNames, ...(toolDraft?.tenants ?? [])])],
+    [tenantNames, toolDraft?.tenants],
+  );
+
+  const toggleTenant = (tenant: string, checked: boolean) =>
+    toolDraft &&
+    setToolDraft({
+      ...toolDraft,
+      tenants: selectableTenants.filter((t) => (t === tenant ? checked : toolDraft.tenants?.includes(t))),
+    });
+
   const iconPreview = iconSource(categoryDraft?.icon);
   const toolDraftValid =
-    !!toolDraft?.name.trim() && !!toolDraft.categoryId && /^https?:\/\/\S+$/i.test(toolDraft.endpoint.trim()) && (toolDraft.everyone || !!draftClaims.claims);
+    !!toolDraft?.name.trim() &&
+    !!toolDraft.categoryId &&
+    /^https?:\/\/\S+$/i.test(toolDraft.endpoint.trim()) &&
+    toolDraft.userGroups.length > 0 &&
+    (toolDraft.tenants === null || toolDraft.tenants.length > 0);
 
   return (
     <div>
@@ -259,7 +283,21 @@ export default function ToolsAdmin() {
                     </a>
                     <div className="admin-tool-claims">
                       <span className="admin-kicker">Listed to</span>{" "}
-                      {isEveryone(tool.claims) ? <span>every authenticated user</span> : <code>{JSON.stringify(tool.claims)}</code>}
+                      <UserGroupNames ids={sortByName(tool.userGroups ?? [], userGroups)} userGroups={userGroups} />
+                    </div>
+                    <div className="admin-tool-claims">
+                      <span className="admin-kicker">Tenants</span>{" "}
+                      {tool.tenants ? (
+                        <span className="admin-user-group-names">
+                          {tool.tenants.map((t) => (
+                            <span key={t} className="admin-space-setting">
+                              {t}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span>all</span>
+                      )}
                     </div>
                   </div>
                   <Button
@@ -384,43 +422,52 @@ export default function ToolsAdmin() {
               />
               <Form.Control.Feedback type="invalid">The URL has to start with http:// or https://</Form.Control.Feedback>
             </Form.Group>
-            <fieldset>
-              <legend className="form-label fs-6">Listed to</legend>
-              <Form.Check
-                type="radio"
-                id="tool-everyone"
-                name="tool-listed-to"
-                label="Every authenticated user"
-                checked={toolDraft.everyone}
-                onChange={() => setToolDraft({ ...toolDraft, everyone: true })}
+            <fieldset className="mb-3">
+              <legend className="form-label fs-6">
+                Listed to{" "}
+                {toolDraft.userGroups.length > 0 && <span className="admin-result-count">{toolDraft.userGroups.length} selected</span>}
+              </legend>
+              <UserGroupChecklist
+                idPrefix="tool-user-group"
+                userGroups={userGroups}
+                selected={toolDraft.userGroups}
+                onChange={(groups) => setToolDraft({ ...toolDraft, userGroups: groups })}
               />
-              <Form.Check
-                type="radio"
-                id="tool-claims"
-                name="tool-listed-to"
-                label="Users matching the claims"
-                checked={!toolDraft.everyone}
-                onChange={() => setToolDraft({ ...toolDraft, everyone: false })}
-              />
+              <Form.Text muted>The users of the selected groups get the tool listed - at least one. Administrators see all tools.</Form.Text>
             </fieldset>
-            {!toolDraft.everyone && (
-              <Form.Group className="mt-2" controlId="tool-claims-json">
-                <Form.Control
-                  as="textarea"
-                  rows={6}
-                  className="admin-code"
-                  aria-label="Claims (JSON)"
-                  value={toolDraft.claims}
-                  isInvalid={!!draftClaims.error}
-                  onChange={(e) => setToolDraft({ ...toolDraft, claims: e.target.value })}
-                />
-                <Form.Control.Feedback type="invalid">{draftClaims.error}</Form.Control.Feedback>
-                <Form.Text muted>
-                  Matched against the user information of the identity provider - the leaves are regular expressions (or lists of
-                  them), e.g. <code>{'{"groups": ["^/curators$"]}'}</code>. Administrators see all tools.
-                </Form.Text>
-              </Form.Group>
-            )}
+            <fieldset>
+              <legend className="form-label fs-6">Tenants</legend>
+              <Form.Check
+                type="radio"
+                id="tool-tenants-all"
+                name="tool-tenants"
+                label="All tenants"
+                checked={toolDraft.tenants === null}
+                onChange={() => setToolDraft({ ...toolDraft, tenants: null })}
+              />
+              <Form.Check
+                type="radio"
+                id="tool-tenants-selected"
+                name="tool-tenants"
+                label="Only the selected tenants"
+                checked={toolDraft.tenants !== null}
+                onChange={() => setToolDraft({ ...toolDraft, tenants: toolDraft.tenants ?? [] })}
+              />
+              {toolDraft.tenants !== null && (
+                <div className="admin-checklist mt-2">
+                  {selectableTenants.map((tenant) => (
+                    <Form.Check
+                      key={tenant}
+                      id={`tool-tenant-${tenant}`}
+                      label={tenant}
+                      checked={!!toolDraft.tenants?.includes(tenant)}
+                      onChange={(e) => toggleTenant(tenant, e.target.checked)}
+                    />
+                  ))}
+                </div>
+              )}
+              <Form.Text muted>The tool is listed if both match - the user groups and the tenant the user works in.</Form.Text>
+            </fieldset>
           </Modal.Body>
         )}
         <Modal.Footer>

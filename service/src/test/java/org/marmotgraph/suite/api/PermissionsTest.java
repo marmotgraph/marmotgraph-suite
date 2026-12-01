@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.RoleDefinition;
 import org.marmotgraph.sdk.model.RoleMapping;
 import org.marmotgraph.sdk.resources.SetupResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
@@ -22,13 +22,14 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -47,6 +48,9 @@ class PermissionsTest {
         }
     }
 
+    private static final UUID OWNERS = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID EDITORS = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
     @Autowired
     private MarmotGraphClient client;
 
@@ -64,24 +68,23 @@ class PermissionsTest {
     }
 
     @Test
-    void listSplitsTheKeyIntoSpaceAndRoleSortedWithGlobalFirst() throws Exception {
+    void listProvidesTheRolesWithTheirUserGroupsSortedWithGlobalFirst() throws Exception {
         when(setup.listRoleDefinitions()).thenReturn(List.of(
-                new JsonLdDocument(Map.of("_key", "myspace:owner", "roles", Map.of("group", List.of("owners")))),
-                new JsonLdDocument(Map.of("_key", "myspace:consumer", "roles", Map.of("group", List.of("consumers")))),
-                new JsonLdDocument(Map.of("_key", ":admin", "email", "admin@example.org")),
-                new JsonLdDocument(Map.of("invalid", "no key"))));
+                new RoleDefinition(RoleMapping.OWNER, "myspace", List.of(OWNERS)),
+                new RoleDefinition(RoleMapping.CONSUMER, "myspace", List.of(EDITORS, OWNERS)),
+                new RoleDefinition(RoleMapping.ADMIN, null, List.of(OWNERS)),
+                new RoleDefinition(null, "invalid", List.of())));
 
         mockMvc.perform(get("/admin/permissions").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].space").doesNotExist())
                 .andExpect(jsonPath("$[0].role").value("admin"))
-                .andExpect(jsonPath("$[0].claims.email").value("admin@example.org"))
-                .andExpect(jsonPath("$[0].claims._key").doesNotExist())
+                .andExpect(jsonPath("$[0].userGroups[0]").value(OWNERS.toString()))
                 .andExpect(jsonPath("$[1].space").value("myspace"))
                 .andExpect(jsonPath("$[1].role").value("consumer"))
-                .andExpect(jsonPath("$[2].role").value("owner"))
-                .andExpect(jsonPath("$[2].claims.roles.group[0]").value("owners"));
+                .andExpect(jsonPath("$[1].userGroups.length()").value(2))
+                .andExpect(jsonPath("$[2].role").value("owner"));
     }
 
     @Test
@@ -93,31 +96,41 @@ class PermissionsTest {
     }
 
     @Test
-    void updateAddsTheClaimToTheRoleOfTheSpace() throws Exception {
-        when(setup.createRoleDefinition(eq(RoleMapping.EDITOR), eq(Map.of("roles", Map.of("group", List.of("editors")))), eq("myspace")))
-                .thenReturn(new JsonLdDocument(Map.of("roles", Map.of("group", List.of("editors")))));
+    void updateAssignsTheRoleOfTheSpaceToTheUserGroups() throws Exception {
+        when(setup.addUserGroups(RoleMapping.EDITOR, "myspace", List.of(EDITORS)))
+                .thenReturn(new RoleDefinition(RoleMapping.EDITOR, "myspace", List.of(EDITORS, OWNERS)));
 
         mockMvc.perform(patch("/admin/permissions/editor").param("space", "myspace")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"roles\": {\"group\": [\"editors\"]}}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"userGroups\": [\"" + EDITORS + "\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.space").value("myspace"))
                 .andExpect(jsonPath("$.role").value("editor"))
-                .andExpect(jsonPath("$.claims.roles.group[0]").value("editors"));
+                .andExpect(jsonPath("$.userGroups[0]").value(EDITORS.toString()))
+                .andExpect(jsonPath("$.userGroups[1]").value(OWNERS.toString()));
     }
 
     @Test
-    void updateWithRemoveRemovesTheClaimFromTheGlobalRole() throws Exception {
-        when(setup.deleteRoleDefinition(eq(RoleMapping.ADMIN), eq(Map.of("email", "admin@example.org")), Mockito.isNull()))
-                .thenReturn(new JsonLdDocument(null));
+    void updateWithRemoveRemovesTheUserGroupsFromTheGlobalRole() throws Exception {
+        when(setup.removeUserGroups(eq(RoleMapping.ADMIN), Mockito.isNull(), eq(List.of(OWNERS))))
+                .thenReturn(new RoleDefinition(RoleMapping.ADMIN, null, List.of()));
 
         mockMvc.perform(patch("/admin/permissions/admin").param("remove", "true").param("space", " ")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"admin@example.org\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"userGroups\": [\"" + OWNERS + "\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.space").doesNotExist())
-                .andExpect(jsonPath("$.claims").isEmpty());
-        verify(setup, never()).createRoleDefinition(any(RoleMapping.class), anyMap(), any());
+                .andExpect(jsonPath("$.userGroups").isEmpty());
+        verify(setup, never()).addUserGroups(any(RoleMapping.class), any(), anyList());
+    }
+
+    @Test
+    void updateWithoutUserGroupsIsRejected() throws Exception {
+        mockMvc.perform(patch("/admin/permissions/admin")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"userGroups\": []}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(setup);
     }
 
     @Test

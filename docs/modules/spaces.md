@@ -17,6 +17,6 @@ its instances in the space, and can be assigned or removed with its switch.
 
 ## Permissions
 
-The claims mapped to the roles in the space - only shown with the global permission to manage permissions. A user
-matching the claims of a role is granted the role in the space. They are shown read only - the claims are managed in the
+The user groups the roles in the space are assigned to - only shown with the global permission to manage permissions. The
+users of these groups are granted the role in the space. They are shown read only - the assignments are managed in the
 [permissions](admin.md#permissions) of the admin section.

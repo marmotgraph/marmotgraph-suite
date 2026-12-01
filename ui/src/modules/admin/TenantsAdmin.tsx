@@ -6,8 +6,9 @@ import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
 import { DisabledHint } from "../../components/DisabledHint";
-import { Claims, parseClaims } from "../../services/permissions";
-import { EVERY_AUTHENTICATED_USER, iconSource, isEveryAuthenticatedUser } from "../../services/tools";
+import { iconSource } from "../../services/tools";
+import { useUserGroups } from "../../hooks/useUserGroups";
+import { UserGroupChecklist } from "./UserGroupPicker";
 import {
   Colors,
   defineTenant,
@@ -479,60 +480,44 @@ function LoginForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify
   );
 }
 
-type Audience = "everybody" | "authenticated" | "claims";
-
-const VISIBILITY_EXAMPLE = '{\n  "groups": ["^/acme$"]\n}';
-
 /**
- * Who gets the tenant listed (e.g. in a tenant switcher) - everybody, every authenticated user or the users matching a
- * claim pattern. This limits what is offered, it isn't access control.
+ * Who gets the tenant listed (e.g. in a tenant switcher) - everybody or the users of the selected user groups. This
+ * limits what is offered, it isn't access control.
  */
 function VisibilityForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: Modify }>) {
-  const initial = tenant.visibility;
-  const [audience, setAudience] = useState<Audience>(
-    !initial ? "everybody" : isEveryAuthenticatedUser(initial) ? "authenticated" : "claims",
-  );
-  const [json, setJson] = useState(audience === "claims" && initial ? JSON.stringify(initial, null, 2) : VISIBILITY_EXAMPLE);
-  const parsed = audience === "claims" ? parseClaims(json) : {};
-  const visibility: Claims | undefined =
-    audience === "everybody" ? undefined : audience === "authenticated" ? EVERY_AUTHENTICATED_USER : parsed.claims;
-
-  const option = (value: Audience, label: string) => (
-    <Form.Check
-      type="radio"
-      id={`tenant-visibility-${value}`}
-      name="tenant-visibility"
-      label={label}
-      checked={audience === value}
-      onChange={() => setAudience(value)}
-    />
-  );
+  const { userGroups, error } = useUserGroups();
+  const [visibility, setVisibility] = useState<string[] | undefined>(tenant.visibility?.length ? tenant.visibility : undefined);
 
   return (
     <Form onSubmit={(e) => e.preventDefault()}>
+      {error && <Alert variant="danger">{error}</Alert>}
       <fieldset className="mb-3">
         <legend className="admin-kicker">Listed to</legend>
-        {option("everybody", "Everybody")}
-        {option("authenticated", "Every authenticated user")}
-        {option("claims", "Users matching the claims")}
+        <Form.Check
+          type="radio"
+          id="tenant-visibility-everybody"
+          name="tenant-visibility"
+          label="Everybody"
+          checked={!visibility}
+          onChange={() => setVisibility(undefined)}
+        />
+        <Form.Check
+          type="radio"
+          id="tenant-visibility-groups"
+          name="tenant-visibility"
+          label="The users of the selected user groups"
+          checked={!!visibility}
+          onChange={() => setVisibility(visibility ?? [])}
+        />
       </fieldset>
-      {audience === "claims" && (
-        <Form.Group className="mb-3" controlId="tenant-visibility-json">
-          <Form.Control
-            as="textarea"
-            rows={6}
-            className="admin-code"
-            aria-label="Claims (JSON)"
-            value={json}
-            isInvalid={!!parsed.error}
-            onChange={(e) => setJson(e.target.value)}
-          />
-          <Form.Control.Feedback type="invalid">{parsed.error}</Form.Control.Feedback>
-          <Form.Text muted>
-            Matched against the user information of the identity provider - the leaves are regular expressions (or lists of them),
-            e.g. <code>{'{"groups": ["^/acme$"]}'}</code>.
-          </Form.Text>
-        </Form.Group>
+      {visibility && (
+        <fieldset className="mb-3">
+          <legend className="admin-kicker">
+            User groups <span className="admin-result-count">{`${visibility.length} selected`}</span>
+          </legend>
+          <UserGroupChecklist idPrefix="tenant-visibility-group" userGroups={userGroups} selected={visibility} onChange={setVisibility} />
+          {visibility.length === 0 && <Form.Text muted>Select at least one user group.</Form.Text>}
+        </fieldset>
       )}
       <p className="admin-transfer-hint">
         Decides who gets the tenant offered - users with the permission to manage tenants get all of them. It isn't access
@@ -540,7 +525,7 @@ function VisibilityForm({ tenant, modify }: Readonly<{ tenant: Tenant; modify: M
         {tenant.defaultTenant && " It isn't inherited by the other tenants."}
       </p>
       <SaveButton
-        disabled={audience === "claims" && !parsed.claims}
+        disabled={!!visibility && visibility.length === 0}
         onSave={() => modify((token, name) => defineTenant(token, name, { ...definitionOf(tenant), visibility }))}
       />
     </Form>

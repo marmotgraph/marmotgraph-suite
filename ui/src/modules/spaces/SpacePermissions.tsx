@@ -1,11 +1,11 @@
 import React from "react";
 import { Alert, Spinner } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import { definitionsOf, RoleClaimsList, useRoleDefinitions } from "../admin/RoleClaims";
+import { definitionsOf, RoleUserGroupsList, useRoleDefinitions } from "../admin/RoleUserGroups";
 
-/** The claims mapped to the roles in the space - read only, they are managed in the permissions of the admin module. */
+/** The user groups the roles in the space are assigned to - read only, they are managed in the permissions of the admin module. */
 export default function SpacePermissions({ space }: { space: string }) {
-  const { definitions, error, setError } = useRoleDefinitions();
+  const { definitions, userGroups, error, setError } = useRoleDefinitions();
 
   return (
     <div>
@@ -15,7 +15,7 @@ export default function SpacePermissions({ space }: { space: string }) {
         </Alert>
       )}
       <p className="text-muted small">
-        The users matching the claims of a role are granted the role in the space. The claims are managed in the{" "}
+        The users of the user groups a role is assigned to are granted the role in the space. The assignments are managed in the{" "}
         <Link to="/admin/permissions" className="admin-link">
           permissions
         </Link>
@@ -29,9 +29,10 @@ export default function SpacePermissions({ space }: { space: string }) {
       {definitions && (
         <section className="admin-space-card">
           <div className="admin-space-body">
-            <RoleClaimsList
+            <RoleUserGroupsList
               roleDefinitions={definitionsOf(definitions, space)}
-              emptyText="No claims are defined for this space."
+              userGroups={userGroups}
+              emptyText="No roles are assigned in this space."
             />
           </div>
         </section>

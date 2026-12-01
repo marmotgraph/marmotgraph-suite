@@ -17,11 +17,13 @@ import {
   settingsCount,
   settingsFileName,
 } from "../../services/settings";
-import { canManagePermissions } from "./RoleClaims";
+import { canManagePermissions } from "./RoleUserGroups";
+import { DEFINE_USER_GROUPS } from "../../services/userGroups";
 
 /** The sections the user has the permissions for - the others can neither be exported nor imported. */
 export function permittedSections(functionalities: string[] | undefined, managesSpaces: boolean): SettingsSection[] {
   const permitted: Record<SettingsSection, boolean> = {
+    userGroups: !!functionalities?.includes(DEFINE_USER_GROUPS),
     spaces: managesSpaces,
     permissions: canManagePermissions(functionalities),
     tenants: !!functionalities?.includes("TENANT_MANAGEMENT"),
@@ -35,8 +37,8 @@ function toggle(sections: SettingsSection[], section: SettingsSection, checked: 
 }
 
 /**
- * Exports the settings of the admin sections (the specifications of the spaces without their types, the permissions,
- * the tenants and the tools) into a JSON file - and imports such a file again, e.g. to restore the setup after the
+ * Exports the settings of the admin sections (the user groups, the specifications of the spaces without their types, the
+ * permissions, the tenants and the tools) into a JSON file - and imports such a file again, e.g. to restore the setup after the
  * database has been wiped. An import creates or updates the settings but never removes any.
  */
 export default function ImportExportAdmin() {
@@ -95,7 +97,8 @@ function ExportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
       <div className="admin-space-body admin-transfer-body">
         <p className="admin-transfer-hint">
           Downloads the selected settings as a JSON file. Spaces are exported with their settings but without the types assigned
-          to them. Tenants include their theme, images and space restriction.
+          to them. Tenants include their theme, images and space restriction. Roles, tools and tenants refer to the user groups by
+          their name - export the user groups along with them to restore them elsewhere.
         </p>
         {error && (
           <Alert variant="danger" dismissible onClose={() => setError(undefined)}>
@@ -187,8 +190,8 @@ function ImportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
       </div>
       <div className="admin-space-body admin-transfer-body">
         <p className="admin-transfer-hint">
-          Restores the settings of an exported file. Settings with the same name are replaced - nothing else is removed, and claims
-          are added to the ones a role already has.
+          Restores the settings of an exported file. Settings with the same name are replaced - nothing else is removed, and user
+          groups are added to the ones a role already has. The user groups referred to have to exist or be part of the import.
         </p>
         <Form.Group className="mb-3" controlId="settings-import-file">
           <Form.Label>Settings file</Form.Label>

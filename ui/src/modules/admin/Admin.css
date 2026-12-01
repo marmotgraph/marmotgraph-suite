@@ -342,6 +342,36 @@ legend.admin-kicker .admin-result-count {
     font-weight: 400;
 }
 
+/* User groups - their names wherever they are assigned (roles, tools, tenants) */
+.admin-user-group-text {
+    min-width: 0;
+}
+
+.admin-user-group-name {
+    font-weight: 500;
+    color: #212529;
+    overflow-wrap: anywhere;
+}
+
+/* Next to the name in lists and checklists */
+.admin-user-group-description {
+    margin-left: 8px;
+    font-size: 0.8rem;
+    color: #6c757d;
+    overflow-wrap: anywhere;
+}
+
+.admin-user-group-names {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    vertical-align: middle;
+}
+
+.admin-user-group-names .admin-identifier {
+    max-width: 16rem;
+}
+
 /* Tools - one card per category */
 .admin-tool-category-icon {
     display: inline-flex;

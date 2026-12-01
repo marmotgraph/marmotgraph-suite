@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.RoleDefinition;
 import org.marmotgraph.sdk.model.RoleMapping;
 import org.marmotgraph.sdk.model.SpaceInformation;
 import org.marmotgraph.sdk.model.SpaceSpecification;
@@ -12,12 +13,15 @@ import org.marmotgraph.sdk.model.Tool;
 import org.marmotgraph.sdk.model.ToolCategory;
 import org.marmotgraph.sdk.model.ToolDefinition;
 import org.marmotgraph.sdk.model.ToolSpecification;
+import org.marmotgraph.sdk.model.UserGroup;
+import org.marmotgraph.sdk.model.UserGroupSpecification;
 import org.marmotgraph.sdk.pagination.Page;
 import org.marmotgraph.sdk.resources.SetupResource;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.sdk.resources.SpacesResource;
 import org.marmotgraph.sdk.resources.TenantsResource;
 import org.marmotgraph.sdk.resources.ToolsResource;
+import org.marmotgraph.sdk.resources.UserGroupsResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
 import org.marmotgraph.suite.spaces.SpaceCache;
@@ -62,11 +66,13 @@ class SettingsTransferTest {
 
     private static final UUID SEARCH = UUID.fromString("5b0e6f0c-3f8e-4a43-9a51-6d1c2f9e7b10");
     private static final UUID DATASET_SEARCH = UUID.fromString("0d6c2a9e-8f61-4c1b-b2a4-3e2f1c0d9a87");
+    private static final UUID OWNERS = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID EVERYBODY = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A};
     private static final String CSS = "@import url(https://fonts.example.org/inter.css);\nhtml * {\n font-family: Inter;\n}\n\n:root {\n --brand-primary: #000;\n}\n\n.custom { color: red; }";
 
     @EnableWebMvc
-    @Import({SettingsTransfer.class, SpaceManagement.class, Permissions.class, Tenants.class, ToolsAdmin.class, ApiExceptionHandler.class,
+    @Import({SettingsTransfer.class, UserGroups.class, SpaceManagement.class, Permissions.class, Tenants.class, ToolsAdmin.class, ApiExceptionHandler.class,
             AuthenticatedClientResolver.class, ArgumentResolvers.class})
     static class TestConfig {
         @Bean
@@ -87,6 +93,7 @@ class SettingsTransferTest {
     private SetupResource setup;
     private TenantsResource tenants;
     private ToolsResource tools;
+    private UserGroupsResource userGroups;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -97,11 +104,13 @@ class SettingsTransferTest {
         setup = Mockito.mock(SetupResource.class);
         tenants = Mockito.mock(TenantsResource.class);
         tools = Mockito.mock(ToolsResource.class);
+        userGroups = Mockito.mock(UserGroupsResource.class);
         when(client.withToken("theToken")).thenReturn(userClient);
         when(userClient.spaces()).thenReturn(spaces);
         when(userClient.setup()).thenReturn(setup);
         when(userClient.tenants()).thenReturn(tenants);
         when(userClient.tools()).thenReturn(tools);
+        when(userClient.userGroups()).thenReturn(userGroups);
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
@@ -114,11 +123,13 @@ class SettingsTransferTest {
         when(spaces.list(any(SpaceListOptions.class))).thenReturn(page);
         when(spaces.getSpecification("specified")).thenReturn(new SpaceSpecification(null, "specified", true, false, true, true));
         when(spaces.getSpecification("unspecified")).thenReturn(new SpaceSpecification(null, "unspecified", false, false, false, false));
-        when(setup.listRoleDefinitions()).thenReturn(List.of(new JsonLdDocument(Map.of("_key", "specified:owner", "email", "owner@example.org"))));
+        when(userGroups.list()).thenReturn(List.of(new UserGroup(EVERYBODY, "Everybody", "All users", Map.of("authenticated", true)),
+                new UserGroup(OWNERS, "Owners", null, Map.of("email", "owner@example.org"))));
+        when(setup.listRoleDefinitions()).thenReturn(List.of(new RoleDefinition(RoleMapping.OWNER, "specified", List.of(OWNERS))));
         when(tenants.list()).thenReturn(List.of("default", "mytenant"));
         when(tenants.get(anyString())).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant")));
         when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
-                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))), "visibility", Map.of("authenticated", true))));
+                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))), "visibility", List.of(EVERYBODY.toString()))));
         when(tenants.getCss(anyString())).thenReturn(CSS);
         when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.of(List.of("specified")));
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
@@ -129,19 +140,25 @@ class SettingsTransferTest {
         when(tenants.getFavicon("mytenant")).thenReturn(Optional.of("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8)));
         when(tools.listCategories()).thenReturn(List.of(new ToolCategory(SEARCH, "Search", "<svg/>")));
         when(tools.listDefinitions()).thenReturn(List.of(new ToolDefinition(DATASET_SEARCH, "Dataset search", null,
-                new Tool.CategoryReference(SEARCH, "Search"), "https://search.example.org", Map.of("authenticated", true))));
+                new Tool.CategoryReference(SEARCH, "Search"), "https://search.example.org", List.of(EVERYBODY), List.of("mytenant"))));
 
         mockMvc.perform(get("/admin/settings/export").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.format").value(SettingsTransfer.FORMAT))
                 .andExpect(jsonPath("$.version").value(SettingsTransfer.VERSION))
+                // The user groups are exported by name - the settings refer to them by name as well
+                .andExpect(jsonPath("$.userGroups.length()").value(2))
+                .andExpect(jsonPath("$.userGroups[0].name").value("Everybody"))
+                .andExpect(jsonPath("$.userGroups[0].claims.authenticated").value(true))
+                .andExpect(jsonPath("$.userGroups[0].id").doesNotExist())
+                .andExpect(jsonPath("$.userGroups[1].description").doesNotExist())
                 .andExpect(jsonPath("$.spaces.length()").value(1))
                 .andExpect(jsonPath("$.spaces[0].identifier").value("specified"))
                 .andExpect(jsonPath("$.spaces[0].autoRelease").value(true))
                 .andExpect(jsonPath("$.spaces[0].deferCache").value(true))
                 .andExpect(jsonPath("$.permissions[0].space").value("specified"))
                 .andExpect(jsonPath("$.permissions[0].role").value("owner"))
-                .andExpect(jsonPath("$.permissions[0].claims.email").value("owner@example.org"))
+                .andExpect(jsonPath("$.permissions[0].userGroups[0]").value("Owners"))
                 // The default tenant is exported as well - it never has a space restriction
                 .andExpect(jsonPath("$.tenants.length()").value(2))
                 .andExpect(jsonPath("$.tenants[0].name").value("default"))
@@ -152,7 +169,7 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tenants[1].spaceRestriction[0]").value("specified"))
                 .andExpect(jsonPath("$.tenants[1].login.localLogin").value(false))
                 .andExpect(jsonPath("$.tenants[1].login.identityProviders[0].alias").value("github"))
-                .andExpect(jsonPath("$.tenants[1].visibility.authenticated").value(true))
+                .andExpect(jsonPath("$.tenants[1].visibility[0]").value("Everybody"))
                 .andExpect(jsonPath("$.tenants[1].theme.font.fontFamily").value("Inter"))
                 .andExpect(jsonPath("$.tenants[1].theme.customCss").value(".custom { color: red; }"))
                 .andExpect(jsonPath("$.tenants[1].images.length()").value(2))
@@ -167,6 +184,8 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tools.categories[0].id").doesNotExist())
                 .andExpect(jsonPath("$.tools.definitions[0].name").value("Dataset search"))
                 .andExpect(jsonPath("$.tools.definitions[0].category").value("Search"))
+                .andExpect(jsonPath("$.tools.definitions[0].userGroups[0]").value("Everybody"))
+                .andExpect(jsonPath("$.tools.definitions[0].tenants[0]").value("mytenant"))
                 .andExpect(jsonPath("$.tools.definitions[0].id").doesNotExist());
     }
 
@@ -180,8 +199,10 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tools.categories.length()").value(0))
                 .andExpect(jsonPath("$.spaces").doesNotExist())
                 .andExpect(jsonPath("$.permissions").doesNotExist())
-                .andExpect(jsonPath("$.tenants").doesNotExist());
-        verifyNoInteractions(spaces, setup, tenants);
+                .andExpect(jsonPath("$.tenants").doesNotExist())
+                .andExpect(jsonPath("$.userGroups").doesNotExist());
+        // Without tools referring to user groups, they aren't even read
+        verifyNoInteractions(spaces, setup, tenants, userGroups);
     }
 
     @Test
@@ -192,31 +213,43 @@ class SettingsTransferTest {
         when(tools.createCategory("Dashboards", null)).thenReturn(new ToolCategory(dashboards, "Dashboards", null));
         when(tools.updateCategory(SEARCH, "Search", "<svg/>")).thenReturn(new ToolCategory(SEARCH, "Search", "<svg/>"));
         when(tools.listDefinitions()).thenReturn(List.of(new ToolDefinition(DATASET_SEARCH, "Dataset search", null,
-                new Tool.CategoryReference(SEARCH, "Search"), "https://old.example.org", Map.of())));
-        when(tools.update(eq(DATASET_SEARCH), any())).thenReturn(new ToolDefinition(DATASET_SEARCH, "Dataset search", null, null, null, null));
-        when(tools.create(any())).thenReturn(new ToolDefinition(UUID.randomUUID(), "Overview", null, null, null, null));
-        when(setup.createRoleDefinition(eq(RoleMapping.OWNER), any(), eq("project"))).thenReturn(new JsonLdDocument(Map.of()));
+                new Tool.CategoryReference(SEARCH, "Search"), "https://old.example.org", List.of(EVERYBODY), null)));
+        when(tools.update(eq(DATASET_SEARCH), any())).thenReturn(new ToolDefinition(DATASET_SEARCH, "Dataset search", null, null, null, null, null));
+        when(tools.create(any())).thenReturn(new ToolDefinition(UUID.randomUUID(), "Overview", null, null, null, null, null));
+        when(setup.addUserGroups(eq(RoleMapping.OWNER), eq("project"), any())).thenReturn(new RoleDefinition(RoleMapping.OWNER, "project", List.of(OWNERS)));
+        // "everybody" exists already (with another case) - "Owners" is created by the import
+        UserGroup everybody = new UserGroup(EVERYBODY, "everybody", null, Map.of("authenticated", true));
+        UserGroup owners = new UserGroup(OWNERS, "Owners", null, Map.of("email", "owner@example.org"));
+        when(userGroups.list()).thenReturn(List.of(everybody), List.of(everybody, owners));
+        when(userGroups.update(eq(EVERYBODY), any())).thenReturn(everybody);
+        when(userGroups.create(any())).thenReturn(owners);
 
         String document = """
                 {
                   "format": "marmotgraph-suite-settings",
-                  "version": 1,
+                  "version": 2,
+                  "userGroups": [
+                    {"name": "Everybody", "claims": {"authenticated": true}},
+                    {"name": "Owners", "claims": {"email": "owner@example.org"}}
+                  ],
                   "spaces": [{"identifier": "project", "autoRelease": true, "clientSpace": false, "deferCache": false}],
                   "permissions": [
-                    {"space": "project", "role": "owner", "claims": {"email": "owner@example.org"}},
-                    {"role": "unknown", "claims": {"email": "x@example.org"}}
+                    {"space": "project", "role": "owner", "userGroups": ["owners"]},
+                    {"role": "unknown", "userGroups": ["Owners"]},
+                    {"role": "admin", "userGroups": ["Missing"]}
                   ],
                   "tenants": [{"name": "mytenant", "title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": "github"}]},
-                    "visibility": {"groups": ["^/acme$"]},
+                    "visibility": ["Everybody"],
                     "theme": {"font": {"fontFamily": "Inter"}, "colors": {"brandColors": {"primary": "#000"}}, "customCss": ".a {}"},
                     "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}],
                     "spaceRestriction": ["project"]}],
                   "tools": {
                     "categories": [{"name": "Search", "icon": "<svg/>"}, {"name": "Dashboards"}],
                     "definitions": [
-                      {"name": "Dataset search", "category": "Search", "endpoint": "https://search.example.org"},
-                      {"name": "Overview", "category": "Dashboards", "endpoint": "https://overview.example.org", "claims": {"groups": ["a"]}},
-                      {"name": "Orphan", "category": "Missing", "endpoint": "https://orphan.example.org"}
+                      {"name": "Dataset search", "category": "Search", "endpoint": "https://search.example.org", "userGroups": ["Everybody"]},
+                      {"name": "Overview", "category": "Dashboards", "endpoint": "https://overview.example.org", "userGroups": ["Owners"],
+                       "tenants": ["mytenant"]},
+                      {"name": "Orphan", "category": "Missing", "endpoint": "https://orphan.example.org", "userGroups": ["Owners"]}
                     ]
                   }
                 }
@@ -225,53 +258,62 @@ class SettingsTransferTest {
         mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content(document))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(9))
-                .andExpect(jsonPath("$[0].section").value("spaces"))
-                .andExpect(jsonPath("$[1].section").value("tenants"))
-                .andExpect(jsonPath("$[1].error").doesNotExist())
-                .andExpect(jsonPath("$[2].item").value("owner (project)"))
-                .andExpect(jsonPath("$[2].error").doesNotExist())
-                .andExpect(jsonPath("$[3].item").value("unknown (global)"))
-                .andExpect(jsonPath("$[3].error").value("Unknown role \"unknown\""))
-                .andExpect(jsonPath("$[4].item").value("Category Search"))
-                .andExpect(jsonPath("$[5].item").value("Category Dashboards"))
-                .andExpect(jsonPath("$[6].error").doesNotExist())
-                .andExpect(jsonPath("$[7].error").doesNotExist())
-                .andExpect(jsonPath("$[8].item").value("Orphan"))
-                .andExpect(jsonPath("$[8].error").value("The category \"Missing\" doesn't exist"));
+                .andExpect(jsonPath("$.length()").value(12))
+                .andExpect(jsonPath("$[0].section").value("userGroups"))
+                .andExpect(jsonPath("$[0].error").doesNotExist())
+                .andExpect(jsonPath("$[1].section").value("userGroups"))
+                .andExpect(jsonPath("$[2].section").value("spaces"))
+                .andExpect(jsonPath("$[3].section").value("tenants"))
+                .andExpect(jsonPath("$[3].error").doesNotExist())
+                .andExpect(jsonPath("$[4].item").value("owner (project)"))
+                .andExpect(jsonPath("$[4].error").doesNotExist())
+                .andExpect(jsonPath("$[5].item").value("unknown (global)"))
+                .andExpect(jsonPath("$[5].error").value("Unknown role \"unknown\""))
+                .andExpect(jsonPath("$[6].item").value("admin (global)"))
+                .andExpect(jsonPath("$[6].error").value("The user group \"Missing\" doesn't exist"))
+                .andExpect(jsonPath("$[7].item").value("Category Search"))
+                .andExpect(jsonPath("$[8].item").value("Category Dashboards"))
+                .andExpect(jsonPath("$[9].error").doesNotExist())
+                .andExpect(jsonPath("$[10].error").doesNotExist())
+                .andExpect(jsonPath("$[11].item").value("Orphan"))
+                .andExpect(jsonPath("$[11].error").value("The category \"Missing\" doesn't exist"));
 
-        var order = inOrder(tenants, spaces, setup, tools);
+        // User groups are matched by their name, ignoring the case
+        verify(userGroups).update(EVERYBODY, new UserGroupSpecification("Everybody", null, Map.of("authenticated", true)));
+        var order = inOrder(userGroups, tenants, spaces, setup, tools);
+        order.verify(userGroups).create(new UserGroupSpecification("Owners", null, Map.of("email", "owner@example.org")));
         // The spaces have to exist before a tenant can be restricted to them
         order.verify(spaces).createOrUpdateSpecification(eq("project"), any());
         order.verify(tenants).define(eq("mytenant"), argThat(definition -> definition.get("login").equals(Map.of("localLogin", false,
-                "identityProviders", List.of(Map.of("alias", "github")))) && definition.get("visibility").equals(Map.of("groups", List.of("^/acme$")))));
+                "identityProviders", List.of(Map.of("alias", "github")))) && definition.get("visibility").equals(List.of(EVERYBODY))));
         order.verify(tenants).setFont(eq("mytenant"), any());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);
         order.verify(tenants).setSpaceRestriction("mytenant", List.of("project"));
-        order.verify(setup).createRoleDefinition(RoleMapping.OWNER, Map.of("email", "owner@example.org"), "project");
+        order.verify(setup).addUserGroups(RoleMapping.OWNER, "project", List.of(OWNERS));
         order.verify(tools).updateCategory(SEARCH, "Search", "<svg/>");
         order.verify(tools).createCategory("Dashboards", null);
         // The incomplete color scheme is skipped since the core would reject it
         verify(tenants, never()).setColors(anyString(), any());
-        // Existing tools are matched by their name - tools without claims are listed to every authenticated user
+        // Existing tools are matched by their name - tools without tenants are listed in all of them
         verify(tools).update(DATASET_SEARCH, new ToolSpecification("Dataset search", null, SEARCH, "https://search.example.org",
-                ToolSpecification.EVERY_AUTHENTICATED_USER));
-        verify(tools).create(new ToolSpecification("Overview", null, dashboards, "https://overview.example.org", Map.of("groups", List.of("a"))));
+                List.of(EVERYBODY)));
+        verify(tools).create(new ToolSpecification("Overview", null, dashboards, "https://overview.example.org", List.of(OWNERS),
+                List.of("mytenant")));
     }
 
     @Test
     void importOfTheSelectedSectionsOnly() throws Exception {
         mockMvc.perform(post("/admin/settings/import").param("sections", "spaces").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"format": "marmotgraph-suite-settings", "version": 1,
+                                {"format": "marmotgraph-suite-settings", "version": 2,
                                  "spaces": [{"identifier": "project", "autoRelease": false, "clientSpace": true, "deferCache": false}],
-                                 "permissions": [{"role": "admin", "claims": {"email": "admin@example.org"}}]}
+                                 "permissions": [{"role": "admin", "userGroups": ["Admins"]}]}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
         verify(spaces).createOrUpdateSpecification("project", new SpaceSpecification(null, null, false, true, false));
-        verifyNoInteractions(setup);
+        verifyNoInteractions(setup, userGroups);
     }
 
     @Test
@@ -280,7 +322,7 @@ class SettingsTransferTest {
 
         mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"format": "marmotgraph-suite-settings", "version": 1,
+                                {"format": "marmotgraph-suite-settings", "version": 2,
                                  "tenants": [{"name": "mytenant"}, {"name": "default"}, {"name": "invalid name"}]}
                                 """))
                 .andExpect(status().isOk())
@@ -294,14 +336,19 @@ class SettingsTransferTest {
     }
 
     @Test
-    void documentsOfAnotherFormatOrALaterVersionAreRejected() throws Exception {
+    void documentsOfAnotherFormatOrAnotherVersionAreRejected() throws Exception {
         mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"spaces\": []}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"format\": \"marmotgraph-suite-settings\", \"version\": 2}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"format\": \"marmotgraph-suite-settings\", \"version\": 3}"))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(spaces, setup, tenants, tools);
+        // Version 1 contained claim patterns instead of user groups
+        mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"format\": \"marmotgraph-suite-settings\", \"version\": 1, \"spaces\": []}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(org.hamcrest.Matchers.containsString("predates the user groups")));
+        verifyNoInteractions(spaces, setup, tenants, tools, userGroups);
     }
 
     @Test

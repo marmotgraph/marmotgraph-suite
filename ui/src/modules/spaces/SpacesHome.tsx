@@ -6,7 +6,7 @@ import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { MANAGE_SPACE, spaceManagementAvailable, useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { ManagedSpace } from "../../services/spaces";
-import { canManagePermissions } from "../admin/RoleClaims";
+import { canManagePermissions } from "../admin/RoleUserGroups";
 import { AddSpaceModal } from "./SpaceModals";
 import SpaceSettingsTab from "./SpaceSettingsTab";
 import SpaceTypes from "./SpaceTypes";
@@ -18,7 +18,7 @@ const FILTER_THRESHOLD = 10;
 
 /**
  * Manages the spaces the user is allowed to manage - each space with its settings, the types assigned to it and (with
- * the global permissions to manage permissions) the claims of its roles. The selected space is part of the path
+ * the global permissions to manage permissions) the user groups of its roles. The selected space is part of the path
  * (absolute paths - see AdminHome).
  */
 export default function SpacesHome() {

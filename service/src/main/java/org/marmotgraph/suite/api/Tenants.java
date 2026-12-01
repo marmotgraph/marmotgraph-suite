@@ -26,6 +26,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,10 +80,10 @@ public class Tenants {
 
     /**
      * @param login      how the login page of the tenant offers to log in - null for the one of the default tenant
-     * @param visibility the claim pattern a user has to match to get the tenant listed - null if it is listed to everybody
+     * @param visibility the ids of the user groups whose users get the tenant listed - null if it is listed to everybody
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TenantDefinition(String title, String contactEmail, String copyright, Login login, Map<String, Object> visibility) {
+    public record TenantDefinition(String title, String contactEmail, String copyright, Login login, List<UUID> visibility) {
 
         public TenantDefinition(String title, String contactEmail, String copyright) {
             this(title, contactEmail, copyright, null, null);
@@ -120,7 +122,7 @@ public class Tenants {
      * @param defaultTenant true for the default tenant - the fallback of the other tenants, which can not be restricted to spaces
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Tenant(String name, String title, String contactEmail, String copyright, Login login, Map<String, Object> visibility,
+    public record Tenant(String name, String title, String contactEmail, String copyright, Login login, List<UUID> visibility,
                          String idNamespace, Theme theme, String css, boolean defaultTenant) {
     }
 
@@ -176,7 +178,7 @@ public class Tenants {
         }
         if (definition.visibility() != null) {
             if (definition.visibility().isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The visibility must not be empty - leave it out to list the tenant to everybody");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The visibility needs at least one user group - leave it out to list the tenant to everybody");
             }
             body.put("visibility", definition.visibility());
         }
@@ -384,9 +386,15 @@ public class Tenants {
         return new Login(login.get("localLogin") instanceof Boolean localLogin ? localLogin : null, providers);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> visibility(Object value) {
-        return value instanceof Map<?, ?> visibility ? (Map<String, Object>) visibility : null;
+    /**
+     * The ids of the user groups of the visibility - null if the tenant is listed to everybody (or the visibility isn't
+     * revealed, which the core only does to users with TENANT_MANAGEMENT).
+     */
+    static List<UUID> visibility(Object value) {
+        if (!(value instanceof List<?> list) || list.isEmpty()) {
+            return null;
+        }
+        return list.stream().filter(Objects::nonNull).map(id -> UUID.fromString(id.toString())).toList();
     }
 
     private static Map<String, String> colors(String... colorsAndVariables) {

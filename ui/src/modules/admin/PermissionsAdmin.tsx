@@ -4,19 +4,19 @@ import { Globe, Plus } from "lucide-react";
 import { RoleDefinition } from "../../services/permissions";
 import { useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
-import { AddClaimModal, ClaimDraft, GLOBAL, newClaimDraft, RoleClaimsList, useRoleDefinitions } from "./RoleClaims";
+import { AssignmentDraft, AssignRoleModal, GLOBAL, newAssignmentDraft, RoleUserGroupsList, useRoleDefinitions } from "./RoleUserGroups";
 
 /**
- * The overview of all claims mapped to the roles of the core - grouped by space (with the global roles first) and
- * role. Every space the user manages is listed - even without claims (e.g. right after it has been created). Claims
- * are added as JSON patterns and removed one by one. The claims of a single space are managed along with the space as
- * well.
+ * The overview of the roles of the core and the user groups they are assigned to - grouped by space (with the global
+ * roles first) and role. Every space the user manages is listed - even without assignments (e.g. right after it has
+ * been created). Who belongs to a user group is defined with the group itself (in the user groups section). The
+ * assignments of a single space are shown along with the space as well.
  */
 export default function PermissionsAdmin() {
-  const { roles, definitions, error, setError, busy, update, removeClaim } = useRoleDefinitions();
+  const { roles, definitions, userGroups, error, setError, busy, update, removeUserGroup } = useRoleDefinitions();
   const { spaces } = useManagedSpaces();
   const [filter, setFilter] = useState("");
-  const [draft, setDraft] = useState<ClaimDraft>();
+  const [draft, setDraft] = useState<AssignmentDraft>();
 
   /** The role definitions grouped by space - global first, then the spaces by name (both even without definitions). */
   const sections = useMemo(() => {
@@ -32,21 +32,23 @@ export default function PermissionsAdmin() {
       grouped.set(key, [...(grouped.get(key) ?? []), d]);
     });
     const term = filter.trim().toLowerCase();
+    const names = new Map((userGroups ?? []).map((g) => [g.id, g.name.toLowerCase()]));
     return [...grouped.entries()]
-      .filter(([space, roleDefinitions]) =>
-        !term ||
-        (space || "global").toLowerCase().includes(term) ||
-        roleDefinitions.some((d) => JSON.stringify(d.claims).toLowerCase().includes(term)),
+      .filter(
+        ([space, roleDefinitions]) =>
+          !term ||
+          (space || "global").toLowerCase().includes(term) ||
+          roleDefinitions.some((d) => d.userGroups.some((g) => (names.get(g) ?? g).includes(term))),
       )
       .sort(([a], [b]) => (a === GLOBAL ? -1 : b === GLOBAL ? 1 : a.localeCompare(b)));
-  }, [definitions, spaces, filter]);
+  }, [definitions, spaces, userGroups, filter]);
 
-  const openDraft = (space: string) => setDraft(newClaimDraft(space, roles[0] ?? ""));
+  const openDraft = (space: string) => setDraft(newAssignmentDraft(space, roles[0] ?? ""));
 
-  useSubNavActions([{ label: "Add claim", icon: <Plus size={16} />, onClick: () => openDraft(GLOBAL) }]);
+  useSubNavActions([{ label: "Assign role", icon: <Plus size={16} />, onClick: () => openDraft(GLOBAL) }]);
 
-  const save = async ({ space, role }: ClaimDraft, claim: Record<string, unknown>) => {
-    if (await update(role, space.trim(), claim, false)) {
+  const save = async ({ space, role, userGroups: groups }: AssignmentDraft) => {
+    if (await update(role, space.trim(), groups, false)) {
       setDraft(undefined);
     }
   };
@@ -58,8 +60,8 @@ export default function PermissionsAdmin() {
           size="sm"
           type="search"
           className="admin-filter"
-          placeholder="Filter by space or claim..."
-          aria-label="Filter by space or claim"
+          placeholder="Filter by space or user group..."
+          aria-label="Filter by space or user group"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -95,29 +97,32 @@ export default function PermissionsAdmin() {
                 size="sm"
                 variant="link"
                 className="ms-auto edit-icon-btn admin-icon-btn"
-                title={`Add claim (${spaceLabel})`}
-                aria-label={`Add claim (${spaceLabel})`}
+                title={`Assign role (${spaceLabel})`}
+                aria-label={`Assign role (${spaceLabel})`}
                 onClick={() => openDraft(space)}
               >
                 <Plus size={16} />
               </Button>
             </div>
             <div className="admin-space-body">
-              <RoleClaimsList
+              <RoleUserGroupsList
                 roleDefinitions={roleDefinitions}
-                emptyText={space === GLOBAL ? "No global claims are defined." : "No claims are defined for this space."}
+                userGroups={userGroups}
+                emptyText={space === GLOBAL ? "No global roles are assigned." : "No roles are assigned in this space."}
                 busy={busy}
-                onRemove={removeClaim}
+                onRemove={removeUserGroup}
               />
             </div>
           </section>
         );
       })}
 
-      <AddClaimModal
+      <AssignRoleModal
         draft={draft}
         roles={roles}
         spaces={(spaces ?? []).map((s) => s.identifier)}
+        definitions={definitions}
+        userGroups={userGroups}
         busy={busy}
         onChange={setDraft}
         onHide={() => setDraft(undefined)}

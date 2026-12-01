@@ -1,7 +1,6 @@
 package org.marmotgraph.suite.api;
 
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.JsonLdDocument;
 import org.marmotgraph.sdk.model.RoleMapping;
 import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
@@ -17,14 +16,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
- * Manages the claims mapped to the roles of the MarmotGraph core (globally or per space) - on behalf of the user who
- * issued the request (who needs the rights to manage permissions in the core).
+ * Manages the assignment of the roles of the MarmotGraph core (globally or per space) to user groups (see
+ * {@link UserGroups}) - on behalf of the user who issued the request (who needs the rights to manage permissions in the
+ * core).
  */
 @AcrossTenants
 @RestController
@@ -32,20 +31,21 @@ import java.util.Objects;
 public class Permissions {
 
     /**
-     * The claims a role is granted for - globally if the space is null. The claims are a pattern matched against the
-     * claims of the token of a user (e.g. {"roles": {"group": ["admins"]}}).
+     * The user groups whose users are granted a role - globally if the space is null.
+     *
+     * @param userGroups the ids of the user groups (sorted by their name) - empty if the role isn't assigned
      */
-    public record RoleDefinition(String space, String role, Map<String, Object> claims) {
+    public record RoleDefinition(String space, String role, List<UUID> userGroups) {
     }
 
     /**
-     * The property of a role definition the core identifies it with ("space:role" - the space is empty for global roles).
+     * @param userGroups the ids of the user groups to add to (or remove from) a role
      */
-    static final String KEY = "_key";
+    public record UserGroupAssignment(List<UUID> userGroups) {
+    }
 
     /**
-     * The role definitions known to the core - sorted by space (global first) and role (in the order of the roles of
-     * the core).
+     * The roles assigned in the core - sorted by space (global first) and role (in the order of the roles of the core).
      */
     @GetMapping
     public List<RoleDefinition> list(@AuthenticatedClient MarmotGraphClient client) {
@@ -56,7 +56,7 @@ public class Permissions {
     }
 
     /**
-     * The roles claims can be mapped to - in the order of the roles of the core (each one inheriting the
+     * The roles user groups can be assigned to - in the order of the roles of the core (each one inheriting the
      * functionalities of the previous ones - except for admin).
      */
     @GetMapping("/roles")
@@ -65,38 +65,36 @@ public class Permissions {
     }
 
     /**
-     * Adds the claim pattern to the role (or removes it if remove is set) - the remaining definition of the role is
-     * returned (with empty claims if nothing remains).
+     * Assigns the role to the user groups (or removes them from it if remove is set) - the role is returned with all of
+     * its remaining user groups (none if it isn't assigned anymore).
      *
-     * @param space the space the role is defined for - global if absent
+     * @param space the space the role is assigned for - global if absent
      */
     @PatchMapping("/{role}")
     public RoleDefinition update(@AuthenticatedClient MarmotGraphClient client, @PathVariable String role,
                                  @RequestParam(required = false) String space, @RequestParam(defaultValue = "false") boolean remove,
-                                 @RequestBody Map<String, Object> claim) {
+                                 @RequestBody UserGroupAssignment assignment) {
         RoleMapping roleMapping = roleMapping(role);
+        if (assignment == null || assignment.userGroups() == null || assignment.userGroups().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one user group is required");
+        }
         String spaceName = space != null && !space.isBlank() ? space.trim() : null;
-        JsonLdDocument result = remove ? client.setup().deleteRoleDefinition(roleMapping, claim, spaceName)
-                : client.setup().createRoleDefinition(roleMapping, claim, spaceName);
-        return new RoleDefinition(spaceName, roleName(roleMapping), claims(result));
+        org.marmotgraph.sdk.model.RoleDefinition result = remove
+                ? client.setup().removeUserGroups(roleMapping, spaceName, assignment.userGroups())
+                : client.setup().addUserGroups(roleMapping, spaceName, assignment.userGroups());
+        return new RoleDefinition(spaceName, roleName(roleMapping), userGroups(result));
     }
 
-    static RoleDefinition roleDefinition(JsonLdDocument document) {
-        Object key = document.get(KEY);
-        if (key == null) {
+    static RoleDefinition roleDefinition(org.marmotgraph.sdk.model.RoleDefinition definition) {
+        if (definition == null || definition.role() == null) {
             return null;
         }
-        String[] split = key.toString().split(":", 2);
-        if (split.length != 2) {
-            return null;
-        }
-        return new RoleDefinition(split[0].isBlank() ? null : split[0], split[1], claims(document));
+        String space = definition.space() != null && !definition.space().isBlank() ? definition.space() : null;
+        return new RoleDefinition(space, roleName(definition.role()), userGroups(definition));
     }
 
-    private static Map<String, Object> claims(Map<String, Object> document) {
-        Map<String, Object> claims = new LinkedHashMap<>(document != null ? document : Map.of());
-        claims.remove(KEY);
-        return claims;
+    private static List<UUID> userGroups(org.marmotgraph.sdk.model.RoleDefinition definition) {
+        return definition != null && definition.userGroups() != null ? definition.userGroups() : List.of();
     }
 
     private static RoleMapping roleMapping(String role) {

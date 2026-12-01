@@ -1,7 +1,8 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TenantProvider, useAvailableTenants } from "./TenantContext";
-import { fetchAvailableTenants, switchTenant } from "../services/tenantSelection";
+import { fetchAvailableTenants, rememberSelectedTenant, selectedTenant, switchTenant } from "../services/tenantSelection";
+import { setRequestTenant } from "../services/http";
 
 const auth = vi.hoisted(() => ({
   getAccessToken: () => Promise.resolve("token"),
@@ -12,7 +13,13 @@ const config = vi.hoisted(() => ({ tenant: "default", coreUrl: "https://core.exa
 
 vi.mock("./AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("./ConfigContext", () => ({ useConfig: () => config }));
-vi.mock("../services/tenantSelection", () => ({ fetchAvailableTenants: vi.fn(), switchTenant: vi.fn() }));
+vi.mock("../services/tenantSelection", () => ({
+  fetchAvailableTenants: vi.fn(),
+  rememberSelectedTenant: vi.fn(),
+  selectedTenant: vi.fn(),
+  switchTenant: vi.fn(),
+}));
+vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../components/composites/Footer", () => ({ default: () => null }));
 
 function Probe() {
@@ -22,6 +29,7 @@ function Probe() {
 beforeEach(() => {
   vi.clearAllMocks();
   config.tenant = "default";
+  vi.mocked(selectedTenant).mockReturnValue("default");
 });
 
 describe("TenantProvider", () => {
@@ -55,6 +63,26 @@ describe("TenantProvider", () => {
   it("switches to the first listed tenant if the current one isn't listed to the user", async () => {
     config.tenant = "gone";
     vi.mocked(fetchAvailableTenants).mockResolvedValue([{ name: "acme" }, { name: "other" }]);
+    render(<TenantProvider><Probe /></TenantProvider>);
+
+    await waitFor(() => expect(switchTenant).toHaveBeenCalledWith("acme"));
+    expect(screen.queryByText(/Suite with/)).toBeNull();
+  });
+
+  it("selects the first listed tenant without a selection - staying within it if it is the current one", async () => {
+    vi.mocked(selectedTenant).mockReturnValue(undefined);
+    vi.mocked(fetchAvailableTenants).mockResolvedValue([{ name: "default" }, { name: "acme" }]);
+    render(<TenantProvider><Probe /></TenantProvider>);
+
+    expect(await screen.findByText("Suite with 2 portals")).toBeTruthy();
+    expect(rememberSelectedTenant).toHaveBeenCalledWith("default");
+    expect(setRequestTenant).toHaveBeenCalledWith("default");
+    expect(switchTenant).not.toHaveBeenCalled();
+  });
+
+  it("switches to the first listed tenant without a selection if the current one isn't the first", async () => {
+    vi.mocked(selectedTenant).mockReturnValue(undefined);
+    vi.mocked(fetchAvailableTenants).mockResolvedValue([{ name: "acme" }, { name: "default" }]);
     render(<TenantProvider><Probe /></TenantProvider>);
 
     await waitFor(() => expect(switchTenant).toHaveBeenCalledWith("acme"));

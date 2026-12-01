@@ -167,7 +167,7 @@ class TenantsTest {
     void getProvidesTheLoginConfigurationAndTheVisibility() throws Exception {
         when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
                 "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"), Map.of("alias", "edugain", "icon", "<svg/>"))),
-                "visibility", Map.of("groups", List.of("^/acme$")))));
+                "visibility", List.of("11111111-1111-1111-1111-111111111111"))));
         when(tenants.getCss("mytenant")).thenReturn(CSS);
 
         mockMvc.perform(get("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
@@ -176,7 +176,7 @@ class TenantsTest {
                 .andExpect(jsonPath("$.login.identityProviders[0].alias").value("github"))
                 .andExpect(jsonPath("$.login.identityProviders[0].icon").doesNotExist())
                 .andExpect(jsonPath("$.login.identityProviders[1].icon").value("<svg/>"))
-                .andExpect(jsonPath("$.visibility.groups[0]").value("^/acme$"));
+                .andExpect(jsonPath("$.visibility[0]").value("11111111-1111-1111-1111-111111111111"));
     }
 
     @Test
@@ -184,7 +184,7 @@ class TenantsTest {
         mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": " github ", "icon": ""}]},
-                                 "visibility": {"authenticated": true}}
+                                 "visibility": ["11111111-1111-1111-1111-111111111111"]}
                                 """))
                 .andExpect(status().isOk());
 
@@ -193,7 +193,7 @@ class TenantsTest {
         expected.put("contactEmail", null);
         expected.put("copyright", null);
         expected.put("login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))));
-        expected.put("visibility", Map.of("authenticated", true));
+        expected.put("visibility", List.of(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")));
         verify(tenants).define("mytenant", expected);
     }
 
@@ -203,7 +203,7 @@ class TenantsTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"login\": {\"identityProviders\": [{\"alias\": \" \"}]}}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"visibility\": {}}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"visibility\": []}"))
                 .andExpect(status().isBadRequest());
         verify(tenants, never()).define(anyString(), anyMap());
     }
