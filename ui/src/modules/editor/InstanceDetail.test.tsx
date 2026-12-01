@@ -528,7 +528,7 @@ describe("InstanceDetail", () => {
     vi.mocked(fetchTypeFields).mockResolvedValue([
       { identifier: serialNumber, label: "Serial number", kind: "TEXT", required: true, readOnly: false },
     ]);
-    vi.mocked(createInstance).mockResolvedValue({
+    const stored = {
       instanceId,
       type: "Device",
       instanceName: "SN-42",
@@ -539,8 +539,10 @@ describe("InstanceDetail", () => {
         { identifier: serialNumber, label: "Serial number", kind: "TEXT", value: "SN-42", required: true, readOnly: false },
       ],
       directLinks: [],
-    });
-    renderDetail(`?new=1&type=${encodeURIComponent(device)}`, [], instanceId);
+    };
+    vi.mocked(createInstance).mockResolvedValue(stored);
+    // Once created, the instance is loaded from the core as any other one
+    renderDetail(`?new=1&type=${encodeURIComponent(device)}`, [], instanceId, stored);
 
     await screen.findByRole("button", { name: "Save" });
     fireEvent.change(within(document.querySelector(".instance-form") as HTMLElement).getByRole("textbox"), { target: { value: "SN-42" } });
