@@ -164,7 +164,7 @@ export function QueryHome() {
                 )}
                 {visible.map((query) => {
                   const space = findSpace(spaces, query.space);
-                  const color = (query.type && types?.get(query.type)?.color) || "#6c757d";
+                  const color = (query.type && types?.get(query.type)?.color) || "var(--mg-type-fallback)";
                   return (
                     <tr
                       key={query.id}

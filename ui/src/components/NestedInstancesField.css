@@ -7,11 +7,11 @@
 }
 
 .nested-instance {
-    background-color: #fff;
-    border: 1px solid #e4e7eb;
-    border-left: 3px solid #6c757d;
-    border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border-subtle);
+    border-left: 3px solid var(--mg-text-muted);
+    border-radius: var(--mg-radius-card);
+    box-shadow: var(--mg-shadow-sm);
     padding: 10px 16px 12px;
     min-width: 0;
 }
@@ -29,11 +29,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: #6c757d;
+    color: var(--mg-text-muted);
     overflow-wrap: anywhere;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .nested-instance-index {
-    color: #adb5bd;
+    color: var(--mg-text-faint);
     font-variant-numeric: tabular-nums;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .nested-instance-action.edit-icon-btn:focus-visible {
-    outline: 2px solid #6c8ebf;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
 }
 
@@ -66,8 +66,8 @@
 }
 
 .nested-instance .view-label {
-    font-size: 0.7rem;
-    color: #868e96;
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-faint);
     margin-bottom: 4px;
 }
 
@@ -82,7 +82,7 @@
 
 .nested-instance-empty,
 .nested-instances-empty {
-    font-size: 0.9rem;
+    font-size: var(--mg-text-md);
     margin: 0;
 }
 

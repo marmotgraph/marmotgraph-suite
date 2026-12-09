@@ -12,8 +12,8 @@
 }
 
 .tag-container.multiple-text-field:has(.multiple-text-input:focus) {
-  border-color: #6c8ebf;
-  box-shadow: 0 0 0 0.2rem rgba(108, 142, 191, 0.25);
+  border-color: var(--mg-focus);
+  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
 }
 
 /* Unlike the single line of a badge, values can be long */
@@ -29,12 +29,12 @@
   flex: 0 0 auto;
   margin-left: 0;
   padding: 0 2px;
-  font-size: 0.85rem;
-  border-radius: 4px;
+  font-size: var(--mg-text-md);
+  border-radius: var(--mg-radius-sm);
 }
 
 .multiple-text-field .tag-remove-btn:focus-visible {
-  outline: 2px solid #6c8ebf;
+  outline: 2px solid var(--mg-focus);
   outline-offset: 2px;
 }
 
@@ -49,5 +49,5 @@
   border-radius: 0;
   background-color: transparent;
   box-shadow: none;
-  font-size: 0.95rem;
+  font-size: var(--mg-text-lg);
 }

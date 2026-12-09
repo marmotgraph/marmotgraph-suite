@@ -47,11 +47,11 @@
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 10px;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: #6c757d;
+    color: var(--mg-text-muted);
 }
 
 /* The changed / unsaved status pair - the outage is a state to wait for, not an error of the user */
@@ -85,13 +85,13 @@
 
 .outage-text {
     margin: 0 0 12px;
-    color: #495057;
+    color: var(--mg-text-body);
 }
 
 .outage-details {
     margin-bottom: 16px;
-    font-size: 0.85rem;
-    color: #6c757d;
+    font-size: var(--mg-text-md);
+    color: var(--mg-text-muted);
 }
 
 .outage-details summary {
@@ -108,7 +108,7 @@
 .outage-details code {
     display: block;
     margin-top: 6px;
-    color: #6c757d;
+    color: var(--mg-text-muted);
     overflow-wrap: anywhere;
 }
 
@@ -126,8 +126,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.875rem;
-    color: #6c757d;
+    font-size: var(--mg-text-md);
+    color: var(--mg-text-muted);
     font-variant-numeric: tabular-nums;
 }
 

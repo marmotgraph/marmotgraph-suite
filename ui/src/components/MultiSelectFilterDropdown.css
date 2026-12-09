@@ -6,7 +6,7 @@
 
 .multi-select-filter-dropdown-search {
     padding: 10px 12px;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--mg-border);
 }
 
 .multi-select-filter-dropdown-options {
@@ -22,7 +22,7 @@
 
 .multi-select-filter-dropdown-option:hover,
 .multi-select-filter-dropdown-option:focus {
-    background-color: #f8f9fa;
+    background-color: var(--mg-surface-subtle);
 }
 
 .multi-select-filter-dropdown-option .form-check {
@@ -32,16 +32,16 @@
 
 .multi-select-filter-dropdown-empty {
     padding: 12px;
-    font-size: 0.85rem;
+    font-size: var(--mg-text-md);
 }
 
 .multi-select-filter-dropdown-footer {
-    border-top: 1px solid #dee2e6;
+    border-top: 1px solid var(--mg-border);
     padding: 6px 12px 8px;
 }
 
 .multi-select-filter-dropdown-clear {
-    font-size: 0.85rem;
+    font-size: var(--mg-text-md);
     text-decoration: none !important;
 }
 

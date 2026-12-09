@@ -30,7 +30,7 @@ function PropertyList({
         {title}
         {type && (
           <>
-            <FontAwesomeIcon icon={faCircle} className="query-type-dot" style={{ color: types.get(type)?.color || "#6c757d" }} />
+            <FontAwesomeIcon icon={faCircle} className="query-type-dot" style={{ color: types.get(type)?.color || "var(--mg-type-fallback)" }} />
             <span title={type}>{typeName(types, type)}</span>
           </>
         )}

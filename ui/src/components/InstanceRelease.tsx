@@ -409,7 +409,7 @@ export function ReleaseNodeLabel({
         <FontAwesomeIcon
           icon={faCircle}
           className="me-1"
-          style={{ color: node.typeColor || "#6c757d" }}
+          style={{ color: node.typeColor || "var(--mg-type-fallback)" }}
         />
         {node.type}
       </span>

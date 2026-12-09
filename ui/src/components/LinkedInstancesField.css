@@ -1,89 +1,89 @@
 .linked-instances-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
 /* The edit field also has tag-container, which top-aligns its children. */
 .tag-container.linked-instances-field:has(.linked-instances-field-empty) {
-  align-items: center;
+    align-items: center;
 }
 
 .linked-instances-field-empty {
-  font-size: 0.9rem;
-  line-height: 1.2;
+    font-size: var(--mg-text-md);
+    line-height: 1.2;
 }
 
 .linked-instance-badge {
-  cursor: pointer;
-  max-width: 100%;
-  min-width: 0;
+    cursor: pointer;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .linked-instance-identifiers {
-  font-family: monospace;
-  font-size: 0.8rem;
-  color: #495057;
-  overflow-wrap: anywhere;
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-body);
+    overflow-wrap: anywhere;
 }
 
 .linked-instance-badge--static {
-  cursor: default;
+    cursor: default;
 }
 
 .linked-instance-badge--restricted,
 .linked-instance-badge--unresolved {
-  cursor: default;
-  font-style: italic;
+    cursor: default;
+    font-style: italic;
 }
 
 .linked-instance-badge--unresolved {
-  color: #6c757d !important;
-  border: 1px dashed #adb5bd;
+    color: var(--mg-text-muted) !important;
+    border: 1px dashed #adb5bd;
 }
 
 .linked-instance-badge-status-icon {
-  font-size: 0.7rem;
-  margin-right: 6px;
+    font-size: var(--mg-text-xs);
+    margin-right: 6px;
 }
 
 .linked-instance-badge-icon {
-  font-size: 0.45rem;
-  margin-right: 6px;
+    font-size: 0.45rem;
+    margin-right: 6px;
 }
 
 .linked-instance-badge-name {
-  vertical-align: middle;
-  min-width: 0;
-  overflow-wrap: anywhere;
+    vertical-align: middle;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .linked-instance-badge .linked-instance-draft-badge {
-  margin-left: 0.35rem;
+    margin-left: 0.35rem;
 }
 
 /* Stands for the instances not shown: same shape as the tags, but dashed and not clickable - it is information only */
 .tag-badge.linked-instances-more-badge {
-  background-color: transparent !important;
-  border: 1px dashed #adb5bd !important;
-  color: #6c757d !important;
-  font-weight: 600 !important;
-  cursor: default;
+    background-color: transparent !important;
+    border: 1px dashed #adb5bd !important;
+    color: var(--mg-text-muted) !important;
+    font-weight: 600 !important;
+    cursor: default;
 }
 
 .linked-instances-see-all-btn {
-  margin-bottom: 8px;
-  font-size: 0.875rem;
-  line-height: 1.2;
-  text-decoration: none !important;
-  white-space: nowrap;
+    margin-bottom: 8px;
+    font-size: var(--mg-text-md);
+    line-height: 1.2;
+    text-decoration: none !important;
+    white-space: nowrap;
 }
 
 .linked-instances-field-empty + .linked-instances-see-all-btn {
-  margin: 0 0 0 8px;
-  align-self: center;
+    margin: 0 0 0 8px;
+    align-self: center;
 }
 
 .linked-instances-see-all-btn:hover {
-  text-decoration: underline !important;
+    text-decoration: underline !important;
 }

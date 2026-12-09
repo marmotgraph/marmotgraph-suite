@@ -10,15 +10,7 @@ import {
 import { UnsavedInstanceDraft } from "../contexts/UnsavedInstancesContext";
 import { getChangedInstanceFieldKeys } from "../modules/editor/editorMockData";
 import "./UnsavedInstancesPanel.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
+import { typeColors } from "../modules/editor/typeColors";
 
 export type UnsavedAction = "save" | "cancel";
 export type UnsavedActionScope = "one" | "selected" | "all";
@@ -396,7 +388,7 @@ export default function UnsavedActionDialog({
       ...(included ? draftNotices(draft, action, saveErrors[draft.instanceId]) : []),
       ...extraNotices,
     ];
-    const typeColor = typeColorFor?.(draft) || typeColors[draft.type] || "#6c757d";
+    const typeColor = typeColorFor?.(draft) || typeColors[draft.type] || "var(--mg-type-fallback)";
     return (
       <li key={draft.instanceId} className="unsaved-action-row">
         {withCheckbox && (

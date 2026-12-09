@@ -11,13 +11,13 @@
 }
 
 .instance-info-empty {
-    color: #6c757d;
-    font-size: 0.9rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-md);
 }
 
 .instance-info-count {
     margin-left: 8px;
-    color: #adb5bd;
+    color: var(--mg-text-faint);
     font-variant-numeric: tabular-nums;
 }
 
@@ -35,9 +35,9 @@
 }
 
 .instance-info-username {
-    font-family: var(--bs-font-monospace, monospace);
-    font-size: 0.75rem;
-    color: #6c757d;
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
 }
 
 @media (max-width: 767.98px) {

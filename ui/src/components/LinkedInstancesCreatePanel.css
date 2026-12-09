@@ -1,25 +1,25 @@
 .linked-instances-create-panel {
-  border: 1px solid #dee2e6;
-  border-radius: 6px;
+  border: 1px solid var(--mg-border);
+  border-radius: var(--mg-radius-control);
   padding: 8px 10px;
-  background-color: #fff;
+  background-color: var(--mg-surface);
 }
 
 .linked-instances-create-panel-toggle {
-  font-size: 0.875rem;
+  font-size: var(--mg-text-md);
   font-weight: 500;
-  color: #495057 !important;
+  color: var(--mg-text-body) !important;
   text-decoration: none !important;
 }
 
 .linked-instances-create-panel-toggle:hover {
-  color: #212529 !important;
+  color: var(--mg-text) !important;
   text-decoration: underline !important;
 }
 
 .linked-instances-create-panel-toggle-icon {
-  font-size: 0.7rem;
-  color: #868e96;
+  font-size: var(--mg-text-xs);
+  color: var(--mg-text-faint);
 }
 
 .linked-instances-create-panel-form {
@@ -43,22 +43,22 @@
 }
 
 .linked-instances-create-panel-field .form-label {
-  font-size: 0.72rem;
+  font-size: var(--mg-text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
-  color: #6c757d;
+  color: var(--mg-text-muted);
   margin-bottom: 4px;
 }
 
 .linked-instances-create-panel-field .form-control,
 .linked-instances-create-panel-field .form-select {
-  font-size: 0.875rem;
-  border-radius: 6px;
+  font-size: var(--mg-text-md);
+  border-radius: var(--mg-radius-control);
 }
 
 .linked-instances-create-panel-preview {
-  font-size: 0.78rem;
+  font-size: var(--mg-text-xs);
   margin-top: 8px;
   line-height: 1.4;
 }

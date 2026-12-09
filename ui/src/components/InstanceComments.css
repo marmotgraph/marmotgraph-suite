@@ -5,7 +5,7 @@
 }
 
 .comments-toggle-count {
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -18,8 +18,8 @@
 
 .instance-comments-empty {
     margin: 0 0 8px;
-    color: #6c757d;
-    font-size: 0.875rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-md);
 }
 
 .instance-comments-other {
@@ -33,14 +33,14 @@
 /* Below the dialog to confirm the deletion of a comment (a modal starts at 1050, a popover would be above it) */
 .field-comments-popover.popover {
     --bs-popover-max-width: min(380px, calc(100vw - 32px));
-    --bs-popover-border-color: #E2E8F0;
-    --bs-popover-border-radius: 8px;
+    --bs-popover-border-color: var(--mg-border-subtle);
+    --bs-popover-border-radius: var(--mg-radius-card);
     --bs-popover-inner-border-radius: 7px;
     --bs-popover-body-padding-x: 12px;
     --bs-popover-body-padding-y: 12px;
     z-index: 1040;
     width: var(--bs-popover-max-width);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    box-shadow: var(--mg-shadow-menu);
     font-family: inherit;
 }
 
@@ -49,7 +49,7 @@
 }
 
 .field-comments-popover.popover:focus-visible {
-    outline: 2px solid #6c8ebf;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
 }
 
@@ -60,9 +60,9 @@
 
 .field-comments-popover-title {
     margin: 0 0 8px;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
-    color: #6c757d;
+    color: var(--mg-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     overflow-wrap: anywhere;
@@ -83,9 +83,9 @@
 
 .comment-item {
     padding: 8px 12px;
-    background: #fff;
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
+    background: var(--mg-surface);
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
 }
 
 .comment-header {
@@ -97,15 +97,15 @@
 }
 
 .comment-author {
-    font-size: 0.9rem;
+    font-size: var(--mg-text-md);
     font-weight: 600;
-    color: #212529;
+    color: var(--mg-text);
     overflow-wrap: anywhere;
 }
 
 .comment-time {
-    font-size: 0.8rem;
-    color: #6c757d;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-muted);
     font-variant-numeric: tabular-nums;
 }
 
@@ -116,33 +116,33 @@
 
 .comment-text {
     margin: 0;
-    font-size: 0.95rem;
-    color: #212529;
+    font-size: var(--mg-text-lg);
+    color: var(--mg-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
 .comment-add.btn {
     padding: 2px 0;
-    font-size: 0.85rem;
-    color: #2563EB;
+    font-size: var(--mg-text-md);
+    color: var(--mg-link);
     text-decoration: none;
 }
 
 .comment-add.btn:hover {
-    color: #1D4ED8;
+    color: var(--mg-link-hover);
     text-decoration: underline;
 }
 
 .comment-add.btn:focus-visible {
-    outline: 2px solid #2563EB;
+    outline: 2px solid var(--mg-link);
     outline-offset: 2px;
     box-shadow: none;
 }
 
 .comment-form .form-control:focus {
-    border-color: #6c8ebf;
-    box-shadow: 0 0 0 0.2rem rgba(108, 142, 191, 0.25);
+    border-color: var(--mg-focus);
+    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
 }
 
 .comment-form-actions {

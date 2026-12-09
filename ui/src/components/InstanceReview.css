@@ -11,7 +11,7 @@
 
 .instance-review-count {
     margin-left: 8px;
-    color: #adb5bd;
+    color: var(--mg-text-faint);
     font-variant-numeric: tabular-nums;
 }
 
@@ -24,20 +24,20 @@
 .instance-review-form .form-label,
 .instance-review-legend {
     font-weight: 500;
-    font-size: 0.9rem;
-    color: #495057;
+    font-size: var(--mg-text-md);
+    color: var(--mg-text-body);
     margin-bottom: 6px;
 }
 
 .instance-review-form .form-control:focus {
-    border-color: #6c8ebf;
-    box-shadow: 0 0 0 0.2rem rgba(108, 142, 191, 0.25);
+    border-color: var(--mg-focus);
+    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
 }
 
 .instance-review-help {
     display: block;
-    color: #6c757d;
-    font-size: 0.8rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-sm);
 }
 
 .instance-review-scopes {
@@ -57,18 +57,18 @@
 
 .instance-review-invalid {
     margin-top: 4px;
-    font-size: 0.8rem;
-    color: #a3410a;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-incomplete-fg);
 }
 
 .instance-review-scope-note {
     display: block;
     margin-top: 6px;
     padding: 6px 10px;
-    border-radius: 6px;
-    background-color: #f1f3f5;
-    color: #495057;
-    font-size: 0.8rem;
+    border-radius: var(--mg-radius-control);
+    background-color: var(--mg-neutral-hover);
+    color: var(--mg-text-body);
+    font-size: var(--mg-text-sm);
 }
 
 .instance-review-search-help {
@@ -90,23 +90,23 @@
     list-style: none;
     padding: 0;
     margin: 0;
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
     overflow: hidden;
 }
 
 .instance-review-list > li + li {
-    border-top: 1px solid #f1f3f5;
+    border-top: 1px solid var(--mg-neutral-hover);
 }
 
 .instance-review-hint {
     padding: 10px 12px;
-    color: #6c757d;
-    font-size: 0.875rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-md);
 }
 
 .instance-review-hint--error {
-    color: #a3410a;
+    color: var(--mg-incomplete-fg);
 }
 
 .instance-review-row {
@@ -134,13 +134,13 @@
 }
 
 .instance-review-user-icon {
-    color: #868e96;
+    color: var(--mg-text-faint);
     flex: none;
 }
 
 .instance-review-name {
-    color: #212529;
-    font-size: 0.95rem;
+    color: var(--mg-text);
+    font-size: var(--mg-text-lg);
     overflow-wrap: anywhere;
 }
 
@@ -149,17 +149,17 @@
 }
 
 .instance-review-username {
-    font-family: var(--bs-font-monospace, monospace);
-    font-size: 0.75rem;
-    color: #6c757d;
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .instance-review-meta {
-    color: #868e96;
-    font-size: 0.8rem;
+    color: var(--mg-text-faint);
+    font-size: var(--mg-text-sm);
     font-variant-numeric: tabular-nums;
 }
 
@@ -170,19 +170,19 @@
 }
 
 .instance-review-scope-tag {
-    border: 1px solid #dee2e6;
-    background-color: #f8f9fa;
-    color: #333;
-    border-radius: 4px;
+    border: 1px solid var(--mg-border);
+    background-color: var(--mg-surface-subtle);
+    color: var(--mg-text-body);
+    border-radius: var(--mg-radius-sm);
     padding: 1px 8px;
-    font-size: 0.8rem;
+    font-size: var(--mg-text-sm);
     overflow-wrap: anywhere;
 }
 
 /* Instances covered by the invitation - scrolls so the form stays compact */
 .instance-review-tree {
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
     max-height: 320px;
     overflow-y: auto;
 }
@@ -206,20 +206,20 @@
     padding: 4px 8px;
     margin-left: -8px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--mg-radius-control);
     background: transparent;
-    color: #6c757d;
-    font-size: 0.8rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-sm);
     font-weight: 500;
     transition: background-color 0.15s ease;
 }
 
 .instance-review-disclosure:hover {
-    background-color: #f1f3f5;
+    background-color: var(--mg-neutral-hover);
 }
 
 .instance-review-disclosure:focus-visible {
-    outline: 2px solid #5b5fc7;
+    outline: 2px solid var(--mg-accent);
     outline-offset: 0;
 }
 
@@ -234,14 +234,14 @@
 }
 
 .instance-review-remove:focus-visible {
-    outline: 2px solid #6c8ebf;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
 }
 
 .instance-review-empty {
     text-align: center;
-    color: #6c757d;
-    font-size: 0.875rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-md);
     padding: 24px 12px;
     margin: 0;
 }
@@ -250,26 +250,26 @@
 .instance-review-success {
     margin-top: 16px;
     padding: 10px 12px;
-    border-radius: 6px;
-    background-color: #e8f6ee;
-    color: #1e7a42;
-    font-size: 0.9rem;
+    border-radius: var(--mg-radius-control);
+    background-color: var(--mg-success-bg);
+    color: var(--mg-success-fg);
+    font-size: var(--mg-text-md);
 }
 
 .instance-review-created {
     margin-top: 16px;
     padding: 12px;
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
 .instance-review-created-title {
-    color: #1e7a42;
+    color: var(--mg-success-fg);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--mg-text-md);
     overflow-wrap: anywhere;
 }
 
@@ -279,8 +279,8 @@
 }
 
 .instance-review-created-link .form-control {
-    font-family: var(--bs-font-monospace, monospace);
-    font-size: 0.8rem;
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-sm);
     min-width: 0;
 }
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
+import "./styles/tokens.css";
 import "./App.css";
 import Layout from "./views/Layout";
 import NotFound from "./views/NotFound";

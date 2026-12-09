@@ -88,11 +88,36 @@ const TAU = Math.PI * 2;
 const MIN_SCREEN_RADIUS = 1.8;
 const BADGE_RADIUS = 7.5;
 const BADGE_OFFSET = 0.72;
-const ACCENT = "#5b5fc7";
 const LINK_COLOR = "#8793a5";
-const GHOST_STROKE = "#868e96";
-const LABEL_INK = "#343a40";
-const MUTED_INK = "#5c636a";
+
+/** Same hexes as the tokens. Used when the stylesheet is not on the page, so the drawing stays unchanged. */
+const CHROME = {
+  accent: "#5b5fc7",
+  surface: "#fff",
+  text: "#212529",
+  body: "#495057",
+  muted: "#6c757d",
+  faint: "#868e96",
+};
+
+let chrome = CHROME;
+
+/** The graph is canvas, which does not resolve var(). Read the tokens once per frame. */
+function readChrome(): typeof CHROME {
+  if (typeof document === "undefined") {
+    return CHROME;
+  }
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  return {
+    accent: read("--mg-accent", CHROME.accent),
+    surface: read("--mg-surface", CHROME.surface),
+    text: read("--mg-text", CHROME.text),
+    body: read("--mg-text-body", CHROME.body),
+    muted: read("--mg-text-muted", CHROME.muted),
+    faint: read("--mg-text-faint", CHROME.faint),
+  };
+}
 const MAX_LABELS = 320;
 const MAX_NEIGHBOUR_LABELS = 80;
 const MAX_LINK_LABELS = 150;
@@ -220,6 +245,7 @@ interface Bounds {
 }
 
 export function drawFrame(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame): void {
+  chrome = readChrome();
   const v = f.viewport;
   ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
   ctx.clearRect(0, 0, v.width, v.height);
@@ -316,7 +342,7 @@ function drawGuideLabels(ctx: CanvasRenderingContext2D, f: Frame): void {
     if (guide.kind === "ring") {
       ctx.font = `400 11px ${f.fontFamily}`;
       ctx.textAlign = "center";
-      haloText(ctx, guide.label, v.x, v.y + (-guide.r - 6) * v.k, MUTED_INK, 4);
+      haloText(ctx, guide.label, v.x, v.y + (-guide.r - 6) * v.k, chrome.muted, 4);
     } else {
       ctx.font = `600 12px ${f.fontFamily}`;
       ctx.textAlign = anchorOf(guide.labelAt.x, guide.labelAt.y);
@@ -445,6 +471,7 @@ function drawNodes(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b: Bou
       ctx.fill();
       if (k >= 0.3) {
         ctx.lineWidth = 2.5;
+        // White ink on the node. A surface token would recolor the ring when the page background changes.
         ctx.strokeStyle = bucket.outline ?? "#fff";
         ctx.stroke();
       }
@@ -466,7 +493,7 @@ function drawNodes(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b: Bou
     ctx.stroke();
   }
   if (f.cursor >= 0) {
-    ctx.strokeStyle = ACCENT;
+    ctx.strokeStyle = chrome.accent;
     ctx.lineWidth = 2.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -508,18 +535,18 @@ function drawGhosts(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b: Bo
   if (drawn === 0) {
     return;
   }
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = chrome.surface;
   ctx.fill(shapes);
-  ctx.strokeStyle = GHOST_STROKE;
+  ctx.strokeStyle = chrome.faint;
   ctx.lineWidth = 1.75;
   ctx.setLineDash([4, 3]);
   ctx.stroke(shapes);
   ctx.setLineDash([]);
-  ctx.strokeStyle = "#6c757d";
+  ctx.strokeStyle = chrome.muted;
   ctx.lineWidth = Math.max(1.4, nodes[scene.ghosts[0]].radius * 0.14);
   ctx.stroke(locks);
   if (questions.length > 0) {
-    ctx.fillStyle = "#6c757d";
+    ctx.fillStyle = chrome.muted;
     ctx.textAlign = "center";
     for (const i of questions) {
       const size = Math.round(nodes[i].radius * 1.1);
@@ -573,9 +600,9 @@ function drawBadges(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b: Bo
   if (drawn === 0) {
     return;
   }
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = chrome.surface;
   ctx.fill(discs);
-  ctx.strokeStyle = ACCENT;
+  ctx.strokeStyle = chrome.accent;
   ctx.lineWidth = 1.5;
   ctx.stroke(discs);
   ctx.lineWidth = 1.8;
@@ -643,7 +670,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b: Bo
     if (!occupied.take(sx - half - 2, sy - 12, sx + half + 2, sy + 4, force)) return;
     done.add(i);
     ctx.font = style;
-    haloText(ctx, text, sx, sy, node.status === "resolved" ? LABEL_INK : MUTED_INK, 4);
+    haloText(ctx, text, sx, sy, node.status === "resolved" ? chrome.body : chrome.muted, 4);
   };
 
   // Always named: what is active, selected or under the keyboard - and what it links to
@@ -695,7 +722,7 @@ function drawLinkLabels(ctx: CanvasRenderingContext2D, scene: Scene, f: Frame, b
     if (Math.max(sx, tx) < b.minX || Math.min(sx, tx) > b.maxX || Math.max(sy, ty) < b.minY || Math.min(sy, ty) > b.maxY) continue;
     routeCurve(f.layout, link.curved, sx, sy, tx, ty, nodes[s].radius, nodes[t].radius, f.angle ? f.angle[s] : Number.NaN, f.angle ? f.angle[t] : Number.NaN, scratch);
     ctx.font = `${isActive ? 600 : 400} 10px ${f.fontFamily}`;
-    haloText(ctx, truncate(link.labels.join(", "), 28), v.x + scratch[RouteAt.LabelX] * v.k, v.y + scratch[RouteAt.LabelY] * v.k + 3, isActive ? "#212529" : MUTED_INK, 3);
+    haloText(ctx, truncate(link.labels.join(", "), 28), v.x + scratch[RouteAt.LabelX] * v.k, v.y + scratch[RouteAt.LabelY] * v.k + 3, isActive ? chrome.text : chrome.muted, 3);
     shown++;
   }
 }

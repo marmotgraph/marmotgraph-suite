@@ -27,8 +27,7 @@ import React from "react";
 const Copyright = observer(() => {
   return (
     <div
-      className="d-flex align-items-center"
-      style={{ fontSize: "0.75rem", color: "#6b7280" }}
+      className="powered-by d-flex align-items-center"
     >
       <span className="me-2">Powered by MarmotGraph, 2024 - Present</span>
     </div>

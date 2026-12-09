@@ -17,9 +17,9 @@ The tenant name comes from the config (`useConfig().tenant`) - the tenant the us
 
 1. **Scope.** Every selector starts with `html[data-tenant="cscs"]`. Nothing outside that scope belongs in these files.
 2. **Default stays as it is.** Do not edit a default stylesheet or a component to make CSCS look different. If the default has a real bug, fix it there on purpose and say so. Otherwise override in the CSCS files.
-3. **Tokens.** Use the `--cscs-*` variables from the first block of `cscs.css`. Do not write a color or a radius twice.
+3. **Tokens.** The CSCS block sets `--cscs-*` and points the tier-1 `--mg-*` tokens at them. A screen that already reads a token follows the console without a new selector. Do not write a color or a radius twice. Table line, table edge, and the 22% focus ring stay their own values.
 4. **Override, don't fight.** The app stylesheets hard-code colors and use `!important` in places. Match the specificity (the `html[data-tenant]` prefix adds one class) and add `!important` only where the default has it.
-5. **New app, new component.** If a stylesheet adds a purple (`#5b5fc7`, `#eef0fb`, `#e8e9f3`), blue (`#2563EB`, `#6c8ebf`) or a radius of 10px or more, add its selector to `apps.css` in the same change. A grep for those values over `ui/src` finds the gaps.
+5. **New color or radius.** Use the `--mg-*` tokens. Add a selector in `apps.css` only when the default still paints a literal, or when the radius is not the token (a card inside a card is 6px, while `--mg-radius-card` stays 8px). A grep for a new purple, blue, or 10px radius over `ui/src` finds a literal the tokens do not cover.
 6. **Tenant loading is invisible.** The UI waits for the style before the first render, so nobody sees the default style flash. A style that fails to load falls back to the default.
 
 ## Tokens (`cscs.css`, section 1)
@@ -53,20 +53,18 @@ The values come from the CSCS console screenshots. If a new screenshot disagrees
 - **Color.** Green is the only accent. Purple hover and selection, and the blue of links and focus rings, are remapped to green. Status colors keep their meaning: released green, changed and unsaved amber, contribution blue, errors red.
 - **Cards.** 8px radius and `--cscs-border`. Cards inside a card use 6px.
 
-## Coverage by app (`apps.css`)
+## What stays a selector
 
-| App | Covered |
-| --- | --- |
-| Home | boxes, documentation strip, outage page (`cscs.css`) |
-| Editor | list card, rows, permission buttons, filters and pills, preview, cards of the mobile list, detail header card, mode buttons, links panel, highlighted link, unsaved rail focus, dialogs |
-| Query Builder | table, tree rows (hover and selected), alias link, focus |
-| Visualizer | panels, layout picker, results, neighbours, chips, "more" link, canvas focus, empty state |
-| Modeler | type list, selection, links, drop indicator, selected node, schema and preview boxes, fields focus |
-| Statistics | cards, "show all" link |
-| Admin | tenant list and selection, space cards, form focus |
-| Shared | focus ring, field focus, links, dialogs and tooltips, breadcrumbs, dropdown menus |
+The tokens cover accent, link, focus, text, the card hairline, list hover, selection, and the 8px panel. These stay as rules because a token would change a different role:
 
-Not restyled on purpose: type colors (they come from the data), graph edges and ports, status pairs, the contribution pill.
+- **Layout.** Full-window canvas, white sidebar, slim top bar, list title size, filter column, permission row, table padding, the home title.
+- **Table line and table edge.** `#f1f3f5` and `#eceef1`. They are lighter than the card hairline.
+- **Nested cards.** 6px, inside an 8px card.
+- **Field ring.** 3px, not the 0.2rem ring.
+- **Controls.** Checked boxes, quiet buttons, and form borders use the stronger edge (`#d6dae1`). The dark primary action stays the default.
+- **Literals.** Breadcrumb blue, the links-column border, the space-menu border, the empty-state halo.
+
+Type colors, graph edges, and status pairs are not restyled. The contribution pill uses the info tokens, so the green link color does not recolor it.
 
 ## Known gaps
 
@@ -77,8 +75,8 @@ Not restyled on purpose: type colors (they come from the data), graph edges and 
 
 ```
 - [ ] The default style is unchanged (no edit to a default stylesheet just for CSCS)
-- [ ] New purple, blue, or 10px+ radius: its selector is in apps.css
-- [ ] New CSCS rules are scoped to html[data-tenant="cscs"] and use --cscs-* tokens
+- [ ] A new purple, blue, or 10px radius uses a token. A selector is only for a literal the tokens do not cover, or for the 6px nested card
+- [ ] New CSCS rules are scoped to html[data-tenant="cscs"] and use --cscs-* or the --mg-* tokens
 - [ ] Looked at the change with and without data-tenant="cscs" on <html>
 - [ ] This file still describes what the CSCS style does
 ```

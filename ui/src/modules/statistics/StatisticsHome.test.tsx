@@ -102,7 +102,7 @@ describe("StatisticsHome", () => {
       ["Animal", "13", "0"],
     ]);
     expect(rows[0].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "#123456" });
-    expect(rows[1].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "#6c757d" });
+    expect(rows[1].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "var(--mg-type-fallback)" });
     expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument();
   });
 
@@ -147,7 +147,7 @@ describe("StatisticsHome", () => {
     expect(within(rows[0]).getByRole("img")).toHaveAccessibleName(expect.stringContaining("Language: Fully compliant: 149 instances"));
     // the color of the type - or the neutral one for a type without statistics
     expect(rows[0].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "#123456" });
-    expect(rows[1].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "#6c757d" });
+    expect(rows[1].querySelector(".statistics-type-dot")).toHaveStyle({ backgroundColor: "var(--mg-type-fallback)" });
     fireEvent.click(screen.getByRole("button", { name: "Hide the compliance per type" }));
     expect(screen.getAllByRole("table")).toHaveLength(1);
   });

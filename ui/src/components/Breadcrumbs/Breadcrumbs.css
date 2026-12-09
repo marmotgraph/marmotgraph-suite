@@ -1,7 +1,7 @@
 .breadcrumbs {
     position: relative;
     min-width: 0;
-    font-size: 0.875rem;
+    font-size: var(--mg-text-md);
     line-height: 1.4;
 }
 
@@ -89,8 +89,8 @@
 
 .breadcrumb-separator {
     margin: 0 5px;
-    color: #6c757d;
-    font-size: 12px;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-xs);
     font-weight: 400;
     flex-shrink: 0;
 }
@@ -106,7 +106,7 @@
 }
 
 .breadcrumb-text.is-current {
-    color: #6c757d;
+    color: var(--mg-text-muted);
     font-weight: 400;
 }
 
@@ -114,7 +114,7 @@
     min-width: 26px;
     margin: 0;
     padding: 3px 7px;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--mg-border-subtle);
     border-radius: 6px;
     background: #fff;
     color: #64748B;
@@ -141,7 +141,7 @@
     margin: 0;
     padding: 6px 0;
     list-style: none;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--mg-border-subtle);
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);

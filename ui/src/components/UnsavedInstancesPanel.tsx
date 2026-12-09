@@ -18,19 +18,11 @@ import {
 import DirLinkIcon from "../assets/icons/DirLink.svg";
 import RevLinkIcon from "../assets/icons/RevLink.svg";
 import RevDirLinkIcon from "../assets/icons/RevDirLink.svg";
+import { typeColors } from "../modules/editor/typeColors";
 import NoLinksIcon from "../assets/icons/NoLinks.svg";
 import UnsavedActionDialog, { linkedInstanceIds, orderDraftsForSave } from "./UnsavedActionDialog";
 import { isCreatedInstance, persistUnsavedDraft } from "./persistUnsavedDraft";
 import "./UnsavedInstancesPanel.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
 
 type UnsavedInstancesPanelProps = {
   currentInstanceId?: string;
@@ -333,7 +325,7 @@ export default function UnsavedInstancesPanel({
                     </div>
                   )}
                   {drafts.map((draft) => {
-                    const typeColor = typeColors[draft.type] || "#6c757d";
+                    const typeColor = typeColors[draft.type] || "var(--mg-type-fallback)";
                     const isCurrent = draft.instanceId === currentInstanceId;
                     const saving = savingIds.has(draft.instanceId);
                     const status = linkStatus(draft, drafts);

@@ -24,15 +24,7 @@ import RevDirLinkIcon from "../assets/icons/RevDirLink.svg";
 import NoLinksIcon from "../assets/icons/NoLinks.svg";
 import LinksModal from "./LinksModal";
 import "./InstanceLinksPanel.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
+import { typeColors } from "../modules/editor/typeColors";
 
 /** How many links of one type are shown before asking for more. */
 export const LINKS_PAGE = 5;
@@ -320,7 +312,7 @@ export function TypeGroup({
           className={unresolved ? "link-type-status-icon" : "link-type-icon"}
           data-link-handle={connector ? "" : undefined}
           aria-hidden={connector ? true : undefined}
-          style={unresolved ? undefined : { color: typeColor || "#6c757d" }}
+          style={unresolved ? undefined : { color: typeColor || "var(--mg-type-fallback)" }}
         />
         <span className="type-group-name">{type}</span>
         <span className="type-group-count">{count}</span>

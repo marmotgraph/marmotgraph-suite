@@ -11,21 +11,21 @@
 }
 
 .filter-pills-overflow-label {
-  font-size: 0.7rem;
+  font-size: var(--mg-text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.35px;
-  color: #868e96;
+  color: var(--mg-text-faint);
 }
 
 .filter-pills-overflow-count {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
-  background-color: #dee2e6;
-  color: #495057;
-  font-size: 0.65rem;
+  border-radius: var(--mg-radius-pill);
+  background-color: var(--mg-border);
+  color: var(--mg-text-body);
+  font-size: var(--mg-text-xs);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -34,13 +34,13 @@
 
 .filter-pills-overflow-clear {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--mg-text-xs);
   text-decoration: none !important;
-  color: #6c757d !important;
+  color: var(--mg-text-muted) !important;
 }
 
 .filter-pills-overflow-clear:hover {
-  color: #343a40 !important;
+  color: var(--mg-text-body) !important;
   text-decoration: underline !important;
 }
 
@@ -58,19 +58,19 @@
 }
 
 .filter-pills-overflow-toggle {
-  font-size: 0.75rem;
+  font-size: var(--mg-text-xs);
   white-space: nowrap;
   text-decoration: none !important;
-  color: #495057 !important;
+  color: var(--mg-text-body) !important;
 }
 
 .filter-pills-overflow-toggle:hover {
   text-decoration: underline !important;
-  color: #212529 !important;
+  color: var(--mg-text) !important;
 }
 
 .filter-pill-compact.badge {
-  font-size: 0.75rem !important;
+  font-size: var(--mg-text-xs) !important;
   padding: 0.25rem 0.5rem !important;
   margin: 0 !important;
   max-width: 100%;

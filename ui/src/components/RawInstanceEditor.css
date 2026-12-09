@@ -3,5 +3,5 @@
 }
 
 .raw-instance-json {
-  font-size: 0.8rem;
+  font-size: var(--mg-text-sm);
 }

@@ -192,7 +192,7 @@ export default function PropertyModal({
                 onChange={(value: DefinitionScope) => setScope(value)}
               >
                 <ToggleButton id="modeler-scope-type" value="type" variant="outline-secondary">
-                  <span className="modeler-color-dot me-1" style={{ backgroundColor: type.color || "#6c757d" }} />
+                  <span className="modeler-color-dot me-1" style={{ backgroundColor: type.color || "var(--mg-type-fallback)" }} />
                   {typeName(type)} only
                 </ToggleButton>
                 <ToggleButton id="modeler-scope-global" value="global" variant="outline-secondary">
@@ -306,7 +306,7 @@ export default function PropertyModal({
                         id={`modeler-target-${t.identifier}`}
                         label={
                           <span title={t.identifier}>
-                            <span className="modeler-color-dot me-1" style={{ backgroundColor: t.color || "#6c757d" }} />
+                            <span className="modeler-color-dot me-1" style={{ backgroundColor: t.color || "var(--mg-type-fallback)" }} />
                             {typeName(t)}
                           </span>
                         }

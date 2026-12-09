@@ -2,32 +2,32 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     line-height: 1.2;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     padding: 2px 8px;
-    background-color: #f1f3f5;
-    color: #495057;
+    background-color: var(--mg-neutral-hover);
+    color: var(--mg-text-body);
 }
 
 .instance-card-status--released {
-    background-color: #e8f6ee;
-    color: #1e7a42;
+    background-color: var(--mg-success-bg);
+    color: var(--mg-success-fg);
 }
 
 .instance-card-status--changed {
-    background-color: #fff4e5;
-    color: #9a5b00;
+    background-color: var(--mg-warning-bg);
+    color: var(--mg-warning-fg);
 }
 
 .instance-card-status--progress {
-    background-color: #fff3cd;
-    color: #856404;
+    background-color: var(--mg-warning-bg);
+    color: var(--mg-warning-fg);
 }
 
 .instance-card-status--contribution {
-    background-color: #e7f3ff;
-    color: #1D4ED8;
+    background-color: var(--mg-info-bg);
+    color: var(--mg-info-fg);
 }
 
 .instance-status {

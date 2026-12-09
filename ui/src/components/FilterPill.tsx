@@ -22,7 +22,7 @@ export function FilterPill({
     <Badge
       bg="secondary"
       className={`me-2 mb-2 d-inline-flex align-items-center${className ? ` ${className}` : ""}`}
-      style={{ fontSize: "0.875rem", padding: "0.5rem 0.75rem" }}
+      style={{ fontSize: "var(--mg-text-md)", padding: "0.5rem 0.75rem" }}
       title={title}
     >
       <span className="me-2 filter-pill-value">

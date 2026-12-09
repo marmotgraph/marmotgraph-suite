@@ -64,7 +64,7 @@ export default function LinksModal({
             {direction === "outgoing" ? "Outgoing links" : "Incoming links"} · {fieldLabel}
           </span>
           <span className="links-modal-heading">
-            <FontAwesomeIcon icon={faCircle} className="link-type-icon" style={{ color: typeColor || "#6c757d" }} />
+            <FontAwesomeIcon icon={faCircle} className="link-type-icon" style={{ color: typeColor || "var(--mg-type-fallback)" }} />
             {type}
             <span className="links-modal-count">{count}</span>
           </span>

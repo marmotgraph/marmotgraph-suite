@@ -227,7 +227,7 @@ export function QueryDetail() {
   const path = pathTo(model.root, selectedKey);
   const selectedPath = path.length ? path : [model.root];
   const selected = selectedPath.at(-1) as QueryField;
-  const rootColor = typesById.get(model.rootType)?.color || "#6c757d";
+  const rootColor = typesById.get(model.rootType)?.color || "var(--mg-type-fallback)";
   const title = model.label.trim() || (isStored ? "Untitled query" : "New query");
   const problems = countProblems(model.root);
 

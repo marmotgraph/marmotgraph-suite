@@ -157,7 +157,7 @@ export default function NestedInstancesField({
           <section
             key={index}
             className="nested-instance"
-            style={{ borderLeftColor: instance.typeColor || "#6c757d" }}
+            style={{ borderLeftColor: instance.typeColor || "var(--mg-type-fallback)" }}
             aria-label={`${field.label}: ${instance.typeLabel}${single ? "" : ` ${index + 1}`}`}
           >
             <div className="nested-instance-header">
@@ -165,7 +165,7 @@ export default function NestedInstancesField({
                 <FontAwesomeIcon
                   icon={faCircle}
                   className="nested-instance-type-dot"
-                  style={{ color: instance.typeColor || "#6c757d" }}
+                  style={{ color: instance.typeColor || "var(--mg-type-fallback)" }}
                 />
                 {instance.typeLabel}
                 {!single && instances.length > 1 && (

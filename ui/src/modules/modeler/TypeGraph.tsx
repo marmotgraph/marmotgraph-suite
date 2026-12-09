@@ -32,7 +32,7 @@ interface Size {
   height: number;
 }
 
-const DEFAULT_COLOR = "#6c757d";
+const DEFAULT_COLOR = "var(--mg-type-fallback)";
 const PADDING = 40;
 /** Small graphs are not blown up beyond this scale when fitted to the view. */
 const MAX_FIT_SCALE = 1.5;

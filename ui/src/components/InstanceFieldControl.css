@@ -1,6 +1,6 @@
 /* JSON editor / viewer for unsupported fields */
 .json-field {
-  font-size: 0.85rem;
+  font-size: var(--mg-text-md);
   overflow: hidden;
 }
 
@@ -18,8 +18,8 @@
 }
 
 .json-field.form-control:focus-within {
-  border-color: #6c8ebf;
-  box-shadow: 0 0 0 0.2rem rgba(108, 142, 191, 0.25);
+  border-color: var(--mg-focus);
+  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
 }
 
 .json-field.form-control.is-invalid:focus-within {

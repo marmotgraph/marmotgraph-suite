@@ -111,7 +111,7 @@ export default function TypeDetails(props: Readonly<Props>) {
   return (
     <div
       className="instance-focus-panel modeler-type-details"
-      style={{ "--instance-type-color": type.color || "#6c757d" } as React.CSSProperties}
+      style={{ "--instance-type-color": type.color || "var(--mg-type-fallback)" } as React.CSSProperties}
     >
       <div className="instance-header">
         <div className="d-flex align-items-start gap-2">
@@ -235,7 +235,7 @@ function TypeColor({ color, editable, onSave }: Readonly<{ color?: string; edita
   }, [editable, onSave]);
 
   const shown = picking ?? color;
-  const dot = <span className="modeler-color-dot" style={{ backgroundColor: shown || "#6c757d" }} />;
+  const dot = <span className="modeler-color-dot" style={{ backgroundColor: shown || "var(--mg-type-fallback)" }} />;
   if (!editable) {
     return <span className="me-2 d-inline-flex">{dot}</span>;
   }
@@ -285,7 +285,7 @@ function TypeLink({ identifier, types }: Readonly<{ identifier: string; types: M
   const type = types.find((t) => t.identifier === identifier);
   return (
     <Link to={`?type=${encodeURIComponent(identifier)}`} className="modeler-type-link" title={identifier}>
-      <span className="modeler-color-dot me-1" style={{ backgroundColor: type?.color || "#6c757d" }} />
+      <span className="modeler-color-dot me-1" style={{ backgroundColor: type?.color || "var(--mg-type-fallback)" }} />
       {type ? typeName(type) : shortName(identifier)}
     </Link>
   );

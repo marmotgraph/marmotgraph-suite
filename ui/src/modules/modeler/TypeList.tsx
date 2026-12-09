@@ -71,7 +71,7 @@ export default function TypeList(context: Readonly<ModelerContext>) {
                   onClick={() => select(type.identifier)}
                   className={`modeler-type-item${type.identifier === selected ? " modeler-type-item--selected" : ""}`}
                 >
-                  <span className="modeler-color-dot" style={{ backgroundColor: type.color || "#6c757d" }} />
+                  <span className="modeler-color-dot" style={{ backgroundColor: type.color || "var(--mg-type-fallback)" }} />
                   <span className="modeler-type-item-name" title={type.identifier}>
                     {typeName(type)}
                   </span>

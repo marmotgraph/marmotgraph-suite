@@ -1,0 +1,92 @@
+/*
+ * MarmotGraph theme.
+ *
+ * Tier 1 is what a tenant sets. The values here are the default Editor look.
+ * Tier 2 is shared: status colors mean the same thing on every tenant.
+ * The shell, the editor list, the instance detail, the query builder, the
+ * visualizer, the modeler, statistics, and admin read these. Home, tools,
+ * documentation, and the API screen still use literals. A value here must stay equal to
+ * the color it replaces, so this file does not change what is on screen.
+ *
+ * A tenant stylesheet (today: CSCS) will override tier 1. It must not restyle
+ * the default by editing this file.
+ */
+
+:root {
+    /* Tier 1 — accent */
+    --mg-accent: #5b5fc7;
+    --mg-accent-tint: #eef0fb;
+    --mg-link: #2563eb;
+    /* Today's breadcrumb hover. An 85% mix of --mg-link with black is not this color, so it stays literal. */
+    --mg-link-hover: #1d4ed8;
+    --mg-focus: #6c8ebf;
+    --mg-focus-ring: color-mix(in srgb, var(--mg-focus) 25%, transparent);
+    --mg-action: #212529;
+
+    /* Tier 1 — surfaces and neutrals */
+    --mg-page: #eee;
+    --mg-surface: #fff;
+    --mg-surface-subtle: #f8f9fa;
+    /* Row hover stays the tint. Sidebar hover uses the neutral gray. */
+    --mg-hover: #e8e9f3;
+    --mg-nav-hover: var(--mg-neutral-hover);
+    --mg-neutral-hover: #f1f3f5;
+    /* Same gray as muted text. #6b7280 was the old icon gray. */
+    --mg-icon: var(--mg-text-muted);
+    --mg-border: #dee2e6;
+    /* Same as --mg-border today. CSCS uses a stronger control edge, so the token exists before that pass. */
+    --mg-border-strong: #dee2e6;
+    --mg-border-subtle: #e4e7eb;
+    --mg-text: #212529;
+    /* Body text. #333, #344054 and #343a40 were folded into this. */
+    --mg-text-body: #495057;
+    --mg-text-muted: #6c757d;
+    --mg-text-faint: #868e96;
+
+    /* Tier 1 — shape and type */
+    --mg-radius-control: 6px;
+    --mg-radius-card: 8px;
+    --mg-radius-panel: 10px;
+    --mg-radius-canvas: 20px;
+    --mg-font-family: "Inter", sans-serif;
+
+    /* Tier 2 — status. One value per role. A tenant does not restyle these. */
+    --mg-success-fg: #1e7a42;
+    --mg-success-bg: #e8f6ee;
+    --mg-success-bar: #2f9e5c;
+    --mg-warning-fg: #9a5b00;
+    --mg-warning-bg: #fff4e5;
+    --mg-warning-border: #ffe08a;
+    --mg-incomplete-fg: #a3410a;
+    --mg-incomplete-bar: #f0a33a;
+    --mg-info-fg: #1d4ed8;
+    --mg-info-bg: #e7f3ff;
+    --mg-info-border: #b3d9ff;
+    --mg-danger: #dc3545;
+    --mg-type-fallback: #6c757d;
+
+    --mg-radius-sm: 4px;
+    --mg-radius-pill: 999px;
+    --mg-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+    --mg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+    --mg-shadow-menu: 0 8px 24px rgba(15, 23, 42, 0.12);
+    --mg-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* Sizes from 0.55rem through 1rem. Titles above 1rem stay written out. */
+    --mg-text-xs: 0.75rem;
+    --mg-text-sm: 0.8125rem;
+    --mg-text-md: 0.875rem;
+    --mg-text-lg: 0.95rem;
+    --mg-text-base: 1rem;
+
+    --mg-edge: #b7c0cc;
+    --mg-edge-port: #7f93ad;
+
+    /*
+     * Bootstrap bridge. Border color and radius already match Bootstrap 5.3
+     * (#dee2e6, and 6px at the default 16px root). Link color (#0d6efd), body
+     * color (#212529), and the font on dialogs portaled to body are left alone:
+     * pointing them at the tokens would change the screen before any surface moves.
+     */
+    --bs-border-color: var(--mg-border);
+    --bs-border-radius: var(--mg-radius-control);
+}

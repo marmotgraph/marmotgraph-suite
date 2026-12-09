@@ -5,28 +5,28 @@
 /* Release status (same look as the status in the list of instances) */
 .release-status {
     display: inline-block;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     line-height: 1.2;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     padding: 2px 8px;
     white-space: nowrap;
-    background-color: #f1f3f5;
-    color: #495057;
+    background-color: var(--mg-neutral-hover);
+    color: var(--mg-text-body);
 }
 
 .release-status--released {
-    background-color: #e8f6ee;
-    color: #1e7a42;
+    background-color: var(--mg-success-bg);
+    color: var(--mg-success-fg);
 }
 
 .release-status--changed {
-    background-color: #fff4e5;
-    color: #9a5b00;
+    background-color: var(--mg-warning-bg);
+    color: var(--mg-warning-fg);
 }
 
 .release-status--progress {
-    background-color: #fff3cd;
-    color: #856404;
+    background-color: var(--mg-warning-bg);
+    color: var(--mg-warning-fg);
 }
 
 /* Stats */
@@ -36,8 +36,8 @@
     align-items: center;
     column-gap: 12px;
     row-gap: 6px;
-    font-size: 0.8rem;
-    color: #495057;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-body);
     margin-bottom: 20px;
 }
 
@@ -52,9 +52,9 @@
 .release-stats-bar {
     display: flex;
     height: 10px;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     overflow: hidden;
-    background-color: #f1f3f5;
+    background-color: var(--mg-neutral-hover);
     gap: 2px;
 }
 
@@ -64,25 +64,25 @@
 
 .release-stats-segment--released,
 .release-stats-dot--released {
-    background-color: #2f9e5c;
-    color: #2f9e5c;
+    background-color: var(--mg-success-bar);
+    color: var(--mg-success-bar);
 }
 
 .release-stats-segment--changed,
 .release-stats-dot--changed {
-    background-color: #f0a33a;
-    color: #f0a33a;
+    background-color: var(--mg-incomplete-bar);
+    color: var(--mg-incomplete-bar);
 }
 
 .release-stats-segment--progress,
 .release-stats-dot--progress {
     background-color: #adb5bd;
-    color: #adb5bd;
+    color: var(--mg-text-faint);
 }
 
 .release-stats-dot {
     background-color: transparent;
-    font-size: 0.55rem;
+    font-size: var(--mg-text-xs);
     vertical-align: middle;
     margin-right: 3px;
 }
@@ -101,8 +101,8 @@
     flex-wrap: wrap;
     gap: 8px;
     padding-bottom: 10px;
-    border-bottom: 1px solid #dee2e6;
-    font-size: 0.875rem;
+    border-bottom: 1px solid var(--mg-border);
+    font-size: var(--mg-text-md);
 }
 
 /* Tree */
@@ -114,7 +114,7 @@
 
 .release-tree-empty {
     padding: 16px 0;
-    font-size: 0.875rem;
+    font-size: var(--mg-text-md);
 }
 
 .release-node {
@@ -124,7 +124,7 @@
     align-items: center;
     column-gap: 12px;
     padding: 6px 8px 6px calc(8px + var(--release-level, 0) * var(--release-indent));
-    border-bottom: 1px solid #f1f3f5;
+    border-bottom: 1px solid var(--mg-neutral-hover);
     border-left: 3px solid transparent;
     background-image: repeating-linear-gradient(
         to right,
@@ -143,11 +143,11 @@
 }
 
 .release-node:hover {
-    background-color: #f8f9fa;
+    background-color: var(--mg-surface-subtle);
 }
 
 .release-node--release {
-    border-left-color: #2f9e5c;
+    border-left-color: var(--mg-success-bar);
     background-color: #f3faf6;
 }
 
@@ -163,8 +163,8 @@
 }
 
 .release-node-arrow {
-    font-size: 0.7rem;
-    color: #6c757d;
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
 }
 
 .release-node-label {
@@ -175,8 +175,8 @@
 }
 
 .release-node-type {
-    font-size: 0.7rem;
-    color: #6c757d;
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
     text-transform: uppercase;
     font-weight: 600;
     letter-spacing: 0.5px;
@@ -184,13 +184,13 @@
 }
 
 .release-node-type svg {
-    font-size: 0.55rem;
+    font-size: var(--mg-text-xs);
     vertical-align: middle;
 }
 
 .release-node-name {
-    font-size: 0.9rem;
-    color: #212529;
+    font-size: var(--mg-text-md);
+    color: var(--mg-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -206,17 +206,17 @@
 
 .release-node-name--link:hover {
     text-decoration: underline;
-    color: #212529;
+    color: var(--mg-text);
 }
 
 .release-node-actions {
-    background-color: #f1f3f5;
-    border-radius: 999px;
+    background-color: var(--mg-neutral-hover);
+    border-radius: var(--mg-radius-pill);
 }
 
 .release-node-action {
-    color: #495057 !important;
-    border-radius: 999px !important;
+    color: var(--mg-text-body) !important;
+    border-radius: var(--mg-radius-pill) !important;
     padding: 2px 9px !important;
     text-decoration: none !important;
 }
@@ -228,12 +228,12 @@
 
 .release-node-action--active.release-node-action--release {
     color: #fff !important;
-    background-color: #1e7a42 !important;
+    background-color: var(--mg-success-fg) !important;
 }
 
 .release-node-action--active.release-node-action--none {
     color: #fff !important;
-    background-color: #495057 !important;
+    background-color: var(--mg-text-body) !important;
 }
 
 .release-node-action--active.release-node-action--unrelease {
@@ -242,7 +242,7 @@
 }
 
 .release-node-forbidden {
-    color: #adb5bd;
+    color: var(--mg-text-faint);
     padding: 0 10px;
 }
 
@@ -253,7 +253,7 @@
 
 .release-errors {
     padding-left: 18px;
-    font-size: 0.85rem;
+    font-size: var(--mg-text-md);
 }
 
 @media (max-width: 767.98px) {

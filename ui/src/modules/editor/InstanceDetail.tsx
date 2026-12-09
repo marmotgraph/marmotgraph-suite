@@ -83,15 +83,7 @@ import NoLinksIcon from "../../assets/icons/NoLinks.svg";
 import ProblemMessage, { illustrationForStatus } from "../../components/ProblemMessage";
 import { HttpError, isNotFoundStatus } from "../../services/http";
 import "./InstanceDetail.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
+import { typeColors } from "./typeColors";
 
 /** The ways an instance can be shown - switched by the icons in the header */
 type InstanceMode = "read" | "edit" | "raw" | "release" | "info" | "review";
@@ -513,7 +505,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
   );
 
   const typeColor =
-    instance?.typeColor || (instance && typeColors[instance.type]) || "#6c757d";
+    instance?.typeColor || (instance && typeColors[instance.type]) || "var(--mg-type-fallback)";
 
   // A new instance is named by the value of the label field of its type as it is filled in.
   // Until then the title is "New instance". A stored instance with no label keeps its id.

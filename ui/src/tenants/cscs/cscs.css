@@ -43,20 +43,47 @@ html[data-tenant="cscs"] {
     --cscs-radius-sm: 6px;
     --cscs-radius-card: 8px;
 
-    /* Bootstrap: links and focus use the brand color */
-    --bs-link-color: var(--cscs-brand);
+    /*
+     * The suite reads --mg-*. Pointing them here is what paints CSCS. A rule below is only for layout,
+     * or for a color the tokens do not share (table line, table edge, a 6px nested card, the 3px field ring).
+     */
+    --mg-accent: var(--cscs-brand);
+    --mg-accent-tint: var(--cscs-brand-tint);
+    --mg-link: var(--cscs-brand);
+    --mg-link-hover: var(--cscs-brand-hover);
+    --mg-focus: var(--cscs-brand);
+    /* The default ring is 25% of the focus color. The console ring is 22%. */
+    --mg-focus-ring: var(--cscs-brand-ring);
+    --mg-page: var(--cscs-page);
+    --mg-surface: var(--cscs-surface);
+    /* A list hover is the page tone. The sidebar hover is the slightly darker --cscs-hover. */
+    --mg-hover: var(--cscs-page);
+    --mg-nav-hover: var(--cscs-hover);
+    --mg-icon: var(--cscs-text-muted);
+    --mg-border: var(--cscs-border);
+    --mg-border-strong: var(--cscs-border-strong);
+    /* Nested cards use the same hairline. Table line and table edge are lighter, so they stay on their own rules. */
+    --mg-border-subtle: var(--cscs-border);
+    --mg-text: var(--cscs-text);
+    --mg-text-body: var(--cscs-text-body);
+    --mg-text-muted: var(--cscs-text-muted);
+    --mg-text-faint: var(--cscs-text-faint);
+    /* 10px panels become the 8px card. Controls are already 6px and ordinary cards already 8px. */
+    --mg-radius-panel: var(--cscs-radius-card);
+
+    /* Bootstrap links and body text. The border already follows --mg-border. */
+    --bs-link-color: var(--mg-link);
     --bs-link-color-rgb: 58, 107, 32;
-    --bs-link-hover-color: var(--cscs-brand-hover);
+    --bs-link-hover-color: var(--mg-link-hover);
     --bs-link-hover-color-rgb: 43, 84, 22;
-    --bs-border-color: var(--cscs-border);
-    --bs-body-color: var(--cscs-text-body);
+    --bs-body-color: var(--mg-text-body);
 }
 
 /* ------------------------------------------------------------------ 2. Shell */
 html[data-tenant="cscs"] #root {
     background-color: var(--cscs-surface);
     color: var(--cscs-text-body);
-    font-size: 0.875rem;
+    font-size: var(--mg-text-md);
 }
 
 /* The canvas fills the window - no floating rounded card around the app */
@@ -88,18 +115,16 @@ html[data-tenant="cscs"] .sidebar-logo-full {
 html[data-tenant="cscs"] .sidebar-nav-link {
     color: var(--cscs-text-body) !important;
     border-radius: var(--cscs-radius-sm);
-    font-size: 0.8125rem;
+    font-size: var(--mg-text-sm);
     font-weight: 500;
 }
 
-html[data-tenant="cscs"] .sidebar-nav-link:hover {
-    background-color: var(--cscs-hover) !important;
+html[data-tenant="cscs"] .sidebar-nav-link:hover,
+html[data-tenant="cscs"] .sidebar-nav-link.active {
     color: var(--cscs-text) !important;
 }
 
 html[data-tenant="cscs"] .sidebar-nav-link.active {
-    background-color: var(--cscs-hover) !important;
-    color: var(--cscs-text) !important;
     font-weight: 500 !important;
 }
 
@@ -110,27 +135,12 @@ html[data-tenant="cscs"] .tenant-switcher-toggle {
     color: var(--cscs-text);
 }
 
-html[data-tenant="cscs"] .tenant-switcher-toggle:hover,
 html[data-tenant="cscs"] .tenant-switcher-item:hover {
     background-color: var(--cscs-hover);
 }
 
-html[data-tenant="cscs"] .tenant-switcher-toggle:focus-visible {
-    outline-color: var(--cscs-brand);
-}
-
-html[data-tenant="cscs"] .tenant-switcher-item.active,
-html[data-tenant="cscs"] .tenant-switcher-item:active {
-    background-color: var(--cscs-brand-tint);
-    color: var(--cscs-text);
-}
-
 html[data-tenant="cscs"] .sidebar-bottom {
     border-top: 1px solid var(--cscs-border);
-}
-
-html[data-tenant="cscs"] .sidebar-user-toggle:hover {
-    background-color: var(--cscs-hover) !important;
 }
 
 /* The avatar is a soft gray circle with the initial, not a black one */
@@ -192,7 +202,7 @@ html[data-tenant="cscs"] .editor-home .input-group > .btn {
 
 html[data-tenant="cscs"] .editor-home .form-check {
     margin-bottom: 0;
-    font-size: 0.8125rem;
+    font-size: var(--mg-text-sm);
     color: var(--cscs-text-body);
 }
 
@@ -212,7 +222,7 @@ html[data-tenant="cscs"] .editor-home .badge.bg-secondary {
 /* The result count sits right above the list as a quiet caption */
 html[data-tenant="cscs"] .instances-result-count {
     margin: 0.25rem 0 0.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--mg-text-sm);
     color: var(--cscs-text-muted) !important;
 }
 
@@ -263,16 +273,6 @@ html[data-tenant="cscs"] .instance-filter-section-count--active {
 
 html[data-tenant="cscs"] .instance-filter-section-clear {
     color: var(--cscs-brand);
-}
-
-html[data-tenant="cscs"] .instance-filter-section-toggle:focus-visible,
-html[data-tenant="cscs"] .instance-filter-section-clear:focus-visible {
-    outline-color: var(--cscs-brand);
-}
-
-html[data-tenant="cscs"] .instance-preview {
-    border-color: var(--cscs-border);
-    border-radius: var(--cscs-radius-card);
 }
 
 /* ------------------------------------------------------------------ 5. Breadcrumbs */
@@ -368,7 +368,7 @@ html[data-tenant="cscs"] .form-check-input:focus {
 html[data-tenant="cscs"] .shared-queries-table thead th {
     background-color: var(--cscs-page) !important;
     color: var(--cscs-text-faint);
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 500;
     padding: 0.625rem 1rem;
 }
@@ -387,43 +387,12 @@ html[data-tenant="cscs"] .instances-table.shared-queries-table.table-striped > t
 html[data-tenant="cscs"] .shared-queries-table tbody td {
     border-top: 1px solid var(--cscs-table-line);
     color: var(--cscs-text-body);
-    font-size: 0.8125rem;
+    font-size: var(--mg-text-sm);
     padding: 0.875rem 1rem;
 }
 
 html[data-tenant="cscs"] .shared-queries-table tbody td:nth-child(2) {
     color: var(--cscs-text-muted);
-}
-
-/* Hover and selection: neutral gray and the light green tint with a green bar - no purple */
-html[data-tenant="cscs"] .shared-queries-table tbody tr:hover {
-    background-color: var(--cscs-page) !important;
-    border-left-color: var(--cscs-brand);
-}
-
-/* (the two rows of an instance are one group - see the default style) */
-html[data-tenant="cscs"] .instances-table.shared-queries-table tbody:hover > tr {
-    background-color: var(--cscs-page) !important;
-    border-left-color: var(--cscs-brand);
-}
-
-html[data-tenant="cscs"] .instances-table.shared-queries-table tbody.instance-row-selected > tr,
-html[data-tenant="cscs"] .instances-table.shared-queries-table tbody.instance-row-selected:hover > tr {
-    background-color: var(--cscs-brand-tint) !important;
-    border-left-color: var(--cscs-brand);
-}
-
-@media (hover: none) {
-    html[data-tenant="cscs"] .instances-table.shared-queries-table tbody:hover > tr {
-        background-color: transparent !important;
-        border-left-color: transparent;
-    }
-
-    html[data-tenant="cscs"] .instances-table.shared-queries-table tbody.instance-row-selected > tr,
-    html[data-tenant="cscs"] .instances-table.shared-queries-table tbody.instance-row-selected:hover > tr {
-        background-color: var(--cscs-brand-tint) !important;
-        border-left-color: var(--cscs-brand);
-    }
 }
 
 html[data-tenant="cscs"] .bulk-actions-bar {
@@ -510,7 +479,7 @@ html[data-tenant="cscs"] .instance-permission-btn {
     border-radius: var(--cscs-radius);
     background-color: var(--cscs-surface);
     color: var(--cscs-text-body);
-    font-size: 0.8125rem;
+    font-size: var(--mg-text-sm);
 }
 
 html[data-tenant="cscs"] .instance-permission-btn--labeled {
@@ -572,8 +541,6 @@ html[data-tenant="cscs"] .view-badge {
 
 /* ------------------------------------------------------------------ 10. Cards */
 html[data-tenant="cscs"] .instance-focus-panel {
-    border-color: var(--cscs-border);
-    border-radius: var(--cscs-radius-card);
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 

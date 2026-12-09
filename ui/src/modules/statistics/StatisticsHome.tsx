@@ -20,7 +20,7 @@ const MOST_OCCURRING_TYPES = 10;
 export const VALIDATION_POLL_INTERVAL = { running: 3000, idle: 30000 };
 
 /** The color of a type without one. */
-const NEUTRAL_TYPE_COLOR = "#6c757d";
+const NEUTRAL_TYPE_COLOR = "var(--mg-type-fallback)";
 
 type ComplianceGroup = {
   key: keyof Pick<

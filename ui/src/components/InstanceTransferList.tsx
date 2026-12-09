@@ -14,15 +14,7 @@ import { LinkedInstance } from "../modules/editor/editorMockData";
 import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
 import { useInfiniteScroll } from "../hooks/useInfiniteScroll";
 import "./InstanceTransferList.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
+import { typeColors } from "../modules/editor/typeColors";
 
 type InstanceTransferListProps = {
   instances: LinkedInstance[];
@@ -170,7 +162,7 @@ export function TransferListItemLabel({
   orderIndex?: number;
   showOrderIndex?: boolean;
 }>) {
-  const typeColor = instance.typeColor || typeColors[instance.type] || "#6c757d";
+  const typeColor = instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
 
   return (
     <span className="instance-transfer-list-item-label">

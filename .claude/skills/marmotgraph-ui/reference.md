@@ -6,15 +6,15 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 
 | Surface | Stylesheet | Reach for |
 | --- | --- | --- |
-| Page shell | `ui/src/App.css`, `ui/src/views/Layout.css` | `layout-container`, `layout-content`, `layout-main` |
+| Page shell | `ui/src/App.css`, `ui/src/views/Layout.css` | `layout-container`, `layout-content`, `layout-main`. Colors come from `styles/tokens.css` |
 | Sidebar | `ui/src/components/SidebarMG.css` | `SidebarMG`, `sidebar-nav-link` |
 | Page actions | `ui/src/components/composites/AppSubNav.tsx` | subnav `ctas`, `variant: "dark"`, `size: "sm"` |
 | Page actions from a view | `ui/src/contexts/SubNavActionsContext.tsx` | `useSubNavActions` when the action depends on view state or permissions |
-| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-preview` |
+| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-preview`. Colors come from `styles/tokens.css` |
 | Table | `ui/src/modules/query-builder/SharedQueries.css` | `shared-queries-table` |
 | Search | `ui/src/components/SearchBar.tsx` | `SearchBar` |
 | Filters | `InstanceFilterPanel`, `FilterPill`, `FilterPillsOverflow.css` | existing filter components |
-| Detail | `ui/src/modules/editor/InstanceDetail.css` | `instance-focus-panel`, `view-label`, `view-value`, `tag-badge` |
+| Detail | `ui/src/modules/editor/InstanceDetail.css` | `instance-focus-panel`, `view-label`, `view-value`, `tag-badge`. Colors come from `styles/tokens.css` |
 | Links | `ui/src/components/InstanceLinksPanel.css` | `instance-links-panel`, `type-group`, `link-item` |
 | Connectors | `InstanceDetail.css` (`.instance-link-edge`) | existing connector layer |
 | Breadcrumbs | `ui/src/components/Breadcrumbs/Breadcrumbs.css` | `breadcrumbs` |
@@ -24,13 +24,17 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 | Header sections | `ui/src/components/InstanceHeaderSection.css` (`InstanceHeaderSection.tsx`) | `instance-header-sections`, `instance-header-section` |
 | Comments | `ui/src/components/InstanceComments.css` (`InstanceComments.tsx`) | `instance-comments`, `comment-thread`, `comment-item` (on a field in the popup `field-comments-popover`) |
 | Contributed values | `ui/src/components/InstanceAlternatives.css` (`InstanceAlternatives.tsx`) | `instance-field-panel` (`InstanceDetail.css`), `instance-alternative` |
-| Statistics | `ui/src/modules/statistics/Statistics.css` | `statistics-card`, `statistics-table`, `statistics-compliance-bar`, `statistics-compliance-group--*` |
+| Query builder | `ui/src/modules/query-builder/QueryBuilder.css` | query tree and run panel. Colors come from `styles/tokens.css` |
+| Visualizer | `ui/src/modules/visualizer/Visualizer.css` | graph chrome. The canvas reads the same tokens with `getComputedStyle`. Type colors stay data |
+| Modeler | `ui/src/modules/modeler/Modeler.css` | type list and type graph. Colors come from `styles/tokens.css` |
+| Statistics | `ui/src/modules/statistics/Statistics.css` | `statistics-card`, `statistics-table`, `statistics-compliance-bar`, `statistics-compliance-group--*`. Colors come from `styles/tokens.css` |
+| Admin | `ui/src/modules/admin/Admin.css` | admin and spaces. Colors come from `styles/tokens.css` |
 | Unsaved | `ui/src/components/UnsavedInstancesPanel.css` | `unsaved-instances-panel` |
 | Footer | `ui/src/views/PoweredBy.tsx` | leave the credit line as it is |
 
 The values on this page are the default style. The CSCS tenant has its own tokens and overrides in `ui/src/tenants/cscs/` - see [cscs.md](cscs.md). Do not change the values here to suit a tenant.
 
-`ui/src/styles/theme.css` is not the editor palette. Do not retint editor screens with `--bg-primary` or `--accent-color`.
+Default token values live in `ui/src/styles/tokens.css`. These tables are the default look. A screen that still uses a literal keeps that literal until its own pass. Do not retint it by editing a token.
 
 ## Color
 
@@ -39,9 +43,9 @@ The values on this page are the default style. The CSCS tenant has its own token
 | Page background | `#eee` | `#root` in `App.css` |
 | Canvas, cards | `#fff` | `layout-content`, focus card, link cards |
 | Primary text | `#212529` | instance name, field values |
-| Body text | `#333` / `#495057` | table cells, link names, form labels |
+| Body text | `#495057` | table cells, link names, form labels, page text. `--mg-text-body` |
 | Meta text | `#6c757d` | ids, space, kickers, breadcrumb current |
-| Quiet meta | `#868e96` | link meta, field-group labels, counts `#adb5bd` |
+| Quiet meta | `#868e96` | link meta, field-group labels, counts. `--mg-text-faint` |
 | Hairline | `#dee2e6` | card border, table rule, input border |
 | Soft fill | `#f1f3f5` / `#f8f9fa` | icon hover, tag fill, neutral status |
 | Nested border | `#e4e7eb` | link cards, type groups |
@@ -52,12 +56,12 @@ The values on this page are the default style. The CSCS tenant has its own token
 | Checked checkbox | `#495057` | `.form-check-input:checked` in `App.css`. The white check clears 3:1 |
 | Type fallback | `#6c757d` | missing `typeColor` |
 | Released | text `#1e7a42`, fill `#e8f6ee`, bar `#2f9e5c` | status pill, validation |
-| Changed / unsaved | text `#856404` or `#9a5b00`, fill `#fff4e5` / `#fff8e6` / `#fff3cd`, border `#ffe08a` | banner, badge, pill |
+| Changed / unsaved | text `#9a5b00`, fill `#fff4e5`, border `#ffe08a` | banner, badge, pill. `--mg-warning-fg`, `--mg-warning-bg` |
 | Incomplete | text `#a3410a`, fill `#fff4e5`, bar `#f0a33a` | validation under 100%. `#a3410a` clears 4.5:1 on the fill and on white |
 | Contribution | text `#1D4ED8`, fill `#e7f3ff` | "my contribution" pill. `#1D4ED8` clears 4.5:1 on the fill |
 | Bulk selection | fill `#e7f3ff`, border `#b3d9ff` | `bulk-actions-bar` |
-| Sidebar hover / active | `#f3f4f6` | `sidebar-nav-link` |
-| Nav icon | `#6b7280` | sidebar only |
+| Sidebar hover / active | `#f1f3f5` | `sidebar-nav-link`. Same gray as neutral hover |
+| Nav icon | `#6c757d` | sidebar. Same gray as meta text |
 
 Type color always comes from the instance or type (`typeColor`). The dot, the focus-card top border, the link-card side border, and the active connector share that color.
 
@@ -74,9 +78,9 @@ Inter, set on `#root`. Weight 400 for body, 500 for table headers and form label
 | Table header | 1rem, weight 500 | sticky, nowrap |
 | Table cell / field value | 0.95rem | |
 | Meta, space | 0.8–0.9rem | |
-| Kicker | 0.7–0.8rem | uppercase, tracking 0.4–0.5px |
-| Id | 0.75rem monospace | ellipsis, copy control |
-| Status pill | 0.75rem | radius 999px, padding `2px 8px` |
+| Kicker | `--mg-text-xs` or `--mg-text-sm` | uppercase, tracking 0.4–0.5px |
+| Id | `--mg-text-xs`, monospace | ellipsis, copy control |
+| Status pill | `--mg-text-xs` | radius 999px, padding `2px 8px` |
 
 Percents and other aligned numbers use `font-variant-numeric: tabular-nums`.
 
@@ -88,7 +92,7 @@ Percents and other aligned numbers use `font-variant-numeric: tabular-nums`.
 | Focus card, preview, list card | 10px | 1px `#dee2e6`; 3px type edge on focus and list cards | focus and preview: `0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)` |
 | Link card, type group, side panel | 8px | 1px `#e4e7eb`; 3px type edge on the outer side | `0 1px 2px rgba(16,24,40,0.04)`; hover `0 6px 16px rgba(16,24,40,0.06)` |
 | Inputs, banners, icon buttons | 6px | 1px `#dee2e6` on inputs | focus ring only |
-| Tags (`tag-badge`, `view-badge`) | 4px | 1px `#dee2e6`, fill `#f8f9fa`, text `#333` | none |
+| Tags (`tag-badge`, `view-badge`) | 4px | 1px `#dee2e6`, fill `#f8f9fa`, text `#495057` | none |
 | Status pills, counts | 999px | none | none |
 | Menus | 8px | 1px `#E2E8F0` | `0 8px 24px rgba(15,23,42,0.12)` |
 

@@ -2,14 +2,14 @@
 #root {
     margin: 0;
     padding: 0;
-    font-family: "Inter", sans-serif;
-    --bs-body-font-family: "Inter", sans-serif;
+    font-family: var(--mg-font-family);
+    --bs-body-font-family: var(--mg-font-family);
     font-optical-sizing: auto;
     font-style: normal;
     line-height: 1.5;
     font-weight: 400;
-    background-color: #eee;
-    color: #344054;
+    background-color: var(--mg-page);
+    color: var(--mg-text-body);
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -19,6 +19,6 @@
 
 .form-check-input:checked[type="checkbox"],
 .form-check-input:indeterminate[type="checkbox"] {
-    background-color: #495057;
-    border-color: #495057;
+    background-color: var(--mg-text-body);
+    border-color: var(--mg-text-body);
 }

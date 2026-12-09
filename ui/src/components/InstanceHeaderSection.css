@@ -2,9 +2,9 @@
 .instance-header-sections {
     margin-top: 10px;
     min-width: 0;
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
-    background-color: #f8f9fa;
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
+    background-color: var(--mg-surface-subtle);
 }
 
 /* What follows the fields - the comments on the instance. Set apart like the header is from the fields */
@@ -12,7 +12,7 @@
     margin-top: 24px;
     padding-top: 16px;
     min-width: 0;
-    border-top: 1px solid #dee2e6;
+    border-top: 1px solid var(--mg-border);
 }
 
 .instance-footer-sections .instance-header-section {
@@ -30,7 +30,7 @@
 }
 
 .instance-header-section + .instance-header-section {
-    border-top: 1px solid #e4e7eb;
+    border-top: 1px solid var(--mg-border-subtle);
 }
 
 .instance-header-section-row {
@@ -47,9 +47,9 @@
     align-items: center;
     gap: 4px;
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
-    color: #6c757d;
+    color: var(--mg-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -67,23 +67,23 @@
 }
 
 .instance-header-section-toggle.btn:hover {
-    color: #212529 !important;
+    color: var(--mg-text) !important;
 }
 
 .instance-header-section-toggle.btn:focus-visible {
-    outline: 2px solid #6c8ebf;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
     box-shadow: none;
 }
 
 .instance-header-section-toggle-icon {
-    font-size: 0.7rem;
-    color: #868e96;
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-faint);
 }
 
 .instance-header-section-count {
     font-weight: 500;
-    color: #868e96;
+    color: var(--mg-text-faint);
     font-variant-numeric: tabular-nums;
 }
 

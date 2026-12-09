@@ -5,12 +5,12 @@
 
 .shared-queries-table thead th {
   background-color: transparent !important;
-  color: #333;
+  color: var(--mg-text-body);
   font-weight: 500;
-  font-size: 1rem;
+  font-size: var(--mg-text-base);
   padding: 1rem;
   border: none;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--mg-border);
 }
 
 .shared-queries-table tbody tr {
@@ -21,8 +21,8 @@
 }
 
 .shared-queries-table tbody tr:hover {
-  background-color: #e8e9f3 !important;
-  border-left-color: #5b5fc7;
+  background-color: var(--mg-hover) !important;
+  border-left-color: var(--mg-accent);
 }
 
 .shared-queries-table tbody td {
@@ -31,8 +31,8 @@
   border-bottom: none;
   border-left: none;
   border-right: none;
-  color: #333;
-  font-size: 0.95rem;
+  color: var(--mg-text-body);
+  font-size: var(--mg-text-lg);
   background-color: transparent !important;
 }
 
@@ -45,10 +45,10 @@
 }
 
 .shared-queries-table tbody td:nth-child(2) {
-  color: #6c757d;
+  color: var(--mg-text-muted);
 }
 
 .shared-queries-table tbody td:last-child {
-  color: #6c757d;
+  color: var(--mg-text-muted);
   word-break: break-all;
 }

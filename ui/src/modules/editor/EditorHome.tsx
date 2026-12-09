@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Collapse, Form, Modal, Row, Spinner, Table } from "react-bootstrap";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { instanceListSearch, PREVIEW_PARAM } from "./instanceListUrl";
+import { typeColors } from "./typeColors";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
@@ -60,16 +61,6 @@ type InstanceFilters = {
   spaces: string[];
   permissions: string[];
   releaseStatuses: string[];
-};
-
-// Type color mapping
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
 };
 
 export default function EditorHome() {
@@ -893,9 +884,9 @@ export default function EditorHome() {
                     cursor: deleting ? "default" : "pointer",
                     padding: "8px 12px",
                     marginBottom: "4px",
-                    backgroundColor: "#f8f9fa",
-                    border: "1px solid #dee2e6",
-                    borderRadius: "4px",
+                    backgroundColor: "var(--mg-surface-subtle)",
+                    border: "1px solid var(--mg-border)",
+                    borderRadius: "var(--mg-radius-sm)",
                     transition: "all 0.2s",
                   }}
                   onMouseEnter={(e) => {
@@ -903,8 +894,8 @@ export default function EditorHome() {
                     e.currentTarget.style.borderColor = "#adb5bd";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "#f8f9fa";
-                    e.currentTarget.style.borderColor = "#dee2e6";
+                    e.currentTarget.style.backgroundColor = "var(--mg-surface-subtle)";
+                    e.currentTarget.style.borderColor = "var(--mg-border)";
                   }}
                 >
                   <strong>{inst.instanceName}</strong> ({inst.type})
@@ -1284,7 +1275,7 @@ function InstancePreview({
   const [fieldsError, setFieldsError] = useState<string>();
   const [copied, setCopied] = useState(false);
   const typeColor =
-    instance.typeColor || typeColors[instance.type] || "#6c757d";
+    instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
 
   useEffect(() => {
     let cancelled = false;

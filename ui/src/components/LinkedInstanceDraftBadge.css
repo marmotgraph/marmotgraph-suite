@@ -1,10 +1,10 @@
 .linked-instance-draft-badge {
   display: inline-block;
   flex-shrink: 0;
-  font-size: 0.6rem;
+  font-size: var(--mg-text-xs);
   font-weight: 700;
   line-height: 1.2;
-  color: #495057;
+  color: var(--mg-text-body);
   background-color: #dee2e6;
   border-radius: 999px;
   padding: 1px 6px;

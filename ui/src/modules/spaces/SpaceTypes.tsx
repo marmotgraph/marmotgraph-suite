@@ -113,7 +113,7 @@ export default function SpaceTypes({ space }: { space: string }) {
                 />
                 <label htmlFor={id} className="admin-type-text">
                   <span className="admin-type-name">
-                    <span className="admin-type-dot" style={{ backgroundColor: type.color || "#6c757d" }} aria-hidden />
+                    <span className="admin-type-dot" style={{ backgroundColor: type.color || "var(--mg-type-fallback)" }} aria-hidden />
                     {name}
                   </span>
                   <span className="admin-identifier">{type.identifier}</span>

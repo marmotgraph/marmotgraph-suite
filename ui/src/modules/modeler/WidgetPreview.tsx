@@ -8,7 +8,7 @@ import "../editor/InstanceDetail.css";
 import "../../components/LinkedInstancesField.css";
 import "../../components/NestedInstancesField.css";
 
-const FALLBACK_COLOR = "#6c757d";
+const FALLBACK_COLOR = "var(--mg-type-fallback)";
 
 /** A target type of a property as shown in the examples - also if it is not part of the model. */
 function exampleType(identifier: string | undefined, types: ModelType[]) {

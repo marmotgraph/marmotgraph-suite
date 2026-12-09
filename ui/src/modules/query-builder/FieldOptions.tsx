@@ -185,7 +185,7 @@ function TypeFilterOptions({
                   <FontAwesomeIcon
                     icon={faCircle}
                     className="query-type-dot me-2"
-                    style={{ color: types.get(option.identifier)?.color || "#6c757d" }}
+                    style={{ color: types.get(option.identifier)?.color || "var(--mg-type-fallback)" }}
                   />
                   {typeName(types, option.identifier)}
                   {option.isUnknown && <span className="query-option-hint ms-2">(unknown type)</span>}

@@ -226,7 +226,7 @@ export function InstanceFilterPanel({
         <FontAwesomeIcon
           icon={faCircle}
           className="type-color-icon instance-filter-type-dot"
-          style={{ color: type?.color ?? "#6c757d" }}
+          style={{ color: type?.color ?? "var(--mg-type-fallback)" }}
           aria-hidden="true"
         />
         <span className="instance-filter-type-text">

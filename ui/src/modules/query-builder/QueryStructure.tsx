@@ -39,7 +39,7 @@ export function TypeTags({ types, identifiers }: { types: TypesById; identifiers
             className={`query-type-tag${type ? "" : " is-unknown"}`}
             title={type ? identifier : `${identifier} (unknown type)`}
           >
-            <FontAwesomeIcon icon={faCircle} className="query-type-dot" style={{ color: type?.color || "#6c757d" }} />
+            <FontAwesomeIcon icon={faCircle} className="query-type-dot" style={{ color: type?.color || "var(--mg-type-fallback)" }} />
             {typeName(types, identifier)}
           </span>
         );
@@ -106,7 +106,7 @@ function FieldNode({ field, parent, index, types, selectedKey, onSelect, onMove,
           <FontAwesomeIcon
             icon={faCircle}
             className="query-tree-icon"
-            style={{ color: types.get(field.schema.identifier)?.color || "#6c757d" }}
+            style={{ color: types.get(field.schema.identifier)?.color || "var(--mg-type-fallback)" }}
           />
         ) : (
           <FontAwesomeIcon

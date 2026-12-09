@@ -21,22 +21,22 @@ If this skill and the Editor CSS disagree, follow the CSS and update the skill i
 2. Read that surface's stylesheet. The map is in [reference.md](reference.md). Read the token tables there before choosing a color, radius, shadow, or control.
 3. Reuse the existing component and classes. Add a class only when none fits, in the stylesheet that already owns that surface.
 4. Put presentation in that stylesheet. Keep the component free of one-off color, radius, and shadow.
-5. Use the type color the instance or type already carries. Fall back to `#6c757d`.
+5. Use the type color the instance or type already carries. Fall back to `var(--mg-type-fallback)`.
 6. Build controls with React-Bootstrap (`Button`, `Form`, `Table`, `Modal`). Match the icon set already on that surface: Lucide in the sidebar, Font Awesome on editor search and the instance toolbar.
 
 Tenants can have their own style on top of this one (today: CSCS). The default style described here stays the default and is never changed for a tenant. Rules, tokens, and what is covered are in [cscs.md](cscs.md). When you add a color, a card, or an interactive state to an app, check whether the CSCS files need the matching override.
 
-Leave `ui/src/styles/theme.css` alone. Editor screens paint their own light surfaces. Those variables are an older theme layer.
+The MarmotGraph theme is `ui/src/styles/tokens.css` (`--mg-*`). The shell, the editor list, the instance detail, the query builder, the visualizer, the modeler, statistics, and admin read those tokens. Home, tools, documentation, and the API screen still paint with literals. CSCS sets the tier-1 tokens from `ui/src/tenants/cscs/cscs.css`. Do not change a screen by editing a token it does not use yet, and do not change the default tokens to suit a tenant.
 
 ## Visual rules
 
 - **Shell.** Page background `#eee`, typeface Inter, white canvas with 20px radius (`layout-content`). The sidebar sits outside the canvas. The footer stays right-aligned: "Powered by MarmotGraph, 2024 - Present".
 - **One title.** The list title is the `h2` ("Instances"). On a detail page the instance name is the title (1.85rem, weight 600, `#212529`). The page action is the subnav CTA: `variant: "dark"`, `size: "sm"`, top right. A view has one title of that size and one dark page action. Search keeps its own dark button inside `SearchBar`. A dialog confirm ("Done") may be dark. Every other action stays quiet.
-- **Kickers.** Group labels are 0.7–0.8rem, weight 600, uppercase, letter-spacing 0.4–0.5px, `#6c757d` or `#868e96`.
-- **Instance identity.** Every place an instance appears shows the same facts, in this order: type color dot, type name, instance name, monospace id, space. The id is 0.75rem, `#6c757d`, one line, ellipsis, with a copy control.
+- **Kickers.** Group labels use `--mg-text-xs` (0.75rem) or `--mg-text-sm` (0.8125rem), weight 600, uppercase, letter-spacing 0.4–0.5px, `#6c757d` or `#868e96`.
+- **Instance identity.** Every place an instance appears shows the same facts, in this order: type color dot, type name, instance name, monospace id, space. The id is `--mg-text-xs` (0.75rem), `#6c757d`, one line, ellipsis, with a copy control.
 - **Cards.** White, 1px `#dee2e6` (link cards `#e4e7eb`). Radius 10px on a primary card, 8px on a nested card. The open instance uses a 3px top border in the type color and the focus-card shadow. A linked instance uses a 3px side border in the type color.
 - **Scarce color.** Type, status, links (`#2563EB`), and the black primary button carry meaning. Chrome stays gray. Row hover is `#e8e9f3`, selected is `#eef0fb`, both with a `#5b5fc7` left bar.
-- **Status pairs.** Released: check, `#1e7a42` on `#e8f6ee`. Changed or unsaved: amber text on `#fff4e5` or `#fff8e6`, border `#ffe08a`. Incomplete validation: `#c27c0e`. Bars use track `#e9ecef`, a fill in the status color, and a tabular percent.
+- **Status pairs.** Released: check, `#1e7a42` on `#e8f6ee`. Changed or unsaved: `#9a5b00` on `#fff4e5`, border `#ffe08a`. Incomplete validation: `#a3410a`. Bars use track `#e9ecef`, a fill in the status color, and a tabular percent.
 - **Quiet actions.** Secondary tools are transparent icon buttons, `#6c757d`, hover `#f1f3f5` or `#e9ecef`. The active tool uses `edit-icon-btn--active`.
 - **Focus.** Keep a visible ring. Fields and link cards use `#6c8ebf`. List selection and preview controls use `#5b5fc7`. Links use `#2563EB`, hover `#1D4ED8`.
 
@@ -52,7 +52,7 @@ Leave `ui/src/styles/theme.css` alone. Editor screens paint their own light surf
 8. **Recovery.** A destructive action confirms first and applies only to the current selection. The bulk bar (`bulk-actions-bar`) appears only while something is selected.
 9. **Access.** Icon-only buttons have an accessible name. Toolbar targets are at least 32px. Meaning never depends on color alone. Honor `prefers-reduced-motion`. Names wrap with `overflow-wrap: anywhere`. Table headers stay on one line.
 10. **Small screens.** Below 768px (`MOBILE_VIEWPORT_QUERY`), filters collapse into one button that opens a dialog with Clear and Done, the sidebar starts collapsed, and a side preview yields the width to the main content.
-11. **Menus.** New popovers match the breadcrumb menu: white, 1px `#E2E8F0`, radius 8px, shadow `0 8px 24px rgba(15, 23, 42, 0.12)`.
+11. **Menus.** New popovers match the breadcrumb menu: white, 1px `#e4e7eb`, radius 8px, shadow `0 8px 24px rgba(15, 23, 42, 0.12)`.
 
 Sentence case for actions and names. Uppercase is for kickers only.
 
@@ -69,7 +69,7 @@ Complete this checklist before you finish:
 - [ ] Each new control has an accessible name and a focus ring
 - [ ] A column or shell change still works below 768px
 - [ ] The changed flow was exercised in the browser
-- [ ] CSCS: new purple, blue, or 10px+ radius has its override in ui/src/tenants/cscs/apps.css (see cscs.md)
+- [ ] CSCS: a new purple, blue, or 10px radius uses a token. A selector is only for a literal the tokens do not cover, or for the 6px nested card (see cscs.md)
 ```
 
 Open the app and use the change the way a person would: the new control, a second screen that shares the component, and the empty or error path. Check a phone-width viewport when layout changed. A single screenshot does not finish the task.

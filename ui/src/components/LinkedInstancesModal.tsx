@@ -18,17 +18,9 @@ import {
 } from "../modules/editor/editorMockData";
 import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
 import { SearchBar } from "./SearchBar";
+import { typeColors } from "../modules/editor/typeColors";
 import { FilterPill } from "./FilterPill";
 import "./LinkedInstancesModal.css";
-
-const typeColors: Record<string, string> = {
-  Appliance: "#ff9800",
-  "Asset Tag": "#9c27b0",
-  Blade: "#2196f3",
-  Building: "#4caf50",
-  Cabinet: "#f44336",
-  Canton: "#00bcd4",
-};
 
 type LinkedInstancesModalProps = {
   show: boolean;
@@ -220,7 +212,7 @@ export default function LinkedInstancesModal({
             </div>
           ) : (
             filteredInstances.map((instance) => {
-              const typeColor = typeColors[instance.type] || "#6c757d";
+              const typeColor = typeColors[instance.type] || "var(--mg-type-fallback)";
               const resolved = isResolvedLink(instance);
               const interaction = !resolved
                 ? { title: linkedInstanceStatusDescription(instance) }

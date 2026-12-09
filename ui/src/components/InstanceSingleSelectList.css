@@ -8,16 +8,16 @@
 
 .instance-single-select-list-clear {
   flex-shrink: 0;
-  font-size: 0.8rem;
-  color: #6c757d !important;
+  font-size: var(--mg-text-sm);
+  color: var(--mg-text-muted) !important;
   text-decoration: none !important;
 }
 
 .instance-single-select-list-clear:hover {
-  color: #343a40 !important;
+  color: var(--mg-text-body) !important;
   text-decoration: underline !important;
 }
 
 .instance-single-select-list-clear:focus-visible {
-  box-shadow: 0 0 0 0.2rem rgba(108, 142, 191, 0.25);
+  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
 }

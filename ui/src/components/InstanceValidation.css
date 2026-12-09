@@ -5,9 +5,9 @@
     align-items: center;
     column-gap: 6px;
     row-gap: 3px;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     line-height: 1.2;
-    color: #495057;
+    color: var(--mg-text-body);
 }
 
 .instance-validation {
@@ -15,15 +15,15 @@
 }
 
 .instance-validation-icon {
-    font-size: 0.8rem;
+    font-size: var(--mg-text-sm);
 }
 
 .instance-validation--valid {
-    --validation-color: #1e7a42;
+    --validation-color: var(--mg-success-fg);
 }
 
 .instance-validation--invalid {
-    --validation-color: #a3410a;
+    --validation-color: var(--mg-incomplete-fg);
 }
 
 .instance-validation-icon,
@@ -41,7 +41,7 @@
 .instance-validation-bar {
     display: block;
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     background-color: #e9ecef;
     overflow: hidden;
 }
@@ -49,7 +49,7 @@
 .instance-validation-bar-fill {
     display: block;
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     background-color: var(--validation-color);
 }
 
@@ -75,22 +75,22 @@
 .instance-validation-result {
     display: flex;
     max-width: 100%;
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     line-height: 1.2;
-    color: #1e7a42;
+    color: var(--mg-success-fg);
 }
 
 .instance-validation-result--invalid {
-    color: #a3410a;
+    color: var(--mg-incomplete-fg);
 }
 
 .instance-validation-badge {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     padding: 2px 8px;
-    background-color: #e8f6ee;
+    background-color: var(--mg-success-bg);
 }
 
 .instance-validation-badge > svg {
@@ -98,7 +98,7 @@
 }
 
 .instance-validation-result--invalid .instance-validation-badge {
-    background-color: #fff4e5;
+    background-color: var(--mg-warning-bg);
 }
 
 .instance-validation-badge-name {
@@ -124,9 +124,9 @@
 
 .instance-validation-schema {
     min-width: 0;
-    border: 1px solid #e4e7eb;
-    border-radius: 8px;
-    background-color: #fff;
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-card);
+    background-color: var(--mg-surface);
     overflow: hidden;
 }
 
@@ -137,29 +137,29 @@
     row-gap: 6px;
     align-items: center;
     padding: 8px 10px;
-    background-color: #f8f9fb;
-    border-bottom: 1px solid #f1f3f5;
+    background-color: var(--mg-surface-subtle);
+    border-bottom: 1px solid var(--mg-neutral-hover);
 }
 
 .instance-validation-schema-name {
-    font-size: 0.8rem;
+    font-size: var(--mg-text-sm);
     font-weight: 600;
-    color: #212529;
+    color: var(--mg-text);
     overflow-wrap: anywhere;
 }
 
 .instance-validation-schema-value {
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #a3410a;
+    color: var(--mg-incomplete-fg);
 }
 
 .instance-validation-schema-bar {
     grid-column: 1 / -1;
     display: block;
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--mg-radius-pill);
     background-color: #e9ecef;
     overflow: hidden;
 }
@@ -167,18 +167,18 @@
 .instance-validation-schema-bar-fill {
     display: block;
     height: 100%;
-    border-radius: 999px;
-    background-color: #f0a33a;
+    border-radius: var(--mg-radius-pill);
+    background-color: var(--mg-incomplete-bar);
 }
 
 .instance-validation-summary-count {
-    font-size: 0.75rem;
+    font-size: var(--mg-text-xs);
     font-weight: 600;
     text-transform: none;
     letter-spacing: 0;
-    color: #9a5b00;
-    background-color: #fff4e5;
-    border-radius: 999px;
+    color: var(--mg-warning-fg);
+    background-color: var(--mg-warning-bg);
+    border-radius: var(--mg-radius-pill);
     padding: 2px 8px;
 }
 
@@ -192,9 +192,9 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    font-size: 0.8rem;
+    font-size: var(--mg-text-sm);
     line-height: 1.4;
-    color: #495057;
+    color: var(--mg-text-body);
 }
 
 .instance-validation-error {
@@ -202,14 +202,14 @@
 }
 
 .instance-validation-error + .instance-validation-error {
-    border-top: 1px solid #f1f3f5;
+    border-top: 1px solid var(--mg-neutral-hover);
 }
 
 .instance-validation-error-field {
     display: block;
     margin: 0 0 2px;
     font-weight: 600;
-    color: #212529;
+    color: var(--mg-text);
 }
 
 .instance-validation-error-message {
@@ -218,7 +218,7 @@
 
 /* A field the validation reports errors for */
 .instance-field-validation-icon {
-    color: #a3410a;
+    color: var(--mg-incomplete-fg);
     font-size: 0.85em;
     margin-left: 6px;
 }
@@ -227,12 +227,12 @@
     list-style: none;
     margin: 6px 0 0;
     padding: 0;
-    font-size: 0.8rem;
+    font-size: var(--mg-text-sm);
     line-height: 1.4;
-    color: #9a5b00;
+    color: var(--mg-warning-fg);
     overflow-wrap: anywhere;
 }
 
 .instance-field-validation-schema {
-    color: #868e96;
+    color: var(--mg-text-faint);
 }
