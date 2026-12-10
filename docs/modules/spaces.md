@@ -10,6 +10,9 @@ Deleting the specification removes a space without types. Otherwise, it stays wi
 
 With the global permission to manage spaces, you can add new spaces.
 
+The settings are part of the configuration of the core: they are read-only - and no spaces can be added - while the
+core applies its configuration from a git repository only (see [configuration repository](admin.md#configuration-repository)).
+
 ## Types
 
 The types assigned to the space are offered when instances are created in it. Each type is listed with the number of

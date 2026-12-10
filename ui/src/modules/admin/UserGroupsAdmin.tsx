@@ -3,6 +3,8 @@ import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
+import { ConfigurationLock } from "../../components/ConfigurationNotices";
 import { useUserGroups } from "../../hooks/useUserGroups";
 import {
   deleteUserGroup,
@@ -47,7 +49,8 @@ export default function UserGroupsAdmin() {
     });
   };
 
-  useSubNavActions([{ label: "Add user group", icon: <Plus size={16} />, onClick: () => open() }]);
+  const { readOnly } = useConfigurationMode();
+  useSubNavActions(readOnly ? [] : [{ label: "Add user group", icon: <Plus size={16} />, onClick: () => open() }]);
 
   const filtered = useMemo(() => {
     const term = filter.trim().toLowerCase();
@@ -136,45 +139,47 @@ export default function UserGroupsAdmin() {
       {!!userGroups?.length && filtered.length === 0 && <p className="admin-empty">No user groups match the filter.</p>}
 
       {filtered.length > 0 && (
-        <section className="admin-space-card">
-          <div className="admin-space-body">
-            {filtered.map((group) => (
-              <div key={group.id} className="admin-role">
-                <div className="d-flex align-items-start gap-2">
-                  <div className="flex-grow-1 admin-tool-text">
-                    <div className="admin-tool-name">{group.name}</div>
-                    {group.description && <div className="admin-tool-description">{group.description}</div>}
-                    <div className="admin-tool-claims">
-                      <span className="admin-kicker">Members</span>{" "}
-                      {isEveryone(group.claims) ? <span>every authenticated user</span> : <code>{JSON.stringify(group.claims)}</code>}
+        <ConfigurationLock>
+          <section className="admin-space-card">
+            <div className="admin-space-body">
+              {filtered.map((group) => (
+                <div key={group.id} className="admin-role">
+                  <div className="d-flex align-items-start gap-2">
+                    <div className="flex-grow-1 admin-tool-text">
+                      <div className="admin-tool-name">{group.name}</div>
+                      {group.description && <div className="admin-tool-description">{group.description}</div>}
+                      <div className="admin-tool-claims">
+                        <span className="admin-kicker">Members</span>{" "}
+                        {isEveryone(group.claims) ? <span>every authenticated user</span> : <code>{JSON.stringify(group.claims)}</code>}
+                      </div>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="edit-icon-btn admin-icon-btn"
+                      title={`Edit user group (${group.name})`}
+                      aria-label={`Edit user group (${group.name})`}
+                      onClick={() => open(group)}
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="edit-icon-btn admin-icon-btn"
+                      title={`Delete user group (${group.name})`}
+                      aria-label={`Delete user group (${group.name})`}
+                      disabled={busy}
+                      onClick={() => remove(group)}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="link"
-                    className="edit-icon-btn admin-icon-btn"
-                    title={`Edit user group (${group.name})`}
-                    aria-label={`Edit user group (${group.name})`}
-                    onClick={() => open(group)}
-                  >
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="link"
-                    className="edit-icon-btn admin-icon-btn"
-                    title={`Delete user group (${group.name})`}
-                    aria-label={`Delete user group (${group.name})`}
-                    disabled={busy}
-                    onClick={() => remove(group)}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        </ConfigurationLock>
       )}
 
       <Modal show={!!draft} onHide={() => setDraft(undefined)} centered className="admin-modal">

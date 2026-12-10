@@ -8,6 +8,7 @@ import NotFound from "./views/NotFound";
 import { InstancesProvider } from "./contexts/InstancesContext";
 import { UnsavedInstancesProvider } from "./contexts/UnsavedInstancesContext";
 import { ToolsProvider } from "./contexts/ToolsContext";
+import { ConfigurationModeProvider } from "./contexts/ConfigurationModeContext";
 
 import { QueryHome } from "./modules/query-builder/QueryHome";
 import { QueryDetail } from "./modules/query-builder/QueryDetail";
@@ -29,6 +30,7 @@ function App() {
     <InstancesProvider>
       <UnsavedInstancesProvider>
         <ToolsProvider>
+        <ConfigurationModeProvider>
         <Layout>
         <Routes>
           <Route index element={<SuiteHome />} />
@@ -49,6 +51,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
+        </ConfigurationModeProvider>
         </ToolsProvider>
       </UnsavedInstancesProvider>
     </InstancesProvider>

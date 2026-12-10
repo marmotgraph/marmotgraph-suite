@@ -3,6 +3,23 @@
 Each section of the admin module is an entry of the "Admin" section of the navigation - you only see the sections you
 have the global permissions for. The [spaces](spaces.md) are part of the section too.
 
+## Configuration repository
+
+The core can keep its configuration - user groups, space specifications, permissions, tenants and tools - in a git
+repository. The Suite follows the mode the core runs in:
+
+- **Database** - the configuration is managed here only.
+- **Pull** - the configuration is applied from the repository and the core refuses changes through the API. The admin
+  sections and the space settings show a notice with the branch and stay read-only: the configuration can still be
+  inspected (and exported), but changes are made in the repository. Assigning types to spaces isn't affected.
+- **Bidirectional** - the configuration is applied from the repository and can be changed here as well. The changes
+  are stored by the core right away, but they only reach the repository when they are synced: as long as the
+  configuration has changes which aren't synced to the repository yet (no matter who made them), a bar above the page
+  tells since when - new commits of the repository aren't applied until the changes are synced. **Sync to repository**
+  commits them (with you as the author and an optional commit message) and pushes them to the followed branch. The bar
+  is only shown with the global permission to sync the configuration (`PUSH_CONFIGURATION`). If git can't merge the
+  changes with the branch, the conflict is reported and nothing is synced.
+
 ## User groups
 
 A user group decides who is part of it by the user information of the identity provider: either every authenticated

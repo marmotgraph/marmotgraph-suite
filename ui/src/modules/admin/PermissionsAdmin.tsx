@@ -4,6 +4,8 @@ import { Globe, Plus } from "lucide-react";
 import { RoleDefinition } from "../../services/permissions";
 import { useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
+import { ConfigurationLock } from "../../components/ConfigurationNotices";
 import { AssignmentDraft, AssignRoleModal, GLOBAL, newAssignmentDraft, RoleUserGroupsList, useRoleDefinitions } from "./RoleUserGroups";
 
 /**
@@ -45,7 +47,8 @@ export default function PermissionsAdmin() {
 
   const openDraft = (space: string) => setDraft(newAssignmentDraft(space, roles[0] ?? ""));
 
-  useSubNavActions([{ label: "Assign role", icon: <Plus size={16} />, onClick: () => openDraft(GLOBAL) }]);
+  const { readOnly } = useConfigurationMode();
+  useSubNavActions(readOnly ? [] : [{ label: "Assign role", icon: <Plus size={16} />, onClick: () => openDraft(GLOBAL) }]);
 
   const save = async ({ space, role, userGroups: groups }: AssignmentDraft) => {
     if (await update(role, space.trim(), groups, false)) {
@@ -86,36 +89,38 @@ export default function PermissionsAdmin() {
 
       {definitions && sections.length === 0 && <p className="admin-empty">No permissions match the filter.</p>}
 
-      {sections.map(([space, roleDefinitions]) => {
-        const spaceLabel = space === GLOBAL ? "Global" : space;
-        return (
-          <section key={space || "global"} className="admin-space-card">
-            <div className="admin-space-header">
-              {space === GLOBAL && <Globe size={16} aria-hidden />}
-              <span>{spaceLabel}</span>
-              <Button
-                size="sm"
-                variant="link"
-                className="ms-auto edit-icon-btn admin-icon-btn"
-                title={`Assign role (${spaceLabel})`}
-                aria-label={`Assign role (${spaceLabel})`}
-                onClick={() => openDraft(space)}
-              >
-                <Plus size={16} />
-              </Button>
-            </div>
-            <div className="admin-space-body">
-              <RoleUserGroupsList
-                roleDefinitions={roleDefinitions}
-                userGroups={userGroups}
-                emptyText={space === GLOBAL ? "No global roles are assigned." : "No roles are assigned in this space."}
-                busy={busy}
-                onRemove={removeUserGroup}
-              />
-            </div>
-          </section>
-        );
-      })}
+      <ConfigurationLock>
+        {sections.map(([space, roleDefinitions]) => {
+          const spaceLabel = space === GLOBAL ? "Global" : space;
+          return (
+            <section key={space || "global"} className="admin-space-card">
+              <div className="admin-space-header">
+                {space === GLOBAL && <Globe size={16} aria-hidden />}
+                <span>{spaceLabel}</span>
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="ms-auto edit-icon-btn admin-icon-btn"
+                  title={`Assign role (${spaceLabel})`}
+                  aria-label={`Assign role (${spaceLabel})`}
+                  onClick={() => openDraft(space)}
+                >
+                  <Plus size={16} />
+                </Button>
+              </div>
+              <div className="admin-space-body">
+                <RoleUserGroupsList
+                  roleDefinitions={roleDefinitions}
+                  userGroups={userGroups}
+                  emptyText={space === GLOBAL ? "No global roles are assigned." : "No roles are assigned in this space."}
+                  busy={busy}
+                  onRemove={removeUserGroup}
+                />
+              </div>
+            </section>
+          );
+        })}
+      </ConfigurationLock>
 
       <AssignRoleModal
         draft={draft}

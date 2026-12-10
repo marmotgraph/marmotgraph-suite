@@ -20,6 +20,8 @@ import {
   ToolCategory,
   ToolDefinition,
 } from "../../services/tools";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
+import { ConfigurationLock } from "../../components/ConfigurationNotices";
 
 interface CategoryDraft {
   id?: string;
@@ -50,6 +52,7 @@ export default function ToolsAdmin() {
   const [definitions, setDefinitions] = useState<ToolDefinition[]>([]);
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState("");
+  const { readOnly } = useConfigurationMode();
   const [busy, setBusy] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft>();
   const [toolDraft, setToolDraft] = useState<ToolDraft>();
@@ -198,7 +201,7 @@ export default function ToolsAdmin() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
-        <Button size="sm" variant="outline-secondary" onClick={() => setCategoryDraft({ name: "", icon: "" })}>
+        <Button size="sm" variant="outline-secondary" disabled={readOnly} onClick={() => setCategoryDraft({ name: "", icon: "" })}>
           <Plus size={14} aria-hidden /> Add category
         </Button>
         {categories && (
@@ -224,109 +227,111 @@ export default function ToolsAdmin() {
       {categories?.length === 0 && <p className="admin-empty">No categories are defined yet. Add one to register tools in it.</p>}
       {!!categories?.length && sections.length === 0 && <p className="admin-empty">No tools match the filter.</p>}
 
-      {sections.map(({ category, count, tools }) => (
-        <section key={category.id} className="admin-space-card">
-          <div className="admin-space-header">
-            <span className="admin-tool-category-icon" aria-hidden="true">
-              <ToolCategoryIcon icon={category.icon} size={16} />
-            </span>
-            <span>{category.name}</span>
-            <span className="admin-space-unspecified">
-              {count} {count === 1 ? "tool" : "tools"}
-            </span>
-            <Button
-              size="sm"
-              variant="link"
-              className="ms-auto edit-icon-btn admin-icon-btn"
-              title={`Add tool (${category.name})`}
-              aria-label={`Add tool (${category.name})`}
-              onClick={() => openTool(category.id)}
-            >
-              <Plus size={16} />
-            </Button>
-            <Button
-              size="sm"
-              variant="link"
-              className="edit-icon-btn admin-icon-btn"
-              title={`Edit category (${category.name})`}
-              aria-label={`Edit category (${category.name})`}
-              onClick={() => setCategoryDraft({ id: category.id, name: category.name, icon: category.icon ?? "" })}
-            >
-              <Pencil size={16} />
-            </Button>
-            <DisabledHint reason={count > 0 ? "Only a category without tools can be deleted" : undefined}>
+      <ConfigurationLock>
+        {sections.map(({ category, count, tools }) => (
+          <section key={category.id} className="admin-space-card">
+            <div className="admin-space-header">
+              <span className="admin-tool-category-icon" aria-hidden="true">
+                <ToolCategoryIcon icon={category.icon} size={16} />
+              </span>
+              <span>{category.name}</span>
+              <span className="admin-space-unspecified">
+                {count} {count === 1 ? "tool" : "tools"}
+              </span>
+              <Button
+                size="sm"
+                variant="link"
+                className="ms-auto edit-icon-btn admin-icon-btn"
+                title={`Add tool (${category.name})`}
+                aria-label={`Add tool (${category.name})`}
+                onClick={() => openTool(category.id)}
+              >
+                <Plus size={16} />
+              </Button>
               <Button
                 size="sm"
                 variant="link"
                 className="edit-icon-btn admin-icon-btn"
-                title={`Delete category (${category.name})`}
-                aria-label={`Delete category (${category.name})`}
-                disabled={busy || count > 0}
-                onClick={() => removeCategory(category)}
+                title={`Edit category (${category.name})`}
+                aria-label={`Edit category (${category.name})`}
+                onClick={() => setCategoryDraft({ id: category.id, name: category.name, icon: category.icon ?? "" })}
               >
-                <Trash2 size={16} />
+                <Pencil size={16} />
               </Button>
-            </DisabledHint>
-          </div>
-          <div className="admin-space-body">
-            {tools.length === 0 && <p className="admin-space-empty">No tools are registered in this category.</p>}
-            {tools.map((tool) => (
-              <div key={tool.id} className="admin-role">
-                <div className="d-flex align-items-start gap-2">
-                  <div className="flex-grow-1 admin-tool-text">
-                    <div className="admin-tool-name">{tool.name}</div>
-                    {tool.description && <div className="admin-tool-description">{tool.description}</div>}
-                    <a className="admin-tool-endpoint" href={tool.endpoint} target="_blank" rel="noopener noreferrer">
-                      {tool.endpoint}
-                      <ExternalLink size={12} className="ms-1" aria-hidden="true" />
-                      <span className="visually-hidden"> (opens in a new tab)</span>
-                    </a>
-                    <div className="admin-tool-claims">
-                      <span className="admin-kicker">Listed to</span>{" "}
-                      <UserGroupNames ids={sortByName(tool.userGroups ?? [], userGroups)} userGroups={userGroups} />
+              <DisabledHint reason={count > 0 ? "Only a category without tools can be deleted" : undefined}>
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="edit-icon-btn admin-icon-btn"
+                  title={`Delete category (${category.name})`}
+                  aria-label={`Delete category (${category.name})`}
+                  disabled={busy || count > 0}
+                  onClick={() => removeCategory(category)}
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </DisabledHint>
+            </div>
+            <div className="admin-space-body">
+              {tools.length === 0 && <p className="admin-space-empty">No tools are registered in this category.</p>}
+              {tools.map((tool) => (
+                <div key={tool.id} className="admin-role">
+                  <div className="d-flex align-items-start gap-2">
+                    <div className="flex-grow-1 admin-tool-text">
+                      <div className="admin-tool-name">{tool.name}</div>
+                      {tool.description && <div className="admin-tool-description">{tool.description}</div>}
+                      <a className="admin-tool-endpoint" href={tool.endpoint} target="_blank" rel="noopener noreferrer">
+                        {tool.endpoint}
+                        <ExternalLink size={12} className="ms-1" aria-hidden="true" />
+                        <span className="visually-hidden"> (opens in a new tab)</span>
+                      </a>
+                      <div className="admin-tool-claims">
+                        <span className="admin-kicker">Listed to</span>{" "}
+                        <UserGroupNames ids={sortByName(tool.userGroups ?? [], userGroups)} userGroups={userGroups} />
+                      </div>
+                      <div className="admin-tool-claims">
+                        <span className="admin-kicker">Tenants</span>{" "}
+                        {tool.tenants ? (
+                          <span className="admin-user-group-names">
+                            {tool.tenants.map((t) => (
+                              <span key={t} className="admin-space-setting">
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span>all</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="admin-tool-claims">
-                      <span className="admin-kicker">Tenants</span>{" "}
-                      {tool.tenants ? (
-                        <span className="admin-user-group-names">
-                          {tool.tenants.map((t) => (
-                            <span key={t} className="admin-space-setting">
-                              {t}
-                            </span>
-                          ))}
-                        </span>
-                      ) : (
-                        <span>all</span>
-                      )}
-                    </div>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="edit-icon-btn admin-icon-btn"
+                      title={`Edit tool (${tool.name})`}
+                      aria-label={`Edit tool (${tool.name})`}
+                      onClick={() => openTool(category.id, tool)}
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="edit-icon-btn admin-icon-btn"
+                      title={`Delete tool (${tool.name})`}
+                      aria-label={`Delete tool (${tool.name})`}
+                      disabled={busy}
+                      onClick={() => removeTool(tool)}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="link"
-                    className="edit-icon-btn admin-icon-btn"
-                    title={`Edit tool (${tool.name})`}
-                    aria-label={`Edit tool (${tool.name})`}
-                    onClick={() => openTool(category.id, tool)}
-                  >
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="link"
-                    className="edit-icon-btn admin-icon-btn"
-                    title={`Delete tool (${tool.name})`}
-                    aria-label={`Delete tool (${tool.name})`}
-                    disabled={busy}
-                    onClick={() => removeTool(tool)}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
+              ))}
+            </div>
+          </section>
+        ))}
+      </ConfigurationLock>
 
       <Modal show={!!categoryDraft} onHide={() => setCategoryDraft(undefined)} centered className="admin-modal">
         <Modal.Header closeButton>

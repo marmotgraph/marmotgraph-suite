@@ -19,6 +19,7 @@ import {
 } from "../../services/settings";
 import { canManagePermissions } from "./RoleUserGroups";
 import { DEFINE_USER_GROUPS } from "../../services/userGroups";
+import { ConfigurationLock } from "../../components/ConfigurationNotices";
 
 /** The sections the user has the permissions for - the others can neither be exported nor imported. */
 export function permittedSections(functionalities: string[] | undefined, managesSpaces: boolean): SettingsSection[] {
@@ -193,59 +194,61 @@ function ImportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
           Restores the settings of an exported file. Settings with the same name are replaced - nothing else is removed, and user
           groups are added to the ones a role already has. The user groups referred to have to exist or be part of the import.
         </p>
-        <Form.Group className="mb-3" controlId="settings-import-file">
-          <Form.Label>Settings file</Form.Label>
-          <Form.Control
-            type="file"
-            size="sm"
-            accept=".json,application/json"
-            disabled={busy}
-            isInvalid={!!fileError}
-            onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])}
-          />
-          <Form.Control.Feedback type="invalid">{fileError}</Form.Control.Feedback>
-        </Form.Group>
+        <ConfigurationLock>
+          <Form.Group className="mb-3" controlId="settings-import-file">
+            <Form.Label>Settings file</Form.Label>
+            <Form.Control
+              type="file"
+              size="sm"
+              accept=".json,application/json"
+              disabled={busy}
+              isInvalid={!!fileError}
+              onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])}
+            />
+            <Form.Control.Feedback type="invalid">{fileError}</Form.Control.Feedback>
+          </Form.Group>
 
-        {document && (
-          <>
-            {document.exportedAt && (
-              <p className="admin-transfer-hint">Exported on {new Date(document.exportedAt).toLocaleString()}</p>
-            )}
-            {contained.length === 0 ? (
-              <p className="admin-space-empty">The file doesn't contain any settings.</p>
-            ) : (
-              <fieldset className="mb-3">
-                <legend className="admin-kicker">Sections</legend>
-                {contained.map(({ section, count }) => {
-                  const allowed = permitted.includes(section);
-                  return (
-                    <Form.Check
-                      key={section}
-                      id={`import-${section}`}
-                      label={
-                        <>
-                          {SETTINGS_SECTION_LABELS[section]} <span className="admin-result-count">{count}</span>
-                          {!allowed && <span className="admin-space-unspecified"> - you don't have the permissions</span>}
-                        </>
-                      }
-                      checked={selected.includes(section)}
-                      disabled={busy || !allowed}
-                      onChange={(e) => setSelected((s) => toggle(s, section, e.target.checked))}
-                    />
-                  );
-                })}
-              </fieldset>
-            )}
-            {error && (
-              <Alert variant="danger" dismissible onClose={() => setError(undefined)}>
-                {error}
-              </Alert>
-            )}
-            <Button variant="outline-dark" size="sm" disabled={busy || selected.length === 0} onClick={runImport}>
-              {busy ? <Spinner animation="border" size="sm" /> : <Upload size={14} aria-hidden />} Import settings
-            </Button>
-          </>
-        )}
+          {document && (
+            <>
+              {document.exportedAt && (
+                <p className="admin-transfer-hint">Exported on {new Date(document.exportedAt).toLocaleString()}</p>
+              )}
+              {contained.length === 0 ? (
+                <p className="admin-space-empty">The file doesn't contain any settings.</p>
+              ) : (
+                <fieldset className="mb-3">
+                  <legend className="admin-kicker">Sections</legend>
+                  {contained.map(({ section, count }) => {
+                    const allowed = permitted.includes(section);
+                    return (
+                      <Form.Check
+                        key={section}
+                        id={`import-${section}`}
+                        label={
+                          <>
+                            {SETTINGS_SECTION_LABELS[section]} <span className="admin-result-count">{count}</span>
+                            {!allowed && <span className="admin-space-unspecified"> - you don't have the permissions</span>}
+                          </>
+                        }
+                        checked={selected.includes(section)}
+                        disabled={busy || !allowed}
+                        onChange={(e) => setSelected((s) => toggle(s, section, e.target.checked))}
+                      />
+                    );
+                  })}
+                </fieldset>
+              )}
+              {error && (
+                <Alert variant="danger" dismissible onClose={() => setError(undefined)}>
+                  {error}
+                </Alert>
+              )}
+              <Button variant="outline-dark" size="sm" disabled={busy || selected.length === 0} onClick={runImport}>
+                {busy ? <Spinner animation="border" size="sm" /> : <Upload size={14} aria-hidden />} Import settings
+              </Button>
+            </>
+          )}
+        </ConfigurationLock>
 
         {results && <ImportResults results={results} />}
       </div>

@@ -72,3 +72,20 @@ describe("UserGroupsAdmin", () => {
     expect(await screen.findByText("The user group is still assigned")).toBeInTheDocument();
   });
 });
+
+describe("UserGroupsAdmin with a read-only configuration", () => {
+  it("shows the user groups but doesn't offer to change them", async () => {
+    const { ConfigurationModeContextForTests } = await import("../../contexts/ConfigurationModeContext");
+    const { useSubNavActions } = await import("../../contexts/SubNavActionsContext");
+    render(
+      <ConfigurationModeContextForTests value={{ readOnly: true, refresh: () => undefined }}>
+        <UserGroupsAdmin />
+      </ConfigurationModeContextForTests>,
+    );
+    expect(await screen.findByText("Curators")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit user group (Curators)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete user group (Everybody)" })).toBeDisabled();
+    expect(screen.getByLabelText("Filter by name or claims")).toBeEnabled();
+    expect(useSubNavActions).toHaveBeenLastCalledWith([]);
+  });
+});

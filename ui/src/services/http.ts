@@ -121,7 +121,23 @@ export async function send<T = void>(
       response.status,
     );
   }
+  modificationListeners.forEach((listener) => listener(method, url));
   return json as T;
+}
+
+type ModificationListener = (method: string, url: string) => void;
+
+const modificationListeners = new Set<ModificationListener>();
+
+/**
+ * Calls the listener after every successful modifying request (see send) - e.g. to reload state which the backend
+ * derives from it. Returns the function to remove the listener again.
+ */
+export function onModification(listener: ModificationListener): () => void {
+  modificationListeners.add(listener);
+  return () => {
+    modificationListeners.delete(listener);
+  };
 }
 
 function safeParse(text: string): unknown {

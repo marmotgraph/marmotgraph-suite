@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { MANAGE_SPACE, spaceManagementAvailable, useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
+import { ConfigurationLock, ConfigurationReadOnlyNotice } from "../../components/ConfigurationNotices";
 import { ManagedSpace } from "../../services/spaces";
 import { canManagePermissions } from "../admin/RoleUserGroups";
 import { AddSpaceModal } from "./SpaceModals";
@@ -26,7 +28,9 @@ export default function SpacesHome() {
   const { spaces, error, reload } = useManagedSpaces();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const canAdd = !!functionalities?.includes(MANAGE_SPACE);
+  const { readOnly } = useConfigurationMode();
+  // The space specifications are part of the configuration - the types can still be assigned while it is read-only
+  const canAdd = !!functionalities?.includes(MANAGE_SPACE) && !readOnly;
 
   useSubNavActions(canAdd ? [{ label: "Add space", icon: <Plus size={16} />, onClick: () => setAdding(true) }] : []);
 
@@ -50,6 +54,7 @@ export default function SpacesHome() {
 
   return (
     <div className="admin-home">
+      <ConfigurationReadOnlyNotice />
       {error && <Alert variant="danger">{error}</Alert>}
       <Routes>
         <Route
@@ -148,7 +153,9 @@ function SpaceView({ spaces, canManagePermissions, reload }: {
             </div>
             <Tabs activeKey={tab} onSelect={(key) => setTab(key ?? "settings")} className="mb-3" mountOnEnter>
               <Tab eventKey="settings" title="Settings">
-                <SpaceSettingsTab key={space.identifier} space={space.identifier} onDeleted={deleted} />
+                <ConfigurationLock>
+                  <SpaceSettingsTab key={space.identifier} space={space.identifier} onDeleted={deleted} />
+                </ConfigurationLock>
               </Tab>
               <Tab eventKey="types" title="Types">
                 <SpaceTypes key={space.identifier} space={space.identifier} />

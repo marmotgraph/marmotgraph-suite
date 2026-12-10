@@ -3,6 +3,8 @@ import { Alert, Button, Col, Form, Modal, Row, Spinner, Tab, Tabs } from "react-
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
+import { ConfigurationLock } from "../../components/ConfigurationNotices";
 import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
 import { DisabledHint } from "../../components/DisabledHint";
@@ -132,7 +134,8 @@ export default function TenantsAdmin() {
     }
   };
 
-  useSubNavActions([{ label: "Create new tenant", icon: <Plus size={16} />, onClick: () => setCreating(true) }]);
+  const { readOnly } = useConfigurationMode();
+  useSubNavActions(readOnly ? [] : [{ label: "Create new tenant", icon: <Plus size={16} />, onClick: () => setCreating(true) }]);
 
   return (
     <div>
@@ -186,6 +189,7 @@ export default function TenantsAdmin() {
 type Modify = (action: (token: string, name: string) => Promise<void>) => Promise<boolean>;
 
 function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; modify: Modify; onDelete: () => void }>) {
+  const { readOnly } = useConfigurationMode();
   return (
     <div className="instance-focus-panel admin-details">
       <div className="instance-header admin-details-header">
@@ -199,7 +203,7 @@ function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; 
             variant="link"
             size="sm"
             className="admin-delete-btn d-inline-flex align-items-center"
-            disabled={tenant.defaultTenant}
+            disabled={tenant.defaultTenant || readOnly}
             onClick={onDelete}
           >
             <Trash2 size={14} className="me-1" />
@@ -215,28 +219,44 @@ function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; 
       )}
       <Tabs defaultActiveKey="general" className="mb-3">
         <Tab eventKey="general" title="General">
-          <GeneralForm tenant={tenant} modify={modify} />
+          <ConfigurationLock>
+            <GeneralForm tenant={tenant} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="font" title="Font">
-          <FontForm font={tenant.theme.font} modify={modify} />
+          <ConfigurationLock>
+            <FontForm font={tenant.theme.font} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="colors" title="Colors">
-          <ColorsForm colors={tenant.theme.colors} modify={modify} />
+          <ConfigurationLock>
+            <ColorsForm colors={tenant.theme.colors} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="images" title="Images">
-          <ImagesForm name={tenant.name} modify={modify} />
+          <ConfigurationLock>
+            <ImagesForm name={tenant.name} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="css" title="Custom CSS">
-          <CustomCssForm css={tenant.theme.customCss} modify={modify} />
+          <ConfigurationLock>
+            <CustomCssForm css={tenant.theme.customCss} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="login" title="Login">
-          <LoginForm tenant={tenant} modify={modify} />
+          <ConfigurationLock>
+            <LoginForm tenant={tenant} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="visibility" title="Visibility">
-          <VisibilityForm tenant={tenant} modify={modify} />
+          <ConfigurationLock>
+            <VisibilityForm tenant={tenant} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="spaces" title="Spaces">
-          <SpacesForm tenant={tenant} modify={modify} />
+          <ConfigurationLock>
+            <SpacesForm tenant={tenant} modify={modify} />
+          </ConfigurationLock>
         </Tab>
         <Tab eventKey="resultingCss" title="Resulting CSS">
           <pre className="admin-code admin-resulting-css">{tenant.css}</pre>
