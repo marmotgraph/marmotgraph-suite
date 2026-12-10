@@ -4,8 +4,9 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.LoginConfiguration;
 import org.marmotgraph.sdk.model.SpaceInformation;
+import org.marmotgraph.sdk.model.TenantDefinition;
 import org.marmotgraph.sdk.pagination.Page;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.sdk.resources.SpacesResource;
@@ -29,12 +30,12 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -137,8 +138,8 @@ class TenantsTest {
 
     @Test
     void getCombinesTheDefinitionAndTheTheme() throws Exception {
-        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant", "contactEmail", "info@example.org",
-                "copyright", "Me", "idNamespace", "https://example.org/")));
+        when(tenants.get("mytenant")).thenReturn(new TenantDefinition("My Tenant", "info@example.org", "Me", null, null,
+                "https://example.org/"));
         when(tenants.getCss("mytenant")).thenReturn(CSS);
 
         mockMvc.perform(get("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
@@ -155,7 +156,7 @@ class TenantsTest {
 
     @Test
     void theDefaultTenantIsFlagged() throws Exception {
-        when(tenants.get("default")).thenReturn(new JsonLdDocument(Map.of("title", "MarmotGraph")));
+        when(tenants.get("default")).thenReturn(new TenantDefinition("MarmotGraph", null, null, null, null));
         when(tenants.getCss("default")).thenReturn(CSS);
 
         mockMvc.perform(get("/admin/tenants/default").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
@@ -165,9 +166,10 @@ class TenantsTest {
 
     @Test
     void getProvidesTheLoginConfigurationAndTheVisibility() throws Exception {
-        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
-                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"), Map.of("alias", "edugain", "icon", "<svg/>"))),
-                "visibility", List.of("11111111-1111-1111-1111-111111111111"))));
+        when(tenants.get("mytenant")).thenReturn(new TenantDefinition("My Tenant", null, null,
+                new LoginConfiguration(false, List.of(new LoginConfiguration.IdentityProvider("github", null),
+                        new LoginConfiguration.IdentityProvider("edugain", "<svg/>"))),
+                List.of(UUID.fromString("11111111-1111-1111-1111-111111111111"))));
         when(tenants.getCss("mytenant")).thenReturn(CSS);
 
         mockMvc.perform(get("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
@@ -188,13 +190,9 @@ class TenantsTest {
                                 """))
                 .andExpect(status().isOk());
 
-        Map<String, Object> expected = new java.util.LinkedHashMap<>();
-        expected.put("title", "My Tenant");
-        expected.put("contactEmail", null);
-        expected.put("copyright", null);
-        expected.put("login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))));
-        expected.put("visibility", List.of(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")));
-        verify(tenants).define("mytenant", expected);
+        verify(tenants).define("mytenant", new TenantDefinition("My Tenant", null, null,
+                new LoginConfiguration(false, List.of(new LoginConfiguration.IdentityProvider("github", null))),
+                List.of(UUID.fromString("11111111-1111-1111-1111-111111111111"))));
     }
 
     @Test
@@ -205,7 +203,7 @@ class TenantsTest {
         mockMvc.perform(put("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\", \"visibility\": []}"))
                 .andExpect(status().isBadRequest());
-        verify(tenants, never()).define(anyString(), anyMap());
+        verify(tenants, never()).define(anyString(), any());
     }
 
     @Test
@@ -287,7 +285,7 @@ class TenantsTest {
         mockMvc.perform(put("/admin/tenants/my.tenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"x\"}"))
                 .andExpect(status().isBadRequest());
-        verify(tenants, never()).define(anyString(), anyMap());
+        verify(tenants, never()).define(anyString(), any());
     }
 
     @Test
@@ -296,11 +294,7 @@ class TenantsTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"My Tenant\", \"contactEmail\": \"info@example.org\"}"))
                 .andExpect(status().isOk());
 
-        Map<String, Object> expected = new java.util.LinkedHashMap<>();
-        expected.put("title", "My Tenant");
-        expected.put("contactEmail", "info@example.org");
-        expected.put("copyright", null);
-        verify(tenants).define("mytenant", expected);
+        verify(tenants).define("mytenant", new TenantDefinition("My Tenant", "info@example.org", null, null, null));
     }
 
     @Test
@@ -308,7 +302,7 @@ class TenantsTest {
         mockMvc.perform(put("/admin/tenants/mytenant/theme/colors").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"brandColors\": {\"primary\": \"#000\"}}"))
                 .andExpect(status().isBadRequest());
-        verify(tenants, never()).setColors(anyString(), anyMap());
+        verify(tenants, never()).setColors(anyString(), any());
     }
 
     @Test

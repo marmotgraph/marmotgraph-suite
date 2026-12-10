@@ -39,8 +39,8 @@ public class TenantSelection {
 
     private static String title(MarmotGraphClient client, String name) {
         try {
-            Object title = client.tenants().get(name).get("title");
-            return title != null && !title.toString().isBlank() ? title.toString() : null;
+            String title = client.tenants().get(name).title();
+            return title != null && !title.isBlank() ? title : null;
         } catch (MarmotGraphApiException e) {
             // The tenant is still offered - by its name
             log.warn("The definition of the tenant \"{}\" can't be read: {}", name, e.getMessage());

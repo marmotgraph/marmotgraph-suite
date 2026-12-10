@@ -2,7 +2,8 @@ package org.marmotgraph.suite.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.ColorScheme;
+import org.marmotgraph.sdk.model.LoginConfiguration;
 import org.marmotgraph.sdk.model.SpaceInformation;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.suite.auth.AcrossTenants;
@@ -26,7 +27,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -155,11 +155,10 @@ public class Tenants {
     @GetMapping("/{name}")
     public Tenant get(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name) {
         validateName(name);
-        JsonLdDocument definition = client.tenants().get(name);
+        org.marmotgraph.sdk.model.TenantDefinition definition = client.tenants().get(name);
         String css = client.tenants().getCss(name);
-        return new Tenant(name, string(definition.get("title")), string(definition.get("contactEmail")), string(definition.get("copyright")),
-                login(definition.get("login")), visibility(definition.get("visibility")), string(definition.get("idNamespace")), theme(css),
-                css, DEFAULT_TENANT.equals(name));
+        return new Tenant(name, definition.title(), definition.contactEmail(), definition.copyright(), login(definition.login()),
+                visibility(definition.visibility()), definition.idNamespace(), theme(css), css, DEFAULT_TENANT.equals(name));
     }
 
     /**
@@ -169,20 +168,11 @@ public class Tenants {
     @PutMapping("/{name}")
     public void define(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody TenantDefinition definition) {
         validateName(name);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("title", definition.title());
-        body.put("contactEmail", definition.contactEmail());
-        body.put("copyright", definition.copyright());
-        if (definition.login() != null) {
-            body.put("login", loginBody(definition.login()));
+        if (definition.visibility() != null && definition.visibility().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The visibility needs at least one user group - leave it out to list the tenant to everybody");
         }
-        if (definition.visibility() != null) {
-            if (definition.visibility().isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The visibility needs at least one user group - leave it out to list the tenant to everybody");
-            }
-            body.put("visibility", definition.visibility());
-        }
-        client.tenants().define(name, body);
+        client.tenants().define(name, new org.marmotgraph.sdk.model.TenantDefinition(definition.title(), definition.contactEmail(),
+                definition.copyright(), loginConfiguration(definition.login()), definition.visibility()));
     }
 
     /**
@@ -248,10 +238,7 @@ public class Tenants {
     @PutMapping("/{name}/theme/font")
     public void setFont(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody Font font) {
         validateName(name);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("url", font.url());
-        body.put("fontFamily", font.fontFamily());
-        client.tenants().setFont(name, body);
+        client.tenants().setFont(name, new org.marmotgraph.sdk.model.Font(font.url(), font.fontFamily()));
     }
 
     /**
@@ -261,20 +248,7 @@ public class Tenants {
     public void setColors(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name,
                           @RequestBody Map<String, Map<String, String>> colors) {
         validateName(name);
-        Map<String, Object> body = new LinkedHashMap<>();
-        COLOR_VARIABLES.forEach((group, variables) -> {
-            Map<String, String> values = colors.getOrDefault(group, Map.of());
-            Map<String, Object> groupBody = new LinkedHashMap<>();
-            for (String color : variables.keySet()) {
-                String value = values.get(color);
-                if (value == null || value.isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.format("The color %s.%s is missing", group, color));
-                }
-                groupBody.put(color, value.trim());
-            }
-            body.put(group, groupBody);
-        });
-        client.tenants().setColors(name, body);
+        client.tenants().setColors(name, colorScheme(colors));
     }
 
     @PutMapping(value = "/{name}/theme/customCss", consumes = MediaType.TEXT_PLAIN_VALUE)
@@ -348,53 +322,73 @@ public class Tenants {
         return space != null && (space.equals(Queries.PRIVATE_SPACE) || space.startsWith(PRIVATE_SPACE_PREFIX));
     }
 
-    private static Map<String, Object> loginBody(Login login) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        if (login.localLogin() != null) {
-            body.put("localLogin", login.localLogin());
+    /**
+     * The login configuration for the core - null if there is none (the one of the default tenant applies then).
+     */
+    private static LoginConfiguration loginConfiguration(Login login) {
+        if (login == null) {
+            return null;
         }
+        List<LoginConfiguration.IdentityProvider> providers = null;
         if (login.identityProviders() != null) {
-            List<Map<String, Object>> providers = new ArrayList<>();
+            providers = new ArrayList<>();
             for (IdentityProvider provider : login.identityProviders()) {
                 if (provider == null || provider.alias() == null || provider.alias().isBlank()) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Every identity provider needs an alias");
                 }
-                Map<String, Object> providerBody = new LinkedHashMap<>();
-                providerBody.put("alias", provider.alias().strip());
-                if (provider.icon() != null && !provider.icon().isBlank()) {
-                    providerBody.put("icon", provider.icon());
-                }
-                providers.add(providerBody);
+                String icon = provider.icon() != null && !provider.icon().isBlank() ? provider.icon() : null;
+                providers.add(new LoginConfiguration.IdentityProvider(provider.alias().strip(), icon));
             }
-            body.put("identityProviders", providers);
         }
-        return body;
+        return new LoginConfiguration(login.localLogin(), providers);
     }
 
     /**
      * The login configuration of the definition of the core - null if there is none.
      */
-    static Login login(Object value) {
-        if (!(value instanceof Map<?, ?> login)) {
+    static Login login(LoginConfiguration login) {
+        if (login == null) {
             return null;
         }
-        List<IdentityProvider> providers = null;
-        if (login.get("identityProviders") instanceof List<?> list) {
-            providers = list.stream().filter(Map.class::isInstance).map(Map.class::cast)
-                    .map(provider -> new IdentityProvider(string(provider.get("alias")), string(provider.get("icon")))).toList();
-        }
-        return new Login(login.get("localLogin") instanceof Boolean localLogin ? localLogin : null, providers);
+        List<IdentityProvider> providers = login.identityProviders() != null ? login.identityProviders().stream()
+                .map(provider -> new IdentityProvider(provider.alias(), provider.icon())).toList() : null;
+        return new Login(login.localLogin(), providers);
     }
 
     /**
      * The ids of the user groups of the visibility - null if the tenant is listed to everybody (or the visibility isn't
      * revealed, which the core only does to users with TENANT_MANAGEMENT).
      */
-    static List<UUID> visibility(Object value) {
-        if (!(value instanceof List<?> list) || list.isEmpty()) {
-            return null;
+    static List<UUID> visibility(List<UUID> visibility) {
+        return visibility == null || visibility.isEmpty() ? null : visibility;
+    }
+
+    /**
+     * The color scheme for the core - all colors of the scheme are required (see {@link #COLOR_VARIABLES}).
+     */
+    private static ColorScheme colorScheme(Map<String, Map<String, String>> colors) {
+        COLOR_VARIABLES.forEach((group, variables) -> variables.keySet().forEach(color -> color(colors, group, color)));
+        return new ColorScheme(
+                new ColorScheme.BrandColors(color(colors, "brandColors", "primary"), color(colors, "brandColors", "secondary"),
+                        color(colors, "brandColors", "tertiary")),
+                new ColorScheme.Greys(color(colors, "greys", "grey200"), color(colors, "greys", "grey300"), color(colors, "greys", "grey400"),
+                        color(colors, "greys", "grey500"), color(colors, "greys", "grey600"), color(colors, "greys", "grey700"),
+                        color(colors, "greys", "grey800"), color(colors, "greys", "grey900")),
+                new ColorScheme.Blacks(color(colors, "blacks", "black05"), color(colors, "blacks", "black06"), color(colors, "blacks", "black07"),
+                        color(colors, "blacks", "black08"), color(colors, "blacks", "black09"), color(colors, "blacks", "black10")),
+                new ColorScheme.StateColors(color(colors, "stateColors", "warning"), color(colors, "stateColors", "info"),
+                        color(colors, "stateColors", "success"), color(colors, "stateColors", "error")),
+                new ColorScheme.LinkColors(color(colors, "linkColors", "defaultColor"), color(colors, "linkColors", "activeColor"),
+                        color(colors, "linkColors", "visitedColor"), color(colors, "linkColors", "disabledColor"),
+                        color(colors, "linkColors", "hoverColor")));
+    }
+
+    private static String color(Map<String, Map<String, String>> colors, String group, String color) {
+        String value = colors.getOrDefault(group, Map.of()).get(color);
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.format("The color %s.%s is missing", group, color));
         }
-        return list.stream().filter(Objects::nonNull).map(id -> UUID.fromString(id.toString())).toList();
+        return value.trim();
     }
 
     private static Map<String, String> colors(String... colorsAndVariables) {
@@ -403,10 +397,6 @@ public class Tenants {
             result.put(colorsAndVariables[i], colorsAndVariables[i + 1]);
         }
         return result;
-    }
-
-    private static String string(Object value) {
-        return value != null ? value.toString() : null;
     }
 
 }

@@ -4,7 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.JsonLdDocument;
+import org.marmotgraph.sdk.model.LoginConfiguration;
+import org.marmotgraph.sdk.model.TenantDefinition;
 import org.marmotgraph.sdk.model.RoleDefinition;
 import org.marmotgraph.sdk.model.RoleMapping;
 import org.marmotgraph.sdk.model.SpaceInformation;
@@ -127,9 +128,9 @@ class SettingsTransferTest {
                 new UserGroup(OWNERS, "Owners", null, Map.of("email", "owner@example.org"))));
         when(setup.listRoleDefinitions()).thenReturn(List.of(new RoleDefinition(RoleMapping.OWNER, "specified", List.of(OWNERS))));
         when(tenants.list()).thenReturn(List.of("default", "mytenant"));
-        when(tenants.get(anyString())).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant")));
-        when(tenants.get("mytenant")).thenReturn(new JsonLdDocument(Map.of("title", "My Tenant",
-                "login", Map.of("localLogin", false, "identityProviders", List.of(Map.of("alias", "github"))), "visibility", List.of(EVERYBODY.toString()))));
+        when(tenants.get(anyString())).thenReturn(new TenantDefinition("My Tenant", null, null, null, null));
+        when(tenants.get("mytenant")).thenReturn(new TenantDefinition("My Tenant", null, null,
+                new LoginConfiguration(false, List.of(new LoginConfiguration.IdentityProvider("github", null))), List.of(EVERYBODY)));
         when(tenants.getCss(anyString())).thenReturn(CSS);
         when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.of(List.of("specified")));
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
@@ -284,8 +285,8 @@ class SettingsTransferTest {
         order.verify(userGroups).create(new UserGroupSpecification("Owners", null, Map.of("email", "owner@example.org")));
         // The spaces have to exist before a tenant can be restricted to them
         order.verify(spaces).createOrUpdateSpecification(eq("project"), any());
-        order.verify(tenants).define(eq("mytenant"), argThat(definition -> definition.get("login").equals(Map.of("localLogin", false,
-                "identityProviders", List.of(Map.of("alias", "github")))) && definition.get("visibility").equals(List.of(EVERYBODY))));
+        order.verify(tenants).define(eq("mytenant"), argThat(definition -> definition.login().equals(new LoginConfiguration(false,
+                List.of(new LoginConfiguration.IdentityProvider("github", null)))) && definition.visibility().equals(List.of(EVERYBODY))));
         order.verify(tenants).setFont(eq("mytenant"), any());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);
