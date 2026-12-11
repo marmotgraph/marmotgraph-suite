@@ -1,4 +1,13 @@
 /* Layout */
+/* The row stacks once it is narrower than three link panels, the two gaps, and the
+   unsaved-rail padding (3 x 340px + 40px + 40px + 56px). Keep this in step with
+   STACKED_BELOW in InstanceLinksPanel.tsx. */
+.instance-detail {
+    container-type: inline-size;
+    container-name: instance-detail;
+    width: 100%;
+}
+
 .instance-detail-layout {
     --instance-side-width: 300px;
     /* A link panel reduced to a rail gives its width to the instance */
@@ -75,8 +84,9 @@
     z-index: 1;
 }
 
-/* One column: breadcrumbs, incoming links, the instance, then outgoing links. */
-@media (max-width: 1199px) {
+/* One column: breadcrumbs, incoming links, the instance, then outgoing links.
+   This follows the detail area, so an open sidebar counts as a small screen. */
+@container instance-detail (max-width: 1155px) {
     .instance-detail-layout {
         grid-template-columns: minmax(0, 1fr);
         row-gap: 16px;
@@ -521,6 +531,10 @@
     margin: 0;
     padding: 0;
     overflow-y: auto;
+}
+
+.instance-space-dialog-list {
+    max-height: min(50vh, 360px);
 }
 
 .instance-space-menu-option {

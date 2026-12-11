@@ -322,20 +322,26 @@ export function TypeGroup({
   );
 }
 
-/** Matches the stacked instance-detail layout. */
-const NARROW_LAYOUT = "(max-width: 1199px)";
+/** Width of the detail area below which the instance would be narrower than a link panel.
+ *  Keep this in step with the container query in InstanceDetail.css. */
+const STACKED_BELOW = 1156;
 
 function useNarrowLayout() {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") {
+    const root = document.querySelector(".instance-detail");
+    if (!root || typeof ResizeObserver !== "function") {
       return;
     }
-    const query = window.matchMedia(NARROW_LAYOUT);
-    const update = () => setNarrow(query.matches);
+    const update = () => {
+      const width = root.clientWidth;
+      // An unlaid-out tree reports 0. Leave the side-by-side panels in that case.
+      setNarrow(width > 0 && width < STACKED_BELOW);
+    };
     update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
+    const observer = new ResizeObserver(update);
+    observer.observe(root);
+    return () => observer.disconnect();
   }, []);
   return narrow;
 }

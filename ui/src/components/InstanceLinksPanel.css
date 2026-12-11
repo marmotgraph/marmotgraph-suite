@@ -110,7 +110,7 @@
     white-space: nowrap;
 }
 
-@media (max-width: 1199px) {
+@container instance-detail (max-width: 1155px) {
     .instance-links-panel {
         position: static;
         max-height: none;

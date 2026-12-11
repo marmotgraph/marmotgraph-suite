@@ -1030,6 +1030,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
 
   return (
     <>
+      <div className="instance-detail">
       <div
         className={[
           "instance-detail-layout",
@@ -1415,6 +1416,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
             onToggleCollapsed={() => toggleSide("outgoing")}
           />
         </aside>
+      </div>
       </div>
 
       <UnsavedInstancesPanel
