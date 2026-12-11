@@ -8,8 +8,14 @@ import type { QuerySpace } from "../services/queries";
 /** How many matching spaces are mounted. The rest stay out of the document. */
 export const SPACE_PICKER_LIMIT = 50;
 
-/** A shorter list is shown as it is — the search is for lists too long to scan. */
+/** A shorter menu is shown as it is. Search appears in that menu once the list is longer. */
 export const SPACE_SEARCH_FROM = 8;
+
+/**
+ * More spaces than this open a dialog with search instead of the menu.
+ * 4 stands in for 10 so the dialog can be tried on a short list.
+ */
+export const SPACE_MODAL_FROM = 4;
 
 /** The space the instance is in. An empty value is the private space of the user. */
 export function isCurrentSpace(space: QuerySpace, value: string): boolean {
@@ -94,8 +100,8 @@ export function SpaceText({
 }
 
 /**
- * Picks the space an instance is saved in. Only a window of matches is mounted, with a search once the
- * list is long, so a user who can write to many spaces can still find one.
+ * Picks the space an instance is saved in. A short list opens in place. A long list opens a dialog
+ * with search, and only a window of matches is mounted.
  */
 export function SpacePicker({
   spaces,
@@ -119,13 +125,14 @@ export function SpacePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const searchable = spaces.length > SPACE_SEARCH_FROM;
+  const dialog = spaces.length > SPACE_MODAL_FROM;
+  const searchable = dialog || spaces.length > SPACE_SEARCH_FROM;
   const { visible, total } = windowSpaces(spaces, query, value);
   const current = findSpace(spaces, value) ?? (value ? undefined : spaces.find((space) => space.isPrivate));
   const label = current ? spaceLabel(current) : spaceText(value);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || dialog) {
       return;
     }
     const onPointer = (event: MouseEvent) => {
@@ -136,7 +143,7 @@ export function SpacePicker({
     };
     document.addEventListener("mousedown", onPointer);
     return () => document.removeEventListener("mousedown", onPointer);
-  }, [open]);
+  }, [open, dialog]);
 
   useEffect(() => {
     if (!open) {
@@ -149,12 +156,6 @@ export function SpacePicker({
     rootRef.current?.querySelector<HTMLElement>("[data-active='true']")?.focus();
   }, [open, searchable]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    rootRef.current?.querySelector<HTMLElement>("[data-active='true']")?.scrollIntoView?.({ block: "nearest" });
-  }, [active, open, query]);
 
   const close = () => {
     setOpen(false);
@@ -220,6 +221,63 @@ export function SpacePicker({
   const activeIndex = visible.length === 0 ? 0 : Math.min(active, visible.length - 1);
   const activeId = visible.length > 0 ? `${listId}-option-${activeIndex}` : undefined;
 
+  useEffect(() => {
+    if (!open || !activeId) {
+      return;
+    }
+    document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId, open, query]);
+
+  const options = (
+    <ul
+      id={listId}
+      role="listbox"
+      aria-label="Spaces"
+      className={dialog ? "instance-space-menu-list instance-space-dialog-list" : "instance-space-menu-list"}
+      tabIndex={searchable ? -1 : 0}
+      aria-activedescendant={searchable ? undefined : activeId}
+    >
+      {visible.map((space, index) => {
+        const selected = isCurrentSpace(space, value);
+        return (
+          <li key={space.identifier} role="presentation">
+            <button
+              type="button"
+              id={`${listId}-option-${index}`}
+              role="option"
+              className="instance-space-menu-option"
+              aria-selected={selected}
+              data-active={index === activeIndex}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(space)}
+            >
+              {spaceLabel(space)}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const search = searchable ? (
+    <Form.Control
+      ref={searchRef}
+      type="search"
+      size="sm"
+      className="instance-space-menu-search"
+      placeholder="Search spaces"
+      aria-label="Search spaces"
+      aria-controls={listId}
+      aria-activedescendant={activeId}
+      autoComplete="off"
+      value={query}
+      onChange={(event) => {
+        setQuery(event.target.value);
+        setActive(0);
+      }}
+    />
+  ) : null;
+
   return (
     <div className="instance-space-block" ref={rootRef}>
       <div className="instance-space">
@@ -232,9 +290,9 @@ export function SpacePicker({
           ref={toggleRef}
           className="instance-space-picker-toggle"
           aria-labelledby={`${labelId} ${valueId}`}
-          aria-haspopup="listbox"
+          aria-haspopup={dialog ? "dialog" : "listbox"}
           aria-expanded={open}
-          aria-controls={open ? listId : undefined}
+          aria-controls={open ? (dialog ? "choose-space-dialog" : listId) : undefined}
           disabled={disabled}
           title={disabledReason}
           onClick={() => (open ? close() : openMenu())}
@@ -250,60 +308,45 @@ export function SpacePicker({
           </span>
           <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
         </button>
-        {open && (
+        {open && !dialog && (
           <div className="instance-space-menu" onKeyDown={onMenuKeyDown}>
-            {searchable && (
-              <Form.Control
-                ref={searchRef}
-                type="search"
-                size="sm"
-                className="instance-space-menu-search"
-                placeholder="Search spaces"
-                aria-label="Search spaces"
-                aria-controls={listId}
-                aria-activedescendant={activeId}
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setActive(0);
-                }}
-              />
-            )}
+            {search}
             {status && (
               <div className="instance-space-menu-status" role="status">
                 {status}
               </div>
             )}
-            <ul
-              id={listId}
-              role="listbox"
-              aria-label="Spaces"
-              className="instance-space-menu-list"
-              tabIndex={searchable ? -1 : 0}
-              aria-activedescendant={searchable ? undefined : activeId}
-            >
-              {visible.map((space, index) => {
-                const selected = isCurrentSpace(space, value);
-                return (
-                  <li key={space.identifier} role="presentation">
-                    <button
-                      type="button"
-                      id={`${listId}-option-${index}`}
-                      role="option"
-                      className="instance-space-menu-option"
-                      aria-selected={selected}
-                      data-active={index === activeIndex}
-                      onMouseEnter={() => setActive(index)}
-                      onClick={() => choose(space)}
-                    >
-                      {spaceLabel(space)}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            {options}
           </div>
+        )}
+        {dialog && open && (
+          <Modal
+            show
+            id="choose-space-dialog"
+            onHide={close}
+            onEntered={() => searchRef.current?.focus()}
+            centered
+            animation={false}
+            aria-labelledby="choose-space-title"
+          >
+            <Modal.Header closeButton>
+              <Modal.Title id="choose-space-title">Choose a space</Modal.Title>
+            </Modal.Header>
+            <Modal.Body onKeyDown={onMenuKeyDown}>
+              {search}
+              {status && (
+                <div className="instance-space-menu-status" role="status">
+                  {status}
+                </div>
+              )}
+              {options}
+            </Modal.Body>
+            <Modal.Footer>
+              <Button type="button" variant="outline-secondary" onClick={close}>
+                Cancel
+              </Button>
+            </Modal.Footer>
+          </Modal>
         )}
       </div>
       </div>
@@ -369,8 +412,8 @@ function ChangeSpaceDialog({
 }
 
 /**
- * The space of an instance being edited. The dropdown lists the spaces the user can create instances in.
- * Choosing another one asks for confirmation, and the choice is kept until the instance is saved.
+ * The space of an instance being edited. A short list opens in place, and a long list opens a dialog
+ * with search. Choosing another space asks for confirmation, and the choice is kept until the instance is saved.
  * Spaces are loaded here, and kept for the session.
  */
 export function InstanceSpaceEditor({

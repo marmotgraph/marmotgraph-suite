@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QuerySpace } from "../services/queries";
 import { SpacePicker, spacesToOffer, windowSpaces } from "./SpacePicker";
 
@@ -65,6 +65,41 @@ describe("SpacePicker", () => {
 
     expect(onChange).toHaveBeenCalledWith("shared");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("keeps a short list in the menu", () => {
+    const few = [
+      space("private-1", true, true),
+      space("shared", true, false, "Shared project"),
+      space("room"),
+    ];
+    render(<SpacePicker spaces={few} value="private-1" onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Space:/ }));
+    expect(screen.getByRole("listbox", { name: "Spaces" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Choose a space" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Search spaces" })).not.toBeInTheDocument();
+  });
+
+  it("opens a searchable dialog when the list is longer than four", () => {
+    const onChange = vi.fn();
+    const many = [
+      space("private-1", true, true),
+      ...Array.from({ length: 4 }, (_, index) => space(`room-${index}`)),
+    ];
+    render(<SpacePicker spaces={many} value="private-1" onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Space:/ }));
+    const dialog = screen.getByRole("dialog", { name: "Choose a space" });
+    expect(within(dialog).getByRole("searchbox", { name: "Search spaces" })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search spaces" }), {
+      target: { value: "room-2" },
+    });
+    fireEvent.click(within(dialog).getByRole("option", { name: "room-2" }));
+
+    expect(onChange).toHaveBeenCalledWith("room-2");
+    expect(screen.queryByRole("dialog", { name: "Choose a space" })).not.toBeInTheDocument();
   });
 
   it("does not open while it is disabled", () => {
