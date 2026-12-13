@@ -6,6 +6,7 @@ import PermissionsAdmin from "./PermissionsAdmin";
 import TenantsAdmin from "./TenantsAdmin";
 import ToolsAdmin from "./ToolsAdmin";
 import ImportExportAdmin from "./ImportExportAdmin";
+import MaintenanceAdmin from "./MaintenanceAdmin";
 import { AdminSection, adminSections } from "./adminSections";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { ConfigurationReadOnlyNotice } from "../../components/ConfigurationNotices";
@@ -16,6 +17,7 @@ const ELEMENTS: Record<AdminSection, React.ReactNode> = {
   permissions: <PermissionsAdmin />,
   tenants: <TenantsAdmin />,
   tools: <ToolsAdmin />,
+  maintenance: <MaintenanceAdmin />,
   "import-export": <ImportExportAdmin />,
 };
 

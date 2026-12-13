@@ -601,3 +601,123 @@ legend.admin-kicker .admin-result-count {
     padding-left: 22px;
     overflow-wrap: anywhere;
 }
+
+/* Maintenance - one card per background activity */
+.maintenance-state {
+    padding: 0 8px;
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-pill);
+    background-color: var(--mg-surface-subtle);
+    font-size: var(--mg-text-xs);
+    font-weight: 500;
+    color: var(--mg-text-muted);
+}
+
+.maintenance-state--running {
+    border-color: var(--mg-info-border);
+    background-color: var(--mg-info-bg);
+    color: var(--mg-info-fg);
+}
+
+.maintenance-state--done {
+    border-color: transparent;
+    background-color: var(--mg-success-bg);
+    color: var(--mg-success-fg);
+}
+
+.maintenance-state--failed {
+    border-color: transparent;
+    background-color: var(--mg-warning-bg);
+    color: var(--mg-incomplete-fg);
+}
+
+.maintenance-run {
+    margin-bottom: 12px;
+}
+
+.maintenance-run-progress {
+    margin-bottom: 12px;
+}
+
+.maintenance-run-progress-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 6px;
+}
+
+.maintenance-run-title {
+    font-size: var(--mg-text-md);
+    font-weight: 600;
+    color: var(--mg-text);
+}
+
+.maintenance-run-bar {
+    height: 8px;
+    background-color: #e9ecef;
+}
+
+.maintenance-run-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0;
+    font-size: var(--mg-text-md);
+}
+
+.maintenance-run-facts dt {
+    font-size: var(--mg-text-xs);
+    font-weight: 600;
+    color: var(--mg-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    align-self: center;
+}
+
+.maintenance-run-facts dd {
+    margin: 0;
+    color: var(--mg-text-body);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.maintenance-run-error,
+.maintenance-start-error {
+    margin: 12px 0 0;
+    font-size: var(--mg-text-md);
+    overflow-wrap: anywhere;
+}
+
+.maintenance-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mg-neutral-hover);
+}
+
+.maintenance-option {
+    min-width: 200px;
+}
+
+.maintenance-option--check {
+    min-width: 0;
+    margin-bottom: 4px;
+}
+
+.maintenance-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--mg-text-md);
+    color: var(--mg-success-fg);
+}
+
+@media (max-width: 767.98px) {
+    .maintenance-option {
+        flex: 1 1 100%;
+    }
+}

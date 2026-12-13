@@ -1,8 +1,9 @@
 import { canManagePermissions } from "./RoleUserGroups";
 import { MANAGE_SPACE } from "../../hooks/useManagedSpaces";
 import { DEFINE_USER_GROUPS } from "../../services/userGroups";
+import { canRunMaintenance } from "../../services/maintenance";
 
-export type AdminSection = "user-groups" | "permissions" | "tenants" | "tools" | "import-export";
+export type AdminSection = "user-groups" | "permissions" | "tenants" | "tools" | "maintenance" | "import-export";
 
 /** If the section of the admin module is available with the given global functionalities (in the order of the navigation). */
 const AVAILABLE: Record<AdminSection, (functionalities: string[]) => boolean> = {
@@ -11,6 +12,7 @@ const AVAILABLE: Record<AdminSection, (functionalities: string[]) => boolean> = 
   permissions: canManagePermissions,
   tenants: (f) => f.includes("TENANT_MANAGEMENT"),
   tools: (f) => f.includes("DEFINE_TOOLS"),
+  maintenance: canRunMaintenance,
   // The settings of any of the sections (or of the spaces) can be exported
   "import-export": (f) => canManagePermissions(f) || [DEFINE_USER_GROUPS, "TENANT_MANAGEMENT", "DEFINE_TOOLS", MANAGE_SPACE].some((x) => f.includes(x)),
 };
@@ -21,6 +23,7 @@ export const ADMIN_SECTION_LABELS: Record<AdminSection, string> = {
   permissions: "Permissions",
   tenants: "Tenants",
   tools: "Tools",
+  maintenance: "Maintenance",
   "import-export": "Import/export",
 };
 

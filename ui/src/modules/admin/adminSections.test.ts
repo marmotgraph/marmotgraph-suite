@@ -15,6 +15,12 @@ describe("adminSections", () => {
     expect(adminSections(["READ", "MANAGE_SPACE"])).toEqual(["import-export"]);
   });
 
+  it("provides the maintenance to the users who may run any of its activities", () => {
+    expect(adminSections(["INFER_SPACE"])).toEqual(["maintenance"]);
+    expect(adminSections(["RESOLVE_RELATIONS"])).toEqual(["maintenance"]);
+    expect(adminSections(["DEFINE_TOOLS", "REINDEX_GRAPH"])).toEqual(["tools", "maintenance", "import-export"]);
+  });
+
   it("provides nothing without the required functionalities", () => {
     expect(adminSections(["READ"])).toEqual([]);
     expect(adminSections(undefined)).toEqual([]);

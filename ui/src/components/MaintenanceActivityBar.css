@@ -1,0 +1,26 @@
+/* The running background activities - a bar above the subnav (see ConfigurationNotices.css) */
+.maintenance-activity-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.maintenance-activity-progress {
+    font-variant-numeric: tabular-nums;
+}
+
+.maintenance-activity-link {
+    flex-shrink: 0;
+    align-self: center;
+    font-size: var(--mg-text-md);
+    color: var(--mg-link);
+}
+
+.maintenance-activity-link:hover {
+    color: var(--mg-link-hover);
+}
+
+.maintenance-activity-link:focus-visible {
+    outline: 2px solid var(--mg-link);
+    outline-offset: 2px;
+}

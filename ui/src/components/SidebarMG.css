@@ -211,6 +211,24 @@
     margin-right: 0.5rem;
 }
 
+/* The icon of an entry - holds the dot telling that something runs (e.g. the maintenance) */
+.sidebar-nav-icon {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.sidebar-activity-dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--mg-surface);
+    border-radius: var(--mg-radius-pill);
+    background-color: var(--mg-info-fg);
+}
+
 /* Bottom Section */
 .sidebar-bottom {
     border-top: 1px solid var(--mg-border-subtle);

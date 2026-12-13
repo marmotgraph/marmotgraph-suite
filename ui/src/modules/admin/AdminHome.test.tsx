@@ -9,6 +9,7 @@ vi.mock("./PermissionsAdmin", () => ({ default: () => <div>permissions view</div
 vi.mock("./TenantsAdmin", () => ({ default: () => <div>tenants view</div> }));
 vi.mock("./ToolsAdmin", () => ({ default: () => <div>tools view</div> }));
 vi.mock("./ImportExportAdmin", () => ({ default: () => <div>import export view</div> }));
+vi.mock("./MaintenanceAdmin", () => ({ default: () => <div>maintenance view</div> }));
 vi.mock("../../hooks/useGlobalFunctionalities", () => ({ useGlobalFunctionalities: vi.fn() }));
 
 const ALL = ["CREATE_PERMISSION", "TENANT_MANAGEMENT", "DEFINE_TOOLS"];
@@ -50,6 +51,11 @@ describe("AdminHome", () => {
   it("shows the import/export", async () => {
     renderAt("/admin/import-export", ALL);
     expect(await screen.findByText("import export view")).toBeInTheDocument();
+  });
+
+  it("shows the maintenance", async () => {
+    renderAt("/admin/maintenance", [...ALL, "VALIDATE_INSTANCES"]);
+    expect(await screen.findByText("maintenance view")).toBeInTheDocument();
   });
 
   it("shows no tabs - each section is an entry of the navigation", async () => {

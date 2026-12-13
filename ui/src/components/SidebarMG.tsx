@@ -19,7 +19,10 @@ import { modelerAvailable } from "../services/modeler";
 import { useTools } from "../contexts/ToolsContext";
 import ToolCategoryIcon from "./ToolCategoryIcon";
 import TenantSwitcher from "./TenantSwitcher";
+import { useMaintenanceStatus } from "../contexts/MaintenanceStatusContext";
+import { runningActivities } from "../services/maintenance";
 import {
+  Activity,
   ArrowDownUp,
   Blocks,
   BookmarkCheck,
@@ -44,8 +47,14 @@ const ADMIN_SECTION_ICONS: Record<AdminSection, React.ReactNode> = {
   permissions: <KeyRound size={18} />,
   tenants: <Building2 size={18} />,
   tools: <Wrench size={18} />,
+  maintenance: <Activity size={18} />,
   "import-export": <ArrowDownUp size={18} />,
 };
+
+/** The label of the admin section - telling that the maintenance runs. */
+function adminSectionLabel(section: AdminSection, maintenanceRunning: boolean) {
+  return section === "maintenance" && maintenanceRunning ? `${ADMIN_SECTION_LABELS[section]} (running)` : ADMIN_SECTION_LABELS[section];
+}
 
 interface SidebarMGProps {
   isCollapsed: boolean;
@@ -61,6 +70,8 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
   // the permissions for
   const functionalities = useGlobalFunctionalities();
   const sections = adminSections(functionalities);
+  // The maintenance is marked while one of its activities runs - also with the sidebar collapsed
+  const maintenanceRunning = runningActivities(useMaintenanceStatus().status).length > 0;
   // The space management is shown to the users managing at least one space (or who may create spaces)
   const showSpaces = spaceManagementAvailable(useManagedSpaces().spaces, functionalities);
   const showModeler = modelerAvailable(functionalities);
@@ -214,14 +225,20 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
               <NavLink
                 key={section}
                 to={`/admin/${section}`}
-                title={isCollapsed ? ADMIN_SECTION_LABELS[section] : undefined}
-                aria-label={isCollapsed ? ADMIN_SECTION_LABELS[section] : undefined}
+                title={isCollapsed ? adminSectionLabel(section, maintenanceRunning) : undefined}
+                aria-label={isCollapsed ? adminSectionLabel(section, maintenanceRunning) : undefined}
                 className={({ isActive }) =>
                   `d-flex align-items-center py-2 px-3 mb-1 text-dark rounded sidebar-nav-link ${isActive ? "active" : ""}`
                 }
               >
-                {ADMIN_SECTION_ICONS[section]}
+                <span className="sidebar-nav-icon">
+                  {ADMIN_SECTION_ICONS[section]}
+                  {section === "maintenance" && maintenanceRunning && <span className="sidebar-activity-dot" aria-hidden="true" />}
+                </span>
                 {!isCollapsed && <span className="ms-2">{ADMIN_SECTION_LABELS[section]}</span>}
+                {!isCollapsed && section === "maintenance" && maintenanceRunning && (
+                  <span className="visually-hidden"> (running)</span>
+                )}
               </NavLink>
             ))}
           </nav>
