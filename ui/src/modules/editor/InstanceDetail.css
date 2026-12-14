@@ -169,7 +169,7 @@
     border: 1px solid var(--mg-border);
     border-top: 3px solid var(--instance-type-color, var(--mg-type-fallback));
     border-radius: var(--mg-radius-panel);
-    box-shadow: var(--mg-shadow-card);
+    box-shadow: var(--mg-shadow-sm);
     padding: 24px 28px 28px;
     min-width: 0;
     max-width: 100%;
@@ -362,11 +362,11 @@
 }
 
 .instance-name {
-    font-size: 1.85rem;
+    font-size: 1.5rem;
     font-weight: 600;
     margin: 0 0 8px;
     color: var(--mg-text);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
     max-width: 100%;
     overflow-wrap: anywhere;
 }
@@ -503,8 +503,8 @@
     z-index: 30;
     width: min(280px, calc(100vw - 32px));
     padding: 6px;
-    border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-control);
     background: var(--mg-surface);
     box-shadow: var(--mg-shadow-menu);
 }
@@ -678,7 +678,7 @@
     margin-top: 8px;
     padding: 8px 12px 12px;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     background-color: var(--mg-surface-subtle);
 }
 
@@ -730,7 +730,7 @@
 .instance-form .form-control:focus {
     background-color: var(--mg-surface);
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 /* Tag Container */
@@ -756,7 +756,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border-radius: var(--mg-radius-sm);
+    border-radius: var(--mg-radius-pill);
 }
 
 .tag-remove-btn {
@@ -787,13 +787,14 @@
 
 .edit-icon-btn:hover {
     color: var(--mg-text-body) !important;
-    background-color: var(--mg-surface-subtle) !important;
+    background-color: var(--mg-neutral-hover) !important;
 }
 
+/* The active mode is the accent tint */
 .edit-icon-btn--active,
 .edit-icon-btn--active:hover {
-    color: var(--mg-text-body) !important;
-    background-color: #e9ecef !important;
+    color: var(--mg-accent) !important;
+    background-color: var(--mg-accent-tint) !important;
 }
 
 .edit-icon-btn:focus {
@@ -807,7 +808,7 @@
 
 .view-label {
     font-weight: 600;
-    color: var(--mg-text-body);
+    color: var(--mg-text-muted);
     font-size: var(--mg-text-sm);
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -834,7 +835,7 @@
     padding: 6px 12px !important;
     font-weight: 400 !important;
     font-size: var(--mg-text-md) !important;
-    border-radius: var(--mg-radius-sm);
+    border-radius: var(--mg-radius-pill);
 }
 
 /* Unsupported fields */

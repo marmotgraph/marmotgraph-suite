@@ -4,7 +4,7 @@ description: >-
   Keeps the MarmotGraph UI on the Editor visual system and on core UX
   principles. Use when adding or changing screens, components, layout, or CSS
   in ui/, when reviewing an interface, or when the user mentions UI, UX,
-  design, layout, styling, or CSS, or a tenant style such as CSCS.
+  design, layout, styling, or CSS, or the look of a tenant (its theme variables).
 ---
 
 # MarmotGraph UI
@@ -24,21 +24,21 @@ If this skill and the Editor CSS disagree, follow the CSS and update the skill i
 5. Use the type color the instance or type already carries. Fall back to `var(--mg-type-fallback)`.
 6. Build controls with React-Bootstrap (`Button`, `Form`, `Table`, `Modal`). Match the icon set already on that surface: Lucide in the sidebar, Font Awesome on editor search and the instance toolbar.
 
-Tenants can have their own style on top of this one (today: CSCS). The default style described here stays the default and is never changed for a tenant. Rules, tokens, and what is covered are in [cscs.md](cscs.md). When you add a color, a card, or an interactive state to an app, check whether the CSCS files need the matching override.
+There is one style. A tenant changes its look only through the values of the `--mg-*` variables (admin > tenants > theme variables), never through a stylesheet or a selector of its own. Do not add `data-tenant` rules or tenant checks to components.
 
-The MarmotGraph theme is the `--mg-*` variables in the stylesheet of the tenant, which core generates and the suite serves (the UI defines no values of its own; defaults are in `src/main/resources/defaultTheme/variables.css` of core). The shell, the editor list, the instance detail, the query builder, the visualizer, the modeler, statistics, and admin read those tokens. Home, tools, documentation, and the API screen still paint with literals. CSCS sets the tier-1 tokens from `ui/src/tenants/cscs/cscs.css`. Do not change a screen by editing a token it does not use yet, and do not change the default tokens to suit a tenant. A new variable is added in core, not in the UI.
+The MarmotGraph theme is the `--mg-*` variables in the stylesheet of the tenant, which core generates and the suite serves (the UI defines no values of its own; defaults are in `src/main/resources/defaultTheme/variables.css` of core). The shell, the editor list, the instance detail, the query builder, the visualizer, the modeler, statistics, and admin read those tokens. Home and the outage page read them as well; tools, documentation, and the API screen still paint with literals. Do not change a screen by editing a token it does not use yet, and do not change the default tokens to suit a tenant. A new variable is added in core, not in the UI.
 
 ## Visual rules
 
-- **Shell.** Page background `#eee`, typeface Inter, white canvas with 20px radius (`layout-content`). The sidebar sits outside the canvas. The footer stays right-aligned: "Powered by MarmotGraph, 2024 - Present".
-- **One title.** The list title is the `h2` ("Instances"). On a detail page the instance name is the title (1.85rem, weight 600, `#212529`). The page action is the subnav CTA: `variant: "dark"`, `size: "sm"`, top right. A view has one title of that size and one dark page action. Search keeps its own dark button inside `SearchBar`. A dialog confirm ("Done") may be dark. Every other action stays quiet.
+- **Shell.** White sidebar with a hairline on its right, a full-window canvas on `--mg-page` (`layout-content`, no rounded floating card), a slim white top bar (`layout-subnav-wrapper`) with a hairline below, a white footer with a hairline above. Typeface from `--mg-font-family`. The footer stays right-aligned: "Powered by MarmotGraph, 2024 - Present".
+- **One title.** The top bar names the module. The list title is the `h2` ("Instances"), a 1.25rem section heading. On a detail page the instance name is the title (1.5rem, weight 600, `--mg-text`). The home screen keeps its large title. The page action is the subnav CTA: `variant: "dark"`, `size: "sm"`, top right. A view has one title of that size and one dark page action. Search keeps its own dark button inside `SearchBar`. A dialog confirm ("Done") may be dark. Every other action stays quiet.
 - **Kickers.** Group labels use `--mg-text-xs` (0.75rem) or `--mg-text-sm` (0.8125rem), weight 600, uppercase, letter-spacing 0.4–0.5px, `#6c757d` or `#868e96`.
 - **Instance identity.** Every place an instance appears shows the same facts, in this order: type color dot, type name, instance name, monospace id, space. The id is `--mg-text-xs` (0.75rem), `#6c757d`, one line, ellipsis, with a copy control.
-- **Cards.** White, 1px `#dee2e6` (link cards `#e4e7eb`). Radius 10px on a primary card, 8px on a nested card. The open instance uses a 3px top border in the type color and the focus-card shadow. A linked instance uses a 3px side border in the type color.
-- **Scarce color.** Type, status, links (`#2563EB`), and the black primary button carry meaning. Chrome stays gray. Row hover is `#e8e9f3`, selected is `#eef0fb`, both with a `#5b5fc7` left bar.
+- **Cards.** `--mg-surface`, 1px `--mg-border` (link cards and the list card `--mg-border-subtle`). Radius `--mg-radius-panel` on a primary card, `--mg-radius-card` on a card or the list card, `--mg-radius-control` on a card nested in a card. Shadow `--mg-shadow-sm`. The open instance uses a 3px top border in the type color. A linked instance uses a 3px side border in the type color.
+- **Scarce color.** Type, status, links (`--mg-link`), the accent (`--mg-accent`), and the black primary button carry meaning. Chrome stays gray. Row hover is `--mg-hover`, selected is `--mg-accent-tint`, both with an `--mg-accent` left bar. Active modes, active filter pills, the bulk bar, and checked boxes use the accent tint or the accent.
 - **Status pairs.** Released: check, `#1e7a42` on `#e8f6ee`. Changed or unsaved: `#9a5b00` on `#fff4e5`, border `#ffe08a`. Incomplete validation: `#a3410a`. Bars use track `#e9ecef`, a fill in the status color, and a tabular percent.
-- **Quiet actions.** Secondary tools are transparent icon buttons, `#6c757d`, hover `#f1f3f5` or `#e9ecef`. The active tool uses `edit-icon-btn--active`.
-- **Focus.** Keep a visible ring. Fields and link cards use `#6c8ebf`. List selection and preview controls use `#5b5fc7`. Links use `#2563EB`, hover `#1D4ED8`.
+- **Quiet actions.** Secondary tools are transparent icon buttons, `--mg-text-muted`, hover `--mg-neutral-hover`. The active tool uses `edit-icon-btn--active` (accent tint). Outline buttons are white with a `--mg-border-strong` hairline.
+- **Focus.** Keep a visible ring. Fields get a 3px `--mg-focus-ring` with a `--mg-focus` border. List selection and preview controls use `--mg-accent`. Links use `--mg-link`, hover `--mg-link-hover`.
 
 ## UX rules
 
@@ -69,7 +69,7 @@ Complete this checklist before you finish:
 - [ ] Each new control has an accessible name and a focus ring
 - [ ] A column or shell change still works below 768px
 - [ ] The changed flow was exercised in the browser
-- [ ] CSCS: a new purple, blue, or 10px radius uses a token. A selector is only for a literal the tokens do not cover, or for the 6px nested card (see cscs.md)
+- [ ] Every new color, radius, and shadow is a `--mg-*` token - no literal, and no tenant-specific selector
 ```
 
 Open the app and use the change the way a person would: the new control, a second screen that shares the component, and the empty or error path. Check a phone-width viewport when layout changed. A single screenshot does not finish the task.

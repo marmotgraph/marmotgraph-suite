@@ -2,8 +2,8 @@
 .instance-links-panel {
     width: 100%;
     background-color: var(--mg-neutral-hover);
-    border: 1px solid #e9ecef;
-    border-radius: var(--mg-radius-card);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-control);
     padding: 16px;
     position: sticky;
     top: 0;
@@ -204,7 +204,7 @@
     position: relative;
     background-color: var(--mg-surface);
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     padding: 9px 10px;
     transition:
         background-color 0.15s ease,
@@ -228,11 +228,11 @@
 
 /* The same for the incoming and the outgoing links: a tint and a ring */
 .link-item:hover {
-    background-color: #f3f7fc;
-    border-color: var(--mg-focus);
-    border-left-color: var(--link-accent, var(--mg-focus));
-    border-right-color: var(--link-accent, var(--mg-focus));
-    box-shadow: 0 0 0 2px rgba(108, 142, 191, 0.22);
+    background-color: var(--mg-accent-tint);
+    border-color: var(--mg-accent);
+    border-left-color: var(--link-accent, var(--mg-accent));
+    border-right-color: var(--link-accent, var(--mg-accent));
+    box-shadow: 0 0 0 2px var(--mg-focus-ring);
     transform: none;
 }
 

@@ -13,7 +13,7 @@
 
 .tag-container.multiple-text-field:has(.multiple-text-input:focus) {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 /* Unlike the single line of a badge, values can be long */

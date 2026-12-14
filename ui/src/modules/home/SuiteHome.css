@@ -21,7 +21,7 @@
     font-size: 1.85rem;
     font-weight: 600;
     letter-spacing: -0.01em;
-    color: #212529;
+    color: var(--mg-text);
 }
 
 .suite-home-subtitle {
@@ -48,22 +48,23 @@
     align-items: flex-start;
     gap: 4px;
     padding: 20px;
-    background-color: #fff;
-    border: 1px solid #dee2e6;
-    border-radius: 10px;
-    color: #212529;
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-card);
+    box-shadow: var(--mg-shadow-sm);
+    color: var(--mg-text);
     text-decoration: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .suite-home-card:hover {
-    color: #212529;
-    border-color: #adb5bd;
+    color: var(--mg-text);
+    border-color: var(--mg-accent);
     box-shadow: var(--mg-shadow-card);
 }
 
 .suite-home-card:focus-visible {
-    outline: 2px solid #2563EB;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
 }
 
@@ -74,9 +75,9 @@
     width: 40px;
     height: 40px;
     margin-bottom: 12px;
-    border-radius: 8px;
-    background-color: #f1f3f5;
-    color: var(--mg-text-body);
+    border-radius: var(--mg-radius-card);
+    background-color: var(--mg-accent-tint);
+    color: var(--mg-accent);
 }
 
 .suite-home-card-title {
@@ -139,9 +140,9 @@
     gap: 16px;
     margin-top: 24px;
     padding: 16px 20px;
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 10px;
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-card);
 }
 
 .suite-home-docs-icon {
@@ -150,10 +151,10 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    border-radius: 8px;
-    background-color: #fff;
-    border: 1px solid #dee2e6;
-    color: var(--mg-text-body);
+    border-radius: var(--mg-radius-card);
+    background-color: var(--mg-accent-tint);
+    border: 1px solid transparent;
+    color: var(--mg-accent);
     flex-shrink: 0;
 }
 

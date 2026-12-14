@@ -1,6 +1,8 @@
 /* Sidebar Container */
 .sidebar-mg {
     height: 100vh;
+    background-color: var(--mg-surface);
+    border-right: 1px solid var(--mg-border);
     transition: width 0.3s ease;
     flex-shrink: 0;
     overflow-y: hidden;
@@ -26,9 +28,11 @@
     margin: 0 auto;
 }
 
+/* The logo is smaller than the full width of the sidebar (280px minus padding) */
 .sidebar-logo-full {
     display: block;
-    width: 100%;
+    width: 70%;
+    max-width: 170px;
     height: auto;
 }
 
@@ -45,7 +49,7 @@
     min-height: 40px;
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--mg-border);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     background-color: var(--mg-surface);
     color: var(--mg-text);
     font-size: var(--mg-text-md);
@@ -161,7 +165,7 @@
 }
 
 .tenant-switcher-item:hover {
-    background-color: var(--mg-hover);
+    background-color: var(--mg-nav-hover);
 }
 
 /* Search Bar */
@@ -191,18 +195,23 @@
 
 /* Navigation Links */
 .sidebar-nav-link {
+    color: var(--mg-text-body) !important;
+    border-radius: var(--mg-radius-control);
     text-decoration: none;
     transition: background-color 0.2s ease;
-    font-size: var(--mg-text-md);
+    font-size: var(--mg-text-sm);
+    font-weight: 500;
 }
 
 .sidebar-nav-link:hover {
     background-color: var(--mg-nav-hover) !important;
+    color: var(--mg-text) !important;
 }
 
 .sidebar-nav-link.active {
     background-color: var(--mg-nav-hover) !important;
-    font-weight: 600 !important;
+    color: var(--mg-text) !important;
+    font-weight: 500 !important;
 }
 
 .sidebar-nav-link ion-icon {
@@ -231,11 +240,15 @@
 
 /* Bottom Section */
 .sidebar-bottom {
-    border-top: 1px solid var(--mg-border-subtle);
+    border-top: 1px solid var(--mg-border);
 }
 
 /* User Switcher */
+/* The avatar is a soft gray circle with the initial */
 .sidebar-user-avatar {
+    background-color: var(--mg-nav-hover) !important;
+    border: 1px solid var(--mg-border);
+    color: var(--mg-text-muted) !important;
     width: 32px;
     height: 32px;
     font-size: var(--mg-text-xs);
@@ -253,6 +266,10 @@
 
 .sidebar-user-toggle:hover {
     background-color: var(--mg-nav-hover) !important;
+}
+
+.sidebar-user-toggle .text-dark {
+    color: var(--mg-text) !important;
 }
 
 .sidebar-user-toggle::after {

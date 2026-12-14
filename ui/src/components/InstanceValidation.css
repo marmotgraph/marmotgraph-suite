@@ -125,7 +125,7 @@
 .instance-validation-schema {
     min-width: 0;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     background-color: var(--mg-surface);
     overflow: hidden;
 }

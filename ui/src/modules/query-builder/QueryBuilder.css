@@ -146,7 +146,7 @@
     min-height: 36px;
     padding: 2px 4px 2px 0;
     border-left: 4px solid transparent;
-    border-radius: 0 var(--mg-radius-control) var(--mg-radius-control) 0;
+    border-radius: var(--mg-radius-control);
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
@@ -304,7 +304,7 @@
 .query-option .form-select:focus,
 .query-add-filter .form-control:focus {
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .query-filter-row {
@@ -321,7 +321,7 @@
 
 .query-type-filter-list {
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     padding: 6px 10px;
     margin-top: 6px;
     max-height: 220px;
@@ -381,7 +381,7 @@
     margin: 0;
     padding: 0;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     overflow: hidden;
 }
 
@@ -453,7 +453,7 @@
     flex-wrap: wrap;
     gap: 2px 16px;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     padding: 8px 12px;
     margin-top: 6px;
 }

@@ -70,6 +70,51 @@
     flex-shrink: 0;
 }
 
+/*
+ * The top bar already names the module, so the title of a list is a section heading - not a second page title.
+ * The home screen keeps its own large title.
+ */
+.editor-home h2 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.editor-home > div:first-child {
+    margin-bottom: 1rem !important;
+}
+
+/* The search and the filters read as one group: the field is taller, the filters sit close beneath it */
+.editor-home .input-group > .form-control {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.editor-home .input-group > .btn {
+    border-top-right-radius: var(--mg-radius-control);
+    border-bottom-right-radius: var(--mg-radius-control);
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.editor-home .form-check {
+    margin-bottom: 0;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-body);
+}
+
+.editor-home .form-check-label {
+    cursor: pointer;
+}
+
+/* Active filters: removable pills in the accent tint instead of solid gray badges */
+.editor-home .badge.bg-secondary {
+    background-color: var(--mg-accent-tint) !important;
+    color: var(--mg-accent) !important;
+    border: 1px solid color-mix(in srgb, var(--mg-accent) 25%, transparent);
+    border-radius: var(--mg-radius-pill);
+    font-weight: 400;
+}
+
 .editor-home > .editor-home-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -83,6 +128,22 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    container: instance-list / inline-size;
+}
+
+/* The list is a white card - the header row is a light band inside it */
+/* (not on a phone - there the list is made of cards that bring their own frame) */
+@media (min-width: 769px) {
+    .editor-home-body > .table-scroll-container {
+        background-color: var(--mg-surface);
+        border: 1px solid var(--mg-border-subtle);
+        border-radius: var(--mg-radius-card);
+        box-shadow: var(--mg-shadow-sm);
+    }
+
+    .editor-home-body > .table-scroll-container .table {
+        margin-bottom: 0;
+    }
 }
 
 /*
@@ -124,6 +185,26 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+/* The filters are a white card like the list beside them */
+@media (min-width: 769px) {
+    .instance-filters {
+        padding: 1rem;
+        background-color: var(--mg-surface);
+        border: 1px solid var(--mg-border-subtle);
+        border-radius: var(--mg-radius-card);
+        box-shadow: var(--mg-shadow-sm);
+    }
+
+    .instance-filters .instance-filters-title,
+    .instance-filters .instance-filter-sheet-title {
+        color: var(--mg-text-faint);
+    }
+
+    .instance-filters-clear.btn {
+        color: var(--mg-accent);
+    }
 }
 
 @media (max-width: 1100px) {
@@ -267,8 +348,8 @@
 .instance-filter-section-count {
     padding: 0 7px;
     border-radius: var(--mg-radius-pill);
-    background-color: #e9ecef;
-    color: var(--mg-text-body);
+    background-color: var(--mg-surface-subtle);
+    color: var(--mg-text-muted);
     font-size: var(--mg-text-xs);
     font-weight: 600;
     line-height: 1.5;
@@ -276,7 +357,7 @@
 }
 
 .instance-filter-section-count--active {
-    background-color: var(--mg-action);
+    background-color: var(--mg-accent);
     color: #fff;
 }
 
@@ -285,7 +366,7 @@
     padding: 0;
     border: none;
     background: transparent;
-    color: var(--mg-text-body);
+    color: var(--mg-accent);
     font-size: var(--mg-text-xs);
     cursor: pointer;
     text-decoration: underline;
@@ -417,11 +498,23 @@
     white-space: nowrap;
 }
 
+/*
+ * Permission buttons (view, edit, annotate, release). They are a tidy grid wherever the room is limited - the card and
+ * the preview of an instance (3 per row when the list is narrow). In the list they are a line of their own under the
+ * name of the instance, in one row, so they cost no column.
+ */
 .instance-permissions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(5, 32px);
+    justify-content: end;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+}
+
+@container instance-list (max-width: 900px) {
+    .instance-permissions {
+        grid-template-columns: repeat(3, 32px);
+    }
 }
 
 .instance-permission-btn {
@@ -430,10 +523,11 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--mg-border);
+    border: 1px solid var(--mg-border-strong);
     border-radius: var(--mg-radius-control);
     background: var(--mg-surface);
-    color: var(--mg-text);
+    color: var(--mg-text-body);
+    font-size: var(--mg-text-sm);
     line-height: 1;
     cursor: pointer;
     padding: 0;
@@ -444,18 +538,21 @@
  * The actions are a line of their own under the data of the instance, across the columns from the type on - in one row
  * however narrow the list is (it scrolls sideways before the buttons wrap).
  */
-.instances-table .instance-main-row > td:not([rowspan]) {
+.instances-table.shared-queries-table .instance-main-row > td:not([rowspan]) {
     padding-bottom: 0.25rem;
 }
 
-.instances-table .instance-actions-row > td {
-    padding-top: 0;
-    padding-bottom: 0.75rem;
+/* The line of the actions: no rule above it, and under the type (same inset as the cells above) */
+.instances-table.shared-queries-table .instance-actions-row > td.instance-actions-cell {
+    width: auto;
+    padding: 0 1rem 0.75rem 0.5rem;
     border-top: none;
 }
 
 .instances-table .instance-permissions {
+    display: flex;
     flex-wrap: nowrap;
+    justify-content: flex-start;
 }
 
 .instance-permission-btn--labeled {
@@ -465,14 +562,16 @@
 }
 
 .instance-permission-btn:hover {
-    background-color: #e9ecef;
-    color: var(--mg-text);
+    background-color: var(--mg-accent-tint);
+    border-color: color-mix(in srgb, var(--mg-accent) 25%, transparent);
+    color: var(--mg-accent);
 }
 
+/* Not permitted: stays in place so the icons line up from row to row, but clearly inactive */
 .instance-permission-btn:disabled {
     background-color: var(--mg-surface-subtle);
-    border-color: #e9ecef;
-    color: #ced4da;
+    border-color: var(--mg-border);
+    color: var(--mg-border-strong);
     pointer-events: none;
 }
 
@@ -645,7 +744,7 @@
 .instance-permission-btn--active:hover {
     background-color: var(--mg-accent-tint);
     border-color: var(--mg-accent);
-    color: var(--mg-text);
+    color: var(--mg-accent);
 }
 
 .instance-preview-fields {
@@ -693,7 +792,7 @@
     padding: 2px 8px !important;
     font-weight: 400 !important;
     font-size: var(--mg-text-xs) !important;
-    border-radius: var(--mg-radius-sm);
+    border-radius: var(--mg-radius-pill);
 }
 
 .instance-preview-unsupported {
@@ -716,26 +815,67 @@
     text-decoration: underline;
 }
 
+/* The result count sits right above the list as a quiet caption */
 .instances-result-count {
-    margin-bottom: 4px;
+    margin: 0.25rem 0 0.5rem;
     min-height: 1.5em;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-muted) !important;
 }
 
 .instances-table.shared-queries-table thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background-color: var(--mg-surface) !important;
+    background-color: var(--mg-surface-subtle) !important;
     /* the border of a collapsed table doesn't stick with the header cells */
     border-bottom: none;
-    box-shadow: inset 0 -1px 0 var(--mg-border);
+    box-shadow: inset 0 -1px 0 var(--mg-border-subtle);
     /* on narrow screens, the table scrolls horizontally instead of wrapping the headers */
     white-space: nowrap;
 }
 
+/* Rows are plain white with only a hairline between them - no gray zebra stripes */
+.instances-table.shared-queries-table.table-striped > tbody > tr > * {
+    --bs-table-bg-type: transparent;
+    --bs-table-striped-bg: transparent;
+}
+
+/*
+ * Spacing between the columns: the small leading columns (select, favorite, type) sit close together and the cells get
+ * less side padding when the list is narrow, so the text columns keep more room and rows don't grow tall.
+ */
+.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(1) {
+    width: 1%;
+    padding-left: 0.75rem;
+    padding-right: 0.25rem;
+}
+
+.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(2) {
+    width: 1%;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+
+.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(3) {
+    padding-left: 0.5rem;
+}
+
+@container instance-list (max-width: 900px) {
+    .instances-table.shared-queries-table :is(thead th, tbody td):nth-child(n + 3) {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .instances-table.shared-queries-table tbody td {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+}
+
 .bulk-actions-bar {
-    background-color: var(--mg-info-bg);
-    border: 1px solid var(--mg-info-border);
+    background-color: var(--mg-accent-tint);
+    border: 1px solid color-mix(in srgb, var(--mg-accent) 25%, transparent);
     border-radius: var(--mg-radius-control);
     padding: 12px 16px;
     margin-bottom: 16px;
@@ -793,12 +933,14 @@
 }
 
 .favorite-toggle:hover {
-    background-color: #e9ecef;
+    background-color: var(--mg-neutral-hover);
     color: var(--mg-text);
 }
 
-.favorite-toggle--active {
-    color: var(--mg-text);
+/* Neutral until it is a favorite, then the accent */
+.favorite-toggle--active,
+.favorite-toggle--active:hover {
+    color: var(--mg-accent);
 }
 
 .favorite-toggle:focus-visible {

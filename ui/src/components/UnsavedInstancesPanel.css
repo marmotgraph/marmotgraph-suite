@@ -153,7 +153,7 @@
 .unsaved-instances-panel-select-all .form-check-input:focus,
 .unsaved-instances-panel-item-check .form-check-input:focus {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .unsaved-instances-panel-select-all .form-check-label {
@@ -456,7 +456,7 @@
 
 .unsaved-action-include .form-check-input:focus {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .unsaved-action-identity {

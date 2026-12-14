@@ -25,9 +25,10 @@
 
 .outage-card {
     padding: 24px;
-    background-color: white;
-    border: 1px solid #dee2e6;
-    border-radius: 10px;
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-card);
+    box-shadow: var(--mg-shadow-sm);
 }
 
 .outage-illustration {
@@ -79,7 +80,7 @@
     margin: 0 0 8px;
     font-size: 1.15rem;
     font-weight: 600;
-    color: #212529;
+    color: var(--mg-text);
     overflow-wrap: anywhere;
 }
 
@@ -101,7 +102,7 @@
 }
 
 .outage-details summary:focus-visible {
-    outline: 2px solid #6c8ebf;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
 }
 

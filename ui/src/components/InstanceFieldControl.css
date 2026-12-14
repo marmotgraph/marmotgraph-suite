@@ -19,7 +19,7 @@
 
 .json-field.form-control:focus-within {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .json-field.form-control.is-invalid:focus-within {

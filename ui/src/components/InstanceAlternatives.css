@@ -36,7 +36,7 @@
     padding: 8px 12px;
     background: var(--mg-surface);
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
 }
 
 /* The action moves below the value if the value needs the width */

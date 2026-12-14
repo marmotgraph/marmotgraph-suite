@@ -19,5 +19,5 @@
 }
 
 .instance-single-select-list-clear:focus-visible {
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }

@@ -10,7 +10,7 @@
     background-color: var(--mg-surface);
     border: 1px solid var(--mg-border-subtle);
     border-left: 3px solid var(--mg-text-muted);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     box-shadow: var(--mg-shadow-sm);
     padding: 10px 16px 12px;
     min-width: 0;
@@ -67,7 +67,7 @@
 
 .nested-instance .view-label {
     font-size: var(--mg-text-xs);
-    color: var(--mg-text-faint);
+    color: var(--mg-text-muted);
     margin-bottom: 4px;
 }
 

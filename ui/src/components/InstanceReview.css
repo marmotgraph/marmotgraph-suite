@@ -31,7 +31,7 @@
 
 .instance-review-form .form-control:focus {
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .instance-review-help {
@@ -91,7 +91,7 @@
     padding: 0;
     margin: 0;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     overflow: hidden;
 }
 
@@ -182,7 +182,7 @@
 /* Instances covered by the invitation - scrolls so the form stays compact */
 .instance-review-tree {
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     max-height: 320px;
     overflow-y: auto;
 }
@@ -260,7 +260,7 @@
     margin-top: 16px;
     padding: 12px;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     display: flex;
     flex-direction: column;
     gap: 8px;

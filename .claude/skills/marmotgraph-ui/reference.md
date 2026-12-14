@@ -32,16 +32,15 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 | Unsaved | `ui/src/components/UnsavedInstancesPanel.css` | `unsaved-instances-panel` |
 | Footer | `ui/src/views/PoweredBy.tsx` | leave the credit line as it is |
 
-The values on this page are the default style. The CSCS tenant has its own tokens and overrides in `ui/src/tenants/cscs/` - see [cscs.md](cscs.md). Do not change the values here to suit a tenant.
-
 The `--mg-*` variables are not defined in the UI. Core generates them into the stylesheet of the tenant, and the suite serves it (`/api/tenants/{name}/theme/css`, cached on disk). Their default values are in `src/main/resources/defaultTheme/variables.css` of core; a tenant overrides them in admin > tenants > theme variables. These tables are the default look. A screen that still uses a literal keeps that literal until its own pass. Do not retint it by editing a token.
 
 ## Color
 
 | Role | Value | Where it shows |
 | --- | --- | --- |
-| Page background | `#eee` | `#root` in `App.css` |
-| Canvas, cards | `#fff` | `layout-content`, focus card, link cards |
+| Page background | `--mg-page` (`#eee`) | `layout-content`, `layout-main` |
+| Surfaces | `--mg-surface` (`#fff`) | `#root`, sidebar, top bar, footer, cards, list card |
+| Header band | `--mg-surface-subtle` | table header row |
 | Primary text | `#212529` | instance name, field values |
 | Body text | `#495057` | table cells, link names, form labels, page text. `--mg-text-body` |
 | Meta text | `#6c757d` | ids, space, kickers, breadcrumb current |
@@ -53,14 +52,14 @@ The `--mg-*` variables are not defined in the UI. Core generates them into the s
 | Selection | hover `#e8e9f3`, selected `#eef0fb`, bar `#5b5fc7` | instance rows and cards |
 | Field focus | `#6c8ebf`, ring `rgba(108, 142, 191, 0.25)` | inputs, highlighted link cards |
 | Input background | `#fff` | Bootstrap default (`--bs-body-bg`, don't override it). Gray is for disabled inputs only |
-| Checked checkbox | `#495057` | `.form-check-input:checked` in `App.css`. The white check clears 3:1 |
+| Checked checkbox | `--mg-accent` | `.form-check-input:checked` in `App.css` |
 | Type fallback | `#6c757d` | missing `typeColor` |
 | Released | text `#1e7a42`, fill `#e8f6ee`, bar `#2f9e5c` | status pill, validation |
 | Changed / unsaved | text `#9a5b00`, fill `#fff4e5`, border `#ffe08a` | banner, badge, pill. `--mg-warning-fg`, `--mg-warning-bg` |
 | Incomplete | text `#a3410a`, fill `#fff4e5`, bar `#f0a33a` | validation under 100%. `#a3410a` clears 4.5:1 on the fill and on white |
 | Contribution | text `#1D4ED8`, fill `#e7f3ff` | "my contribution" pill. `#1D4ED8` clears 4.5:1 on the fill |
-| Bulk selection | fill `#e7f3ff`, border `#b3d9ff` | `bulk-actions-bar` |
-| Sidebar hover / active | `#f1f3f5` | `sidebar-nav-link`. Same gray as neutral hover |
+| Bulk selection | fill `--mg-accent-tint`, border accent at 25% | `bulk-actions-bar` |
+| Sidebar hover / active | `--mg-nav-hover` | `sidebar-nav-link` |
 | Nav icon | `#6c757d` | sidebar. Same gray as meta text |
 
 Type color always comes from the instance or type (`typeColor`). The dot, the focus-card top border, the link-card side border, and the active connector share that color.
@@ -71,12 +70,13 @@ Inter, set on `#root`. Weight 400 for body, 500 for table headers and form label
 
 | Role | Size | Notes |
 | --- | --- | --- |
-| List title | `h2` | one per list view |
-| Instance name | 1.85rem | detail title, letter-spacing `-0.01em` |
+| List title | `h2`, 1.25rem | one per list view |
+| Instance name | 1.5rem | detail title, letter-spacing `-0.005em` |
 | Preview name | 1.15rem | side preview |
 | Card name | 1.05rem | list cards |
-| Table header | 1rem, weight 500 | sticky, nowrap |
-| Table cell / field value | 0.95rem | |
+| Table header | `--mg-text-xs`, weight 500, `--mg-text-faint` | sticky, nowrap, `--mg-surface-subtle` band |
+| Table cell | `--mg-text-sm` | |
+| Field value | 0.95rem | |
 | Meta, space | 0.8–0.9rem | |
 | Kicker | `--mg-text-xs` or `--mg-text-sm` | uppercase, tracking 0.4–0.5px |
 | Id | `--mg-text-xs`, monospace | ellipsis, copy control |
@@ -88,13 +88,15 @@ Percents and other aligned numbers use `font-variant-numeric: tabular-nums`.
 
 | Element | Radius | Border | Shadow |
 | --- | --- | --- | --- |
-| Canvas (`layout-content`) | 20px | none on the shell | none |
-| Focus card, preview, list card | 10px | 1px `#dee2e6`; 3px type edge on focus and list cards | focus and preview: `0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)` |
-| Link card, type group, side panel | 8px | 1px `#e4e7eb`; 3px type edge on the outer side | `0 1px 2px rgba(16,24,40,0.04)`; hover `0 6px 16px rgba(16,24,40,0.06)` |
-| Inputs, banners, icon buttons | 6px | 1px `#dee2e6` on inputs | focus ring only |
-| Tags (`tag-badge`, `view-badge`) | 4px | 1px `#dee2e6`, fill `#f8f9fa`, text `#495057` | none |
-| Status pills, counts | 999px | none | none |
-| Menus | 8px | 1px `#E2E8F0` | `0 8px 24px rgba(15,23,42,0.12)` |
+| Canvas (`layout-content`) | none, fills the window | none | none |
+| Focus card, preview | `--mg-radius-panel` | 1px `--mg-border`; 3px type edge | focus: `--mg-shadow-sm`; preview: `--mg-shadow-card` |
+| List card, filter card, home cards, outage card | `--mg-radius-card` | 1px `--mg-border-subtle` (home `--mg-border`) | `--mg-shadow-sm` |
+| Card in a card (link card, links panel, field panel, comment, nested instance, ...) | `--mg-radius-control` | 1px `--mg-border-subtle`; 3px type edge on the outer side of a link card | link card hover: accent tint, accent border, 2px focus ring |
+| Inputs, buttons, banners, icon buttons, dropdowns | `--mg-radius-control` | 1px `--mg-border-strong` on inputs and outline buttons | 3px `--mg-focus-ring` on focus |
+| Tags (`tag-badge`, `view-badge`), filter pills | `--mg-radius-pill` | 1px `--mg-border`, fill `--mg-surface-subtle` | none |
+| Status pills, counts | `--mg-radius-pill` | none | none |
+| Menus | `--mg-radius-control` (breadcrumb menu `--mg-radius-card`) | 1px `--mg-border` | `--mg-shadow-menu` |
+| Dialogs | `--mg-radius-card` | Bootstrap | Bootstrap |
 
 Spacing rhythm: 4, 6, 8, 10, 12, 16, 20, 24, 28. Detail columns gap 40px. The link column is 300px, 340px from 1400px, 380px from 1800px. The open record's column caps at 900px. The list preview is 360px.
 
@@ -102,7 +104,7 @@ Spacing rhythm: 4, 6, 8, 10, 12, 16, 20, 24, 28. Detail columns gap 40px. The li
 
 ### Shell and sidebar
 
-`Layout` wraps every module: `SidebarMG` plus `layout-content`. Expanded sidebar 280px, collapsed 70px. Active and hover nav share `#f3f4f6`; the active item is weight 600. User avatar is a 32px circle, weight 600. Documentation and the user sit at the bottom, above a 32px round collapse control.
+`Layout` wraps every module: `SidebarMG` plus `layout-content`. Expanded sidebar 280px, collapsed 70px, white with a hairline on its right; the logo is 70% wide, at most 170px. Nav items are `--mg-text-sm`, weight 500, `--mg-text-body`; active and hover share `--mg-nav-hover` and `--mg-text`. User avatar is a 32px soft gray circle (`--mg-nav-hover`, hairline, `--mg-text-muted`), weight 600. Documentation and the user sit at the bottom, above a 32px round collapse control.
 
 ### Buttons
 

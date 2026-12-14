@@ -4,21 +4,36 @@
     overflow: hidden;
 }
 
-/* Main Content Area */
+/* Main Content Area - the canvas fills the window, no floating rounded card around the app */
 .layout-content {
     flex: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    margin: 10px;
-    border-radius: var(--mg-radius-canvas);
-    background-color: var(--mg-surface);
-    height: 98vh;
+    margin: 0;
+    border-radius: 0;
+    background-color: var(--mg-page);
+    height: 100vh;
     min-height: 0;
 }
 
+/* The sub navigation is the white top bar of the page, separated from the content by a hairline */
 .layout-subnav-wrapper {
     flex-shrink: 0;
+    background-color: var(--mg-surface);
+    border-bottom: 1px solid var(--mg-border);
+}
+
+.layout-subnav-wrapper .container-fluid {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+}
+
+.layout-subnav-wrapper h5,
+.layout-main h2 {
+    color: var(--mg-text);
+    font-weight: 600;
+    letter-spacing: -0.005em;
 }
 
 .layout-content-wrapper {
@@ -46,7 +61,9 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding-top: 1rem;
+    background-color: var(--mg-page);
+    /* The top bar is slim - the page title (e.g. "Instances") needs room below it */
+    padding-top: 20px;
     overflow-y: auto;
     overflow-x: hidden;
     min-height: 0;
@@ -54,6 +71,8 @@
 
 .layout-footer-wrapper {
     flex-shrink: 0;
+    background-color: var(--mg-surface);
+    border-top: 1px solid var(--mg-border);
 }
 
 .powered-by {

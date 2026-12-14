@@ -9,7 +9,7 @@
 .modeler-modal .form-select:focus,
 .modeler-modal .form-check-input:focus {
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .modeler-home .form-label,
@@ -301,9 +301,9 @@
 
 .modeler-type-details .form-control.modeler-inline-input.instance-name {
     margin-bottom: 0;
-    font-size: 1.85rem;
+    font-size: 1.5rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
 }
 
 .modeler-type-details .form-control.modeler-inline-input.modeler-type-description {
@@ -314,7 +314,7 @@
 
 .modeler-type-details .form-control.modeler-inline-input:focus {
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 2px var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .modeler-inline-help {
@@ -562,7 +562,7 @@
 .modeler-preview-box {
     padding: 12px;
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     background-color: var(--mg-surface-subtle);
 }
 
@@ -748,7 +748,7 @@
 /* Validation schemas - nested cards */
 .modeler-schema {
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     box-shadow: var(--mg-shadow-sm);
     overflow: hidden;
 }

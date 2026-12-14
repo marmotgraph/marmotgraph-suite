@@ -16,7 +16,7 @@
 
 .instance-transfer-list-search:focus {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .instance-transfer-list-summary {
@@ -81,7 +81,7 @@
 
 .instance-transfer-list-item:focus-within {
   background-color: var(--mg-neutral-hover);
-  box-shadow: inset 0 0 0 2px rgba(108, 142, 191, 0.35);
+  box-shadow: inset 0 0 0 2px var(--mg-focus-ring);
   outline: none;
 }
 
@@ -100,23 +100,23 @@
 }
 
 .instance-transfer-list-item .form-check-input:checked {
-  background-color: var(--mg-text-body);
-  border-color: var(--mg-text-body);
+  background-color: var(--mg-accent);
+  border-color: var(--mg-accent);
 }
 
 .instance-transfer-list-item .form-check-input:focus {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .instance-transfer-list-group-header .form-check-input:checked {
-  background-color: var(--mg-text-body);
-  border-color: var(--mg-text-body);
+  background-color: var(--mg-accent);
+  border-color: var(--mg-accent);
 }
 
 .instance-transfer-list-group-header .form-check-input:focus {
   border-color: var(--mg-focus);
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .instance-transfer-list-item-label {
@@ -236,7 +236,7 @@
 }
 
 .instance-transfer-list-action-btn:focus-visible {
-  box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .instance-transfer-list-action-btn:disabled {

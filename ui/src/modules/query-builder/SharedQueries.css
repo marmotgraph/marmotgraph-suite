@@ -3,12 +3,13 @@
   border: none;
 }
 
+/* The header row is a light band */
 .shared-queries-table thead th {
-  background-color: transparent !important;
-  color: var(--mg-text-body);
+  background-color: var(--mg-surface-subtle) !important;
+  color: var(--mg-text-faint);
   font-weight: 500;
-  font-size: var(--mg-text-base);
-  padding: 1rem;
+  font-size: var(--mg-text-xs);
+  padding: 0.625rem 1rem;
   border: none;
   border-bottom: 1px solid var(--mg-border);
 }
@@ -25,19 +26,20 @@
   border-left-color: var(--mg-accent);
 }
 
+/* Rows are plain with only a hairline between them */
 .shared-queries-table tbody td {
-  padding: 1.25rem 1rem;
-  border-top: 1px solid #e0e0e0;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--mg-border-subtle);
   border-bottom: none;
   border-left: none;
   border-right: none;
   color: var(--mg-text-body);
-  font-size: var(--mg-text-lg);
+  font-size: var(--mg-text-sm);
   background-color: transparent !important;
 }
 
 .shared-queries-table tbody tr:first-child td {
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--mg-border-subtle);
 }
 
 .shared-queries-table tbody td:first-child {

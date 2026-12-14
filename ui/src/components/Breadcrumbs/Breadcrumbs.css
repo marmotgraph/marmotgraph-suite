@@ -47,7 +47,7 @@
     padding: 5px 0;
     border: 0;
     background: transparent;
-    color: #2563EB;
+    color: var(--mg-link);
     font-size: inherit;
     font-weight: 500;
     line-height: inherit;
@@ -57,8 +57,13 @@
 
 .breadcrumb-link:hover,
 .breadcrumb-link:focus {
-    color: #1D4ED8;
+    color: var(--mg-link-hover);
     outline: none;
+}
+
+.breadcrumb-link:focus-visible {
+    outline: 2px solid var(--mg-link);
+    outline-offset: 2px;
 }
 
 .breadcrumb-label {
@@ -89,7 +94,7 @@
 
 .breadcrumb-separator {
     margin: 0 5px;
-    color: var(--mg-text-muted);
+    color: var(--mg-text-faint);
     font-size: var(--mg-text-xs);
     font-weight: 400;
     flex-shrink: 0;
@@ -106,7 +111,7 @@
 }
 
 .breadcrumb-text.is-current {
-    color: var(--mg-text-muted);
+    color: var(--mg-text-faint);
     font-weight: 400;
 }
 
@@ -126,8 +131,8 @@
 
 .breadcrumb-ellipsis:hover,
 .breadcrumb-ellipsis:focus {
-    border-color: #2563EB;
-    color: #2563EB;
+    border-color: var(--mg-link);
+    color: var(--mg-link);
     outline: none;
 }
 
@@ -156,7 +161,7 @@
     padding: 7px 12px;
     border: 0;
     background: transparent;
-    color: #2563EB;
+    color: var(--mg-link);
     font-size: inherit;
     font-weight: 500;
     line-height: inherit;
@@ -179,7 +184,7 @@
 .breadcrumb-menu-item:hover,
 .breadcrumb-menu-item:focus {
     background: #F8FAFC;
-    color: #1D4ED8;
+    color: var(--mg-link-hover);
     outline: none;
 }
 

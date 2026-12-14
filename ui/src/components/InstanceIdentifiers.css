@@ -22,7 +22,7 @@
     min-height: 32px;
     padding: 0 4px 0 10px;
     border: 1px solid var(--mg-border);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
     background: var(--mg-surface);
 }
 

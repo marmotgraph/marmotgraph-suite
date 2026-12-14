@@ -85,7 +85,7 @@
     padding: 8px 12px;
     background: var(--mg-surface);
     border: 1px solid var(--mg-border-subtle);
-    border-radius: var(--mg-radius-card);
+    border-radius: var(--mg-radius-control);
 }
 
 .comment-header {
@@ -142,7 +142,7 @@
 
 .comment-form .form-control:focus {
     border-color: var(--mg-focus);
-    box-shadow: 0 0 0 0.2rem var(--mg-focus-ring);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
 }
 
 .comment-form-actions {

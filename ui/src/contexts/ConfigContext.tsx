@@ -3,7 +3,6 @@ import { AppConfig, ServiceUnavailableError, fetchConfig } from "../services/con
 import { applyTenantStylesheet } from "../services/tenants";
 import { setRequestTenant } from "../services/http";
 import { DEFAULT_TENANT, selectedTenant } from "../services/tenantSelection";
-import { applyTenantUiStyle } from "../tenants/tenantStyles";
 import StartupStatus from "../components/StartupStatus";
 import Outage from "../components/Outage";
 
@@ -33,14 +32,14 @@ export function ConfigProvider({ children }: Readonly<{ children: ReactNode }>) 
       .then(async (backend) => {
         setRequestTenant(selected);
         const loaded: AppConfig = { ...backend, tenant: selected ?? DEFAULT_TENANT };
-        // Tenants with their own UI style (e.g. CSCS) get it before the UI is shown - everyone else keeps the default
-        await Promise.all([stylesheet, applyTenantUiStyle(loaded.tenant)]);
+        // The theme of the tenant is applied before the UI is shown
+        await stylesheet;
         setOutage(undefined);
         setConfig(loaded);
       })
       .catch(async (e: Error) => {
         if (e instanceof ServiceUnavailableError) {
-          await Promise.all([stylesheet, applyTenantUiStyle(e.tenant)]);
+          await stylesheet;
           setOutage(e);
         } else {
           setOutage(undefined);
