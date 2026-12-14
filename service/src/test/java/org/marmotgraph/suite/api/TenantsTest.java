@@ -347,7 +347,7 @@ class TenantsTest {
                 .andExpect(status().isOk());
 
         verify(tenants).setLogo("mytenant", "<svg/>".getBytes(), "logo.svg", "image/svg+xml", false);
-        verify(tenants, never()).setBackground(anyString(), any(), anyString(), anyString(), Mockito.anyBoolean());
+        verify(tenants, never()).setFavicon(anyString(), any(), anyString(), anyString());
     }
 
 }

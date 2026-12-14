@@ -72,10 +72,10 @@ export interface SpaceRestrictionDetails {
   assignableSpaces: string[];
 }
 
-export type TenantImage = "logo" | "background" | "favicon";
+export type TenantImage = "logo" | "favicon";
 
 /** The images which are defined for the dark and bright mode individually */
-export const MODE_SPECIFIC_IMAGES: TenantImage[] = ["logo", "background"];
+export const MODE_SPECIFIC_IMAGES: TenantImage[] = ["logo"];
 
 /** Tenant names are used as path segment - they are restricted to a safe set of characters (as by the backend). */
 export const TENANT_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;

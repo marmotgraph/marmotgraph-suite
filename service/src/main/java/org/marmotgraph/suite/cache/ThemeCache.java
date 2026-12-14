@@ -51,8 +51,6 @@ public class ThemeCache {
         CSS("theme.css", tenants -> name -> Optional.ofNullable(tenants.getCss(name)).map(css -> css.getBytes(StandardCharsets.UTF_8))),
         LOGO_DARK("logo-dark", tenants -> name -> tenants.getLogo(name, true)),
         LOGO_BRIGHT("logo-bright", tenants -> name -> tenants.getLogo(name, false)),
-        BACKGROUND_DARK("background-dark", tenants -> name -> tenants.getBackground(name, true)),
-        BACKGROUND_BRIGHT("background-bright", tenants -> name -> tenants.getBackground(name, false)),
         FAVICON("favicon", tenants -> name -> tenants.getFavicon(name));
 
         private final String fileName;

@@ -73,7 +73,6 @@ const VARIABLE_DESCRIPTIONS: Record<string, string> = {
 
 const IMAGE_LABELS: Record<TenantImage, string> = {
   logo: "Logo",
-  background: "Background image",
   favicon: "Favicon",
 };
 
@@ -714,7 +713,7 @@ function ThemeVariablesForm({
 function ImagesForm({ name, modify }: Readonly<{ name: string; modify: Modify }>) {
   const [version, setVersion] = useState(() => Date.now());
   const variants: { image: TenantImage; darkMode: boolean; label: string }[] = (
-    ["logo", "background", "favicon"] as TenantImage[]
+    ["logo", "favicon"] as TenantImage[]
   ).flatMap((image) =>
     MODE_SPECIFIC_IMAGES.includes(image)
       ? [

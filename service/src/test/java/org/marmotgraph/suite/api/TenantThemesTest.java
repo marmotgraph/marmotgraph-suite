@@ -91,9 +91,16 @@ class TenantThemesTest {
     void theDarkModeIsTheDefault() throws Exception {
         when(themeCache.get(anyString(), any())).thenReturn(Optional.empty());
 
+        mockMvc.perform(get("/tenants/acme/theme/logo")).andExpect(status().isNotFound());
+
+        verify(themeCache).get("acme", ThemeCache.Resource.LOGO_DARK);
+    }
+
+    @Test
+    void backgroundImagesAreNotProvidedAnymore() throws Exception {
         mockMvc.perform(get("/tenants/acme/theme/background")).andExpect(status().isNotFound());
 
-        verify(themeCache).get("acme", ThemeCache.Resource.BACKGROUND_DARK);
+        verifyNoInteractions(themeCache);
     }
 
     @Test

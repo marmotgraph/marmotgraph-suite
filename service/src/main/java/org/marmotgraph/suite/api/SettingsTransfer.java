@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -105,11 +106,13 @@ public class SettingsTransfer {
     /**
      * An image of the theme of a tenant.
      *
+     * @param image    the name of a {@link Tenants.Image} - kept as text so exports with images the core doesn't support
+     *                 anymore (background images) can still be imported
      * @param darkMode whether the image is the one for the dark mode - null for the favicon (which is the same for both)
      * @param data     the content of the image (base64 encoded)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TenantImage(Tenants.Image image, Boolean darkMode, String contentType, String data) {
+    public record TenantImage(String image, Boolean darkMode, String contentType, String data) {
     }
 
     public record ToolSettings(List<CategorySettings> categories, List<ToolSettingsEntry> definitions) {
@@ -250,14 +253,13 @@ public class SettingsTransfer {
         List<TenantImage> images = new ArrayList<>();
         for (boolean darkMode : new boolean[]{false, true}) {
             client.tenants().getLogo(tenant, darkMode).ifPresent(content -> images.add(image(Tenants.Image.logo, darkMode, content)));
-            client.tenants().getBackground(tenant, darkMode).ifPresent(content -> images.add(image(Tenants.Image.background, darkMode, content)));
         }
         client.tenants().getFavicon(tenant).ifPresent(content -> images.add(image(Tenants.Image.favicon, null, content)));
         return images;
     }
 
     private static TenantImage image(Tenants.Image image, Boolean darkMode, byte[] content) {
-        return new TenantImage(image, darkMode, contentType(content), Base64.getEncoder().encodeToString(content));
+        return new TenantImage(image.name(), darkMode, contentType(content), Base64.getEncoder().encodeToString(content));
     }
 
     private ToolSettings exportTools(MarmotGraphClient client, UserGroupNames names) {
@@ -296,22 +298,30 @@ public class SettingsTransfer {
         }
     }
 
+    /**
+     * Background images of older exports are skipped - the core doesn't support them anymore.
+     */
+    private static final String REMOVED_BACKGROUND_IMAGE = "background";
+
     private static void importImage(MarmotGraphClient client, String tenant, TenantImage image) {
-        if (image.image() == null || image.data() == null) {
+        if (REMOVED_BACKGROUND_IMAGE.equals(image.image())) {
+            return;
+        }
+        Tenants.Image kind = Arrays.stream(Tenants.Image.values()).filter(i -> i.name().equals(image.image())).findFirst().orElse(null);
+        if (kind == null || image.data() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An image of the tenant is incomplete");
         }
         byte[] content;
         try {
             content = Base64.getDecoder().decode(image.data());
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.format("The %s is not base64 encoded", image.image()));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.format("The %s is not base64 encoded", kind));
         }
         String contentType = image.contentType() != null ? image.contentType() : contentType(content);
-        String filename = image.image().name() + extension(contentType);
+        String filename = kind.name() + extension(contentType);
         boolean darkMode = !Boolean.FALSE.equals(image.darkMode());
-        switch (image.image()) {
+        switch (kind) {
             case logo -> client.tenants().setLogo(tenant, content, filename, contentType, darkMode);
-            case background -> client.tenants().setBackground(tenant, content, filename, contentType, darkMode);
             case favicon -> client.tenants().setFavicon(tenant, content, filename, contentType);
         }
     }

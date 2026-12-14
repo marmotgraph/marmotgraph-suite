@@ -146,7 +146,6 @@ class SettingsTransferTest {
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
         when(tenants.getLogo(anyString(), eq(true))).thenReturn(Optional.empty());
         when(tenants.getLogo("default", false)).thenReturn(Optional.empty());
-        when(tenants.getBackground(anyString(), anyBoolean())).thenReturn(Optional.empty());
         when(tenants.getFavicon("default")).thenReturn(Optional.empty());
         when(tenants.getFavicon("mytenant")).thenReturn(Optional.of("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8)));
         when(tools.listCategories()).thenReturn(List.of(new ToolCategory(SEARCH, "Search", "<svg/>")));
@@ -256,7 +255,8 @@ class SettingsTransferTest {
                   "tenants": [{"name": "mytenant", "title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": "github"}]},
                     "visibility": ["Everybody"],
                     "theme": {"font": {"fontFamily": "Inter"}, "variables": {"colors": {"accent": "#3a6b20"}, "sizes": {"radiusCard": "4px"}}, "customCss": ".a {}"},
-                    "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}],
+                    "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"},
+                               {"image": "background", "darkMode": true, "contentType": "image/png", "data": "%s"}],
                     "spaceRestriction": ["project"]}],
                   "tools": {
                     "categories": [{"name": "Search", "icon": "<svg/>"}, {"name": "Dashboards"}],
@@ -268,7 +268,7 @@ class SettingsTransferTest {
                     ]
                   }
                 }
-                """.formatted(png);
+                """.formatted(png, png);
 
         mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
                         .contentType(MediaType.APPLICATION_JSON).content(document))
@@ -307,6 +307,8 @@ class SettingsTransferTest {
                 .sizes(ThemeVariables.Sizes.builder().radiusCard("4px").build()).build());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);
+        // Background images of older exports are skipped - the core doesn't support them anymore
+        verify(tenants).setLogo(anyString(), any(), anyString(), anyString(), anyBoolean());
         order.verify(tenants).setSpaceRestriction("mytenant", List.of("project"));
         order.verify(setup).addUserGroups(RoleMapping.OWNER, "project", List.of(OWNERS));
         order.verify(tools).updateCategory(SEARCH, "Search", "<svg/>");

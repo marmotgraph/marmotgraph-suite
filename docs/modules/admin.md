@@ -94,7 +94,7 @@ tools and permissions after the database has been wiped or to transfer them to a
 - **Permissions** - the user groups of every role, global and per space.
 - **Tenants** - every tenant including the default one, with its definition (including the login configuration and
   the visibility), theme (font, the theme variables the tenant overrides, custom stylesheet),
-  images (logos, backgrounds and favicon) and space restriction. Tenants are imported after the spaces, so they can be
+  images (logos and favicon) and space restriction. Tenants are imported after the spaces, so they can be
   restricted to spaces of the same file.
 - **Tools** - the categories with their icons and the tools with their user groups and tenants. Tools refer to their
   category by name.

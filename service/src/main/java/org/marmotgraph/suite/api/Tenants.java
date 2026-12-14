@@ -59,7 +59,7 @@ public class Tenants {
      */
     private static final String FONT_FAMILY_VARIABLE = "--mg-font-family";
 
-    public enum Image {logo, background, favicon}
+    public enum Image {logo, favicon}
 
     /**
      * @param login      how the login page of the tenant offers to log in - null for the one of the default tenant
@@ -257,8 +257,8 @@ public class Tenants {
     }
 
     /**
-     * Uploads an image of the theme of the tenant - logos and background images are defined for the dark and bright mode
-     * individually (the dark mode is ignored for the favicon).
+     * Uploads an image of the theme of the tenant - logos are defined for the dark and bright mode individually (the dark
+     * mode is ignored for the favicon).
      */
     @PutMapping(value = "/{name}/theme/{image}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public void setImage(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @PathVariable Image image,
@@ -272,7 +272,6 @@ public class Tenants {
         String contentType = file.getContentType() != null ? file.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE;
         switch (image) {
             case logo -> client.tenants().setLogo(name, content, filename, contentType, darkMode);
-            case background -> client.tenants().setBackground(name, content, filename, contentType, darkMode);
             case favicon -> client.tenants().setFavicon(name, content, filename, contentType);
         }
         themeCache.invalidateAll();

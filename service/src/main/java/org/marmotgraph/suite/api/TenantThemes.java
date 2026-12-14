@@ -50,15 +50,6 @@ public class TenantThemes {
         return image(name, darkMode ? ThemeCache.Resource.LOGO_DARK : ThemeCache.Resource.LOGO_BRIGHT, request);
     }
 
-    /**
-     * @param darkMode the background image for the dark mode (the default) or the bright one
-     */
-    @GetMapping("/background")
-    @SecurityRequirements
-    public ResponseEntity<byte[]> background(@PathVariable String name, @RequestParam(defaultValue = "true") boolean darkMode, WebRequest request) {
-        return image(name, darkMode ? ThemeCache.Resource.BACKGROUND_DARK : ThemeCache.Resource.BACKGROUND_BRIGHT, request);
-    }
-
     @GetMapping("/favicon")
     @SecurityRequirements
     public ResponseEntity<byte[]> favicon(@PathVariable String name, WebRequest request) {
