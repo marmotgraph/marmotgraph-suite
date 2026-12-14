@@ -7,11 +7,13 @@ import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.LoginConfiguration;
 import org.marmotgraph.sdk.model.SpaceInformation;
 import org.marmotgraph.sdk.model.TenantDefinition;
+import org.marmotgraph.sdk.model.ThemeVariables;
 import org.marmotgraph.sdk.pagination.Page;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.sdk.resources.SpacesResource;
 import org.marmotgraph.sdk.resources.TenantsResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
+import org.marmotgraph.suite.cache.ThemeCache;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -56,22 +59,15 @@ class TenantsTest {
     static final String CSS = """
             @import url(http://fonts.googleapis.com/css?family=Roboto:400,100);
 
-             html, body, html * {
-                font-family: 'Roboto', sans-serif;
-             }
-
-
-            :root {
-              --brand-primary: #414042;
-              --brand-seconday: #E67634;
-              --brand-tertiary: #B2B1B2;
-
-              --grey-200: #e9ecef;
-              --grey-900: #212529;
-
-              --link-hover: #6610f2;
+            html, body, html * {
+              font-family: var(--mg-font-family);
             }
 
+            :root {
+              --mg-font-family: 'Roboto', sans-serif;
+              --mg-accent: #3a6b20;
+              --mg-radius-card: 8px;
+            }
 
             .custom { color: red; }
             """;
@@ -83,10 +79,18 @@ class TenantsTest {
         MarmotGraphClient marmotGraphClient() {
             return Mockito.mock(MarmotGraphClient.class);
         }
+
+        @Bean
+        ThemeCache themeCache() {
+            return Mockito.mock(ThemeCache.class);
+        }
     }
 
     @Autowired
     private MarmotGraphClient client;
+
+    @Autowired
+    private ThemeCache themeCache;
 
     private TenantsResource tenants;
     private SpacesResource spaces;
@@ -94,7 +98,7 @@ class TenantsTest {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        Mockito.reset(client);
+        Mockito.reset(client, themeCache);
         MarmotGraphClient userClient = Mockito.mock(MarmotGraphClient.class);
         tenants = Mockito.mock(TenantsResource.class);
         spaces = Mockito.mock(SpacesResource.class);
@@ -106,24 +110,23 @@ class TenantsTest {
 
     @Test
     void themeIsParsedFromTheStylesheetOfTheCore() {
-        Tenants.Theme theme = Tenants.theme(CSS);
+        ThemeVariables variables = ThemeVariables.builder().colors(ThemeVariables.Colors.builder().accent("#3a6b20").build()).build();
+
+        Tenants.Theme theme = Tenants.theme(CSS, variables);
 
         assertEquals("http://fonts.googleapis.com/css?family=Roboto:400,100", theme.font().url());
         assertEquals("'Roboto', sans-serif", theme.font().fontFamily());
-        assertEquals("#414042", theme.colors().get("brandColors").get("primary"));
-        assertEquals("#E67634", theme.colors().get("brandColors").get("secondary"));
-        assertEquals("#212529", theme.colors().get("greys").get("grey900"));
-        assertNull(theme.colors().get("greys").get("grey300"));
-        assertEquals("#6610f2", theme.colors().get("linkColors").get("hoverColor"));
+        assertSame(variables, theme.variables());
         assertEquals(".custom { color: red; }", theme.customCss());
     }
 
     @Test
     void themeWithoutFontImport() {
-        Tenants.Theme theme = Tenants.theme("html * {\n font-family: Arial;\n}\n\n:root {\n --brand-primary: #000;\n}\n\n");
+        Tenants.Theme theme = Tenants.theme("html, body, html * {\n font-family: var(--mg-font-family);\n}\n\n:root {\n --mg-font-family: Arial;\n}\n\n", null);
 
         assertNull(theme.font().url());
         assertEquals("Arial", theme.font().fontFamily());
+        assertEquals(ThemeVariables.none(), theme.variables());
         assertEquals("", theme.customCss());
     }
 
@@ -141,6 +144,11 @@ class TenantsTest {
         when(tenants.get("mytenant")).thenReturn(new TenantDefinition("My Tenant", "info@example.org", "Me", null, null,
                 "https://example.org/"));
         when(tenants.getCss("mytenant")).thenReturn(CSS);
+        when(tenants.getThemeVariables("mytenant")).thenReturn(ThemeVariables.builder()
+                .colors(ThemeVariables.Colors.builder().accent("#3a6b20").build()).build());
+        when(tenants.getThemeVariables("mytenant", true)).thenReturn(ThemeVariables.builder()
+                .colors(ThemeVariables.Colors.builder().accent("#3a6b20").link("#2563eb").build())
+                .sizes(ThemeVariables.Sizes.builder().radiusCard("8px").build()).build());
 
         mockMvc.perform(get("/admin/tenants/mytenant").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
@@ -149,7 +157,10 @@ class TenantsTest {
                 .andExpect(jsonPath("$.idNamespace").value("https://example.org/"))
                 .andExpect(jsonPath("$.defaultTenant").value(false))
                 .andExpect(jsonPath("$.theme.font.fontFamily").value("'Roboto', sans-serif"))
-                .andExpect(jsonPath("$.theme.colors.brandColors.secondary").value("#E67634"))
+                .andExpect(jsonPath("$.theme.variables.colors.accent").value("#3a6b20"))
+                .andExpect(jsonPath("$.theme.variables.colors.link").doesNotExist())
+                .andExpect(jsonPath("$.resolvedVariables.colors.link").value("#2563eb"))
+                .andExpect(jsonPath("$.resolvedVariables.sizes.radiusCard").value("8px"))
                 .andExpect(jsonPath("$.theme.customCss").value(".custom { color: red; }"))
                 .andExpect(jsonPath("$.css").value(CSS));
     }
@@ -298,11 +309,23 @@ class TenantsTest {
     }
 
     @Test
-    void incompleteColorsAreRejected() throws Exception {
-        mockMvc.perform(put("/admin/tenants/mytenant/theme/colors").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"brandColors\": {\"primary\": \"#000\"}}"))
-                .andExpect(status().isBadRequest());
-        verify(tenants, never()).setColors(anyString(), any());
+    void themeVariablesAreForwarded() throws Exception {
+        mockMvc.perform(put("/admin/tenants/mytenant/theme/variables").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"colors\": {\"accent\": \"#3a6b20\"}, \"sizes\": {\"radiusPanel\": \"8px\"}}"))
+                .andExpect(status().isOk());
+
+        verify(tenants).setThemeVariables("mytenant", ThemeVariables.builder()
+                .colors(ThemeVariables.Colors.builder().accent("#3a6b20").build())
+                .sizes(ThemeVariables.Sizes.builder().radiusPanel("8px").build()).build());
+    }
+
+    @Test
+    void emptyThemeVariablesRemoveTheOverrides() throws Exception {
+        mockMvc.perform(put("/admin/tenants/mytenant/theme/variables").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+
+        verify(tenants).setThemeVariables("mytenant", ThemeVariables.none());
     }
 
     @Test
@@ -311,6 +334,8 @@ class TenantsTest {
                         .contentType(MediaType.TEXT_PLAIN).content(".a { color: blue; }"))
                 .andExpect(status().isOk());
         verify(tenants).setCustomCss("mytenant", ".a { color: blue; }");
+        // The suite serves the theme from its cache
+        verify(themeCache).invalidateAll();
     }
 
     @Test

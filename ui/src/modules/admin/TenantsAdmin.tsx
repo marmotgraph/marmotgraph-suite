@@ -5,14 +5,13 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
 import { ConfigurationLock } from "../../components/ConfigurationNotices";
-import { useConfig } from "../../contexts/ConfigContext";
 import SaveButton from "../../components/SaveButton";
 import { DisabledHint } from "../../components/DisabledHint";
 import { iconSource } from "../../services/tools";
 import { useUserGroups } from "../../hooks/useUserGroups";
 import { UserGroupChecklist } from "./UserGroupPicker";
 import {
-  Colors,
+  COLOR_GROUP,
   defineTenant,
   deleteTenant,
   definitionOf,
@@ -24,7 +23,6 @@ import {
   Login,
   MAX_ICON_LENGTH,
   MODE_SPECIFIC_IMAGES,
-  setColors,
   setCustomCss,
   setFont,
   setSpaceRestriction,
@@ -34,15 +32,43 @@ import {
   TENANT_NAME_PATTERN,
   TenantDefinition,
   TenantImage,
+  ThemeVariables,
+  setThemeVariables,
   uploadImage,
 } from "../../services/tenants";
 
-const COLOR_GROUP_LABELS: Record<string, string> = {
-  brandColors: "Brand colors",
-  greys: "Greys",
-  blacks: "Blacks",
-  stateColors: "State colors",
-  linkColors: "Link colors",
+const VARIABLE_GROUP_LABELS: Record<string, string> = {
+  colors: "Colors",
+  sizes: "Sizes",
+};
+
+/** What the theme variables are used for (as documented by the core) - variables the core adds later show their name only. */
+const VARIABLE_DESCRIPTIONS: Record<string, string> = {
+  accent: "Selections, highlights and the active navigation",
+  accentTint: "Backgrounds of selected elements",
+  link: "Links",
+  linkHover: "Links while hovered",
+  focus: "The edge of a focused control",
+  focusRing: "The ring around a focused control",
+  action: "Primary (dark) action buttons",
+  page: "The background of the page",
+  surface: "Cards, panels and dialogs",
+  surfaceSubtle: "Subtle backgrounds within a surface",
+  hover: "Rows of lists while hovered",
+  navHover: "Entries of the navigation while hovered",
+  neutralHover: "Neutral elements while hovered",
+  icon: "Icons",
+  border: "Borders",
+  borderStrong: "The edge of controls",
+  borderSubtle: "Borders of nested elements",
+  text: "Titles and emphasized text",
+  textBody: "Body text",
+  textMuted: "Secondary text",
+  textFaint: "Hints and placeholders",
+  radiusControl: "The corner radius of controls",
+  radiusCard: "The corner radius of cards",
+  radiusPanel: "The corner radius of panels",
+  radiusCanvas: "The corner radius of canvases",
 };
 
 const IMAGE_LABELS: Record<TenantImage, string> = {
@@ -228,9 +254,14 @@ function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; 
             <FontForm font={tenant.theme.font} modify={modify} />
           </ConfigurationLock>
         </Tab>
-        <Tab eventKey="colors" title="Colors">
+        <Tab eventKey="variables" title="Theme variables">
           <ConfigurationLock>
-            <ColorsForm colors={tenant.theme.colors} modify={modify} />
+            <ThemeVariablesForm
+              variables={tenant.theme.variables}
+              resolved={tenant.resolvedVariables}
+              defaultTenant={tenant.defaultTenant}
+              modify={modify}
+            />
           </ConfigurationLock>
         </Tab>
         <Tab eventKey="images" title="Images">
@@ -260,7 +291,7 @@ function TenantDetails({ tenant, modify, onDelete }: Readonly<{ tenant: Tenant; 
         </Tab>
         <Tab eventKey="resultingCss" title="Resulting CSS">
           <pre className="admin-code admin-resulting-css">{tenant.css}</pre>
-          <Form.Text muted>The stylesheet the core provides for the tenant - generated from its font, colors and custom CSS.</Form.Text>
+          <Form.Text muted>The stylesheet the core provides for the tenant - generated from its font, theme variables and custom CSS.</Form.Text>
         </Tab>
       </Tabs>
     </div>
@@ -586,43 +617,88 @@ function pickerValue(color: string | null | undefined): string | undefined {
   return match ? `#${match[1]}` : undefined;
 }
 
-function ColorsForm({ colors: initial, modify }: Readonly<{ colors: Colors; modify: Modify }>) {
-  const [draft, setDraft] = useState<Colors>(initial);
-  const change = (group: string, color: string, value: string) =>
-    setDraft({ ...draft, [group]: { ...draft[group], [color]: value } });
-  const missing = Object.values(draft).some((group) => Object.values(group).some((v) => !v?.trim()));
+/** The CSS variable of a theme variable (e.g. "--mg-accent-tint" for "accentTint"). */
+function cssVariable(variable: string): string {
+  return `--mg-${variable.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+}
+
+/** The variables with a value - without the blank ones and the groups without any (they are inherited). */
+function overridden(variables: ThemeVariables): ThemeVariables {
+  return Object.fromEntries(
+    Object.entries(variables)
+      .map(([group, values]) => [group, Object.fromEntries(Object.entries(values).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim()]))])
+      .filter(([, values]) => Object.keys(values).length > 0),
+  );
+}
+
+/** The groups and variables to offer - the ones the core resolves (all of them) and the ones the tenant overrides. */
+function variableNames(own: ThemeVariables, resolved: ThemeVariables): [string, string[]][] {
+  const groups = [...new Set([...Object.keys(resolved), ...Object.keys(own)])];
+  return groups.map((group) => [group, [...new Set([...Object.keys(resolved[group] ?? {}), ...Object.keys(own[group] ?? {})])]]);
+}
+
+/**
+ * The theme variables the tenant overrides. An empty field is inherited - its placeholder shows the value which applies
+ * (from the default tenant or the built-in one of the core).
+ */
+function ThemeVariablesForm({
+  variables: initial,
+  resolved,
+  defaultTenant,
+  modify,
+}: Readonly<{ variables?: ThemeVariables; resolved?: ThemeVariables; defaultTenant: boolean; modify: Modify }>) {
+  const [draft, setDraft] = useState<ThemeVariables>(initial ?? {});
+  const change = (group: string, variable: string, value: string) =>
+    setDraft({ ...draft, [group]: { ...draft[group], [variable]: value } });
 
   return (
     <Form onSubmit={(e) => e.preventDefault()}>
-      {Object.entries(draft).map(([group, values]) => (
+      <p className="admin-transfer-hint">
+        Overrides the --mg-* variables the suite (and other clients of the core) style themselves with. Leave a field empty
+        to inherit its value {defaultTenant ? "built into the core" : "of the default tenant (or the one built into the core)"}.
+      </p>
+      {variableNames(draft, resolved ?? {}).map(([group, names]) => (
         <fieldset key={group} className="mb-3">
-          <legend className="admin-kicker">{COLOR_GROUP_LABELS[group] ?? group}</legend>
+          <legend className="admin-kicker">{VARIABLE_GROUP_LABELS[group] ?? group}</legend>
           <Row>
-            {Object.entries(values).map(([color, value]) => {
-              const picker = pickerValue(value);
+            {names.map((variable) => {
+              const value = draft[group]?.[variable] ?? "";
+              const inherited = value.trim() ? undefined : resolved?.[group]?.[variable];
+              const shown = value.trim() || inherited;
+              const picker = pickerValue(shown);
+              const id = `theme-variable-${group}-${variable}`;
               return (
-                <Col key={color} xs={12} sm={6} lg={4} className="mb-2">
-                  <Form.Label className="small mb-1">{color}</Form.Label>
+                <Col key={variable} xs={12} sm={6} lg={4} className="mb-2">
+                  <Form.Label htmlFor={id} className="small mb-0" title={VARIABLE_DESCRIPTIONS[variable]}>
+                    {VARIABLE_DESCRIPTIONS[variable] ?? variable}
+                  </Form.Label>
+                  <div className="admin-theme-variable-name">{cssVariable(variable)}</div>
                   <div className="d-flex align-items-center gap-2">
+                    {group === COLOR_GROUP && (
+                      <Form.Control
+                        type="color"
+                        size="sm"
+                        className="admin-color-picker"
+                        aria-label={`Pick ${cssVariable(variable)}`}
+                        disabled={!picker}
+                        title={picker ? "Pick a color" : "Only available for colors in the format #rrggbb(aa)"}
+                        value={picker ?? "#000000"}
+                        // Keeps the alpha channel of the previous value (the picker doesn't support it)
+                        onChange={(e) => change(group, variable, e.target.value + (shown?.trim().slice(7) ?? ""))}
+                      />
+                    )}
                     <Form.Control
-                      type="color"
-                      size="sm"
-                      className="admin-color-picker"
-                      disabled={!picker}
-                      title={picker ? "Pick a color" : "Only available for colors in the format #rrggbb(aa)"}
-                      value={picker ?? "#000000"}
-                      // Keeps the alpha channel of the previous value (the picker doesn't support it)
-                      onChange={(e) => change(group, color, e.target.value + (value?.trim().slice(7) ?? ""))}
-                    />
-                    <Form.Control
+                      id={id}
                       size="sm"
                       className="admin-code"
-                      isInvalid={!value?.trim()}
-                      value={value ?? ""}
-                      onChange={(e) => change(group, color, e.target.value)}
+                      placeholder={inherited ?? "Inherited"}
+                      value={value}
+                      onChange={(e) => change(group, variable, e.target.value)}
                     />
-                    {/* An inset shadow instead of the background to keep the checkerboard visible behind transparent colors */}
-                    <span className="admin-color-swatch" style={{ boxShadow: value ? `inset 0 0 0 1rem ${value}` : undefined }} />
+                    {group === COLOR_GROUP && (
+                      // An inset shadow instead of the background to keep the checkerboard visible behind transparent colors
+                      <span className="admin-color-swatch" style={{ boxShadow: shown ? `inset 0 0 0 1rem ${shown}` : undefined }} />
+                    )}
                   </div>
                 </Col>
               );
@@ -630,14 +706,12 @@ function ColorsForm({ colors: initial, modify }: Readonly<{ colors: Colors; modi
           </Row>
         </fieldset>
       ))}
-      {missing && <p className="text-danger small">All colors are required.</p>}
-      <SaveButton disabled={missing} onSave={() => modify((token, name) => setColors(token, name, draft))} />
+      <SaveButton onSave={() => modify((token, name) => setThemeVariables(token, name, overridden(draft)))} />
     </Form>
   );
 }
 
 function ImagesForm({ name, modify }: Readonly<{ name: string; modify: Modify }>) {
-  const { coreUrl } = useConfig();
   const [version, setVersion] = useState(() => Date.now());
   const variants: { image: TenantImage; darkMode: boolean; label: string }[] = (
     ["logo", "background", "favicon"] as TenantImage[]
@@ -663,7 +737,7 @@ function ImagesForm({ name, modify }: Readonly<{ name: string; modify: Modify }>
           <div className="admin-kicker mb-1">{label}</div>
           <div className={`admin-image-preview ${darkMode ? "admin-image-preview-dark" : ""}`}>
             <img
-              src={imageUrl(coreUrl, name, image, darkMode, version)}
+              src={imageUrl(name, image, darkMode, version)}
               alt={label}
               onError={(e) => (e.currentTarget.style.visibility = "hidden")}
               onLoad={(e) => (e.currentTarget.style.visibility = "visible")}
@@ -703,7 +777,7 @@ function CustomCssForm({ css: initial, modify }: Readonly<{ css: string; modify:
           value={css}
           onChange={(e) => setCss(e.target.value)}
         />
-        <Form.Text muted>Appended to the stylesheet generated from the font and colors of the tenant.</Form.Text>
+        <Form.Text muted>Appended to the stylesheet generated from the font and theme variables of the tenant.</Form.Text>
       </Form.Group>
       <SaveButton onSave={() => modify((token, name) => setCustomCss(token, name, css))} />
     </Form>
@@ -880,7 +954,7 @@ function CreateTenantModal({
             <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>
           </Form.Group>
           <DefinitionFields definition={definition} onChange={setDefinition} />
-          <Form.Text muted>The theme (font, colors, images) can be customized once the tenant is created.</Form.Text>
+          <Form.Text muted>The theme (font, theme variables, images) can be customized once the tenant is created.</Form.Text>
         </Form>
       </Modal.Body>
       <Modal.Footer>

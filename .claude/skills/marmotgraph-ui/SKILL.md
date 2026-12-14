@@ -26,7 +26,7 @@ If this skill and the Editor CSS disagree, follow the CSS and update the skill i
 
 Tenants can have their own style on top of this one (today: CSCS). The default style described here stays the default and is never changed for a tenant. Rules, tokens, and what is covered are in [cscs.md](cscs.md). When you add a color, a card, or an interactive state to an app, check whether the CSCS files need the matching override.
 
-The MarmotGraph theme is `ui/src/styles/tokens.css` (`--mg-*`). The shell, the editor list, the instance detail, the query builder, the visualizer, the modeler, statistics, and admin read those tokens. Home, tools, documentation, and the API screen still paint with literals. CSCS sets the tier-1 tokens from `ui/src/tenants/cscs/cscs.css`. Do not change a screen by editing a token it does not use yet, and do not change the default tokens to suit a tenant.
+The MarmotGraph theme is the `--mg-*` variables in the stylesheet of the tenant, which core generates and the suite serves (the UI defines no values of its own; defaults are in `src/main/resources/defaultTheme/variables.css` of core). The shell, the editor list, the instance detail, the query builder, the visualizer, the modeler, statistics, and admin read those tokens. Home, tools, documentation, and the API screen still paint with literals. CSCS sets the tier-1 tokens from `ui/src/tenants/cscs/cscs.css`. Do not change a screen by editing a token it does not use yet, and do not change the default tokens to suit a tenant. A new variable is added in core, not in the UI.
 
 ## Visual rules
 

@@ -6,15 +6,15 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 
 | Surface | Stylesheet | Reach for |
 | --- | --- | --- |
-| Page shell | `ui/src/App.css`, `ui/src/views/Layout.css` | `layout-container`, `layout-content`, `layout-main`. Colors come from `styles/tokens.css` |
+| Page shell | `ui/src/App.css`, `ui/src/views/Layout.css` | `layout-container`, `layout-content`, `layout-main`. Colors come from the theme variables (`--mg-*`) |
 | Sidebar | `ui/src/components/SidebarMG.css` | `SidebarMG`, `sidebar-nav-link` |
 | Page actions | `ui/src/components/composites/AppSubNav.tsx` | subnav `ctas`, `variant: "dark"`, `size: "sm"` |
 | Page actions from a view | `ui/src/contexts/SubNavActionsContext.tsx` | `useSubNavActions` when the action depends on view state or permissions |
-| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-preview`. Colors come from `styles/tokens.css` |
+| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-preview`. Colors come from the theme variables (`--mg-*`) |
 | Table | `ui/src/modules/query-builder/SharedQueries.css` | `shared-queries-table` |
 | Search | `ui/src/components/SearchBar.tsx` | `SearchBar` |
 | Filters | `InstanceFilterPanel`, `FilterPill`, `FilterPillsOverflow.css` | existing filter components |
-| Detail | `ui/src/modules/editor/InstanceDetail.css` | `instance-focus-panel`, `view-label`, `view-value`, `tag-badge`. Colors come from `styles/tokens.css` |
+| Detail | `ui/src/modules/editor/InstanceDetail.css` | `instance-focus-panel`, `view-label`, `view-value`, `tag-badge`. Colors come from the theme variables (`--mg-*`) |
 | Links | `ui/src/components/InstanceLinksPanel.css` | `instance-links-panel`, `type-group`, `link-item` |
 | Connectors | `InstanceDetail.css` (`.instance-link-edge`) | existing connector layer |
 | Breadcrumbs | `ui/src/components/Breadcrumbs/Breadcrumbs.css` | `breadcrumbs` |
@@ -24,17 +24,17 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 | Header sections | `ui/src/components/InstanceHeaderSection.css` (`InstanceHeaderSection.tsx`) | `instance-header-sections`, `instance-header-section` |
 | Comments | `ui/src/components/InstanceComments.css` (`InstanceComments.tsx`) | `instance-comments`, `comment-thread`, `comment-item` (on a field in the popup `field-comments-popover`) |
 | Contributed values | `ui/src/components/InstanceAlternatives.css` (`InstanceAlternatives.tsx`) | `instance-field-panel` (`InstanceDetail.css`), `instance-alternative` |
-| Query builder | `ui/src/modules/query-builder/QueryBuilder.css` | query tree and run panel. Colors come from `styles/tokens.css` |
+| Query builder | `ui/src/modules/query-builder/QueryBuilder.css` | query tree and run panel. Colors come from the theme variables (`--mg-*`) |
 | Visualizer | `ui/src/modules/visualizer/Visualizer.css` | graph chrome. The canvas reads the same tokens with `getComputedStyle`. Type colors stay data |
-| Modeler | `ui/src/modules/modeler/Modeler.css` | type list and type graph. Colors come from `styles/tokens.css` |
-| Statistics | `ui/src/modules/statistics/Statistics.css` | `statistics-card`, `statistics-table`, `statistics-compliance-bar`, `statistics-compliance-group--*`. Colors come from `styles/tokens.css` |
-| Admin | `ui/src/modules/admin/Admin.css` | admin and spaces. Colors come from `styles/tokens.css` |
+| Modeler | `ui/src/modules/modeler/Modeler.css` | type list and type graph. Colors come from the theme variables (`--mg-*`) |
+| Statistics | `ui/src/modules/statistics/Statistics.css` | `statistics-card`, `statistics-table`, `statistics-compliance-bar`, `statistics-compliance-group--*`. Colors come from the theme variables (`--mg-*`) |
+| Admin | `ui/src/modules/admin/Admin.css` | admin and spaces. Colors come from the theme variables (`--mg-*`) |
 | Unsaved | `ui/src/components/UnsavedInstancesPanel.css` | `unsaved-instances-panel` |
 | Footer | `ui/src/views/PoweredBy.tsx` | leave the credit line as it is |
 
 The values on this page are the default style. The CSCS tenant has its own tokens and overrides in `ui/src/tenants/cscs/` - see [cscs.md](cscs.md). Do not change the values here to suit a tenant.
 
-Default token values live in `ui/src/styles/tokens.css`. These tables are the default look. A screen that still uses a literal keeps that literal until its own pass. Do not retint it by editing a token.
+The `--mg-*` variables are not defined in the UI. Core generates them into the stylesheet of the tenant, and the suite serves it (`/api/tenants/{name}/theme/css`, cached on disk). Their default values are in `src/main/resources/defaultTheme/variables.css` of core; a tenant overrides them in admin > tenants > theme variables. These tables are the default look. A screen that still uses a literal keeps that literal until its own pass. Do not retint it by editing a token.
 
 ## Color
 

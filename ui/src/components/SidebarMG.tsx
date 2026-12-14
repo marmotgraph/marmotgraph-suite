@@ -77,10 +77,10 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
   const showModeler = modelerAvailable(functionalities);
   // The tools built on top of the graph - one entry per category with tools available to the user
   const toolCategories = useTools().categories ?? [];
-  const { coreUrl, tenant } = useConfig();
-  // The logo of the tenant (light mode) - the MarmotGraph logo is shown if the core can't provide it
+  const { tenant } = useConfig();
+  // The logo of the tenant (light mode) - the MarmotGraph logo is shown if there is none
   const [tenantLogoFailed, setTenantLogoFailed] = useState(false);
-  const logo = tenantLogoFailed ? marmotGraphLogo : imageUrl(coreUrl, tenant, "logo", false);
+  const logo = tenantLogoFailed ? marmotGraphLogo : imageUrl(tenant, "logo", false);
 
   // @ts-ignore
   return (

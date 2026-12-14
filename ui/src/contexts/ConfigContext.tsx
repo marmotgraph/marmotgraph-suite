@@ -24,21 +24,23 @@ export function ConfigProvider({ children }: Readonly<{ children: ReactNode }>) 
     // The outage page stays while the connection is checked again
     setError(undefined);
     setChecking(true);
+    // The tenant the user switched to (if any) - for the requests and the style
+    const selected = selectedTenant();
+    // The suite serves the stylesheet even while the core is unreachable (the last known one) - the outage page is
+    // styled with it as well
+    const stylesheet = applyTenantStylesheet(selected ?? DEFAULT_TENANT);
     fetchConfig()
       .then(async (backend) => {
-        // The tenant the user switched to (if any) - for the requests and the style
-        const selected = selectedTenant();
         setRequestTenant(selected);
         const loaded: AppConfig = { ...backend, tenant: selected ?? DEFAULT_TENANT };
-        applyTenantStylesheet(loaded.coreUrl, loaded.tenant);
         // Tenants with their own UI style (e.g. CSCS) get it before the UI is shown - everyone else keeps the default
-        await applyTenantUiStyle(loaded.tenant);
+        await Promise.all([stylesheet, applyTenantUiStyle(loaded.tenant)]);
         setOutage(undefined);
         setConfig(loaded);
       })
       .catch(async (e: Error) => {
         if (e instanceof ServiceUnavailableError) {
-          await applyTenantUiStyle(e.tenant);
+          await Promise.all([stylesheet, applyTenantUiStyle(e.tenant)]);
           setOutage(e);
         } else {
           setOutage(undefined);

@@ -37,12 +37,15 @@ be removed from a role on its own. Requires the permission to create or to delet
 
 ## Tenants
 
-Define the tenants of the core together with their branding - colors, font and custom stylesheet - and the spaces they
-cover. The `default` tenant can be customized like any other: whatever another tenant doesn't define is taken from it.
+Define the tenants of the core together with their branding - theme variables, font and custom stylesheet - and the
+spaces they cover. The `default` tenant can be customized like any other: whatever another tenant doesn't define is taken from it.
 Tenants can be deleted (after a confirmation) together with their theme and space restriction - except for `default`.
 Users who worked within a deleted tenant are switched to another one listed to them. Requires the permission to manage
 tenants.
 
+- **Theme variables** - the colors and corner radii (`--mg-*` CSS variables) the suite and other clients of the core
+  style themselves with, e.g. the accent, links, surfaces and text. Each is optional: an empty field inherits the value
+  of the `default` tenant or the built-in one of the core, which the field shows as placeholder.
 - **Login** - what the login page of the tenant offers: the login with username and password and either all identity
   providers of the realm or only the listed ones (by their alias in Keycloak, in the order given, optionally with an
   SVG icon). This only changes what the page shows - Keycloak still accepts every login of the realm. A tenant without a
@@ -90,7 +93,7 @@ tools and permissions after the database has been wiped or to transfer them to a
   cache). The types assigned to a space are not part of the export.
 - **Permissions** - the user groups of every role, global and per space.
 - **Tenants** - every tenant including the default one, with its definition (including the login configuration and
-  the visibility), theme (font, colors, custom stylesheet),
+  the visibility), theme (font, the theme variables the tenant overrides, custom stylesheet),
   images (logos, backgrounds and favicon) and space restriction. Tenants are imported after the spaces, so they can be
   restricted to spaces of the same file.
 - **Tools** - the categories with their icons and the tools with their user groups and tenants. Tools refer to their

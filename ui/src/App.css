@@ -1,3 +1,15 @@
+/*
+ * The theme variables (--mg-*) aren't defined by the UI: they come with the stylesheet of the tenant, which the core
+ * generates and the suite serves from its cache (see applyTenantStylesheet in services/tenants).
+ *
+ * Bootstrap bridge. Border color and radius follow the theme. Link color, body color, and the font on dialogs portaled
+ * to body are left to Bootstrap.
+ */
+:root {
+    --bs-border-color: var(--mg-border);
+    --bs-border-radius: var(--mg-radius-control);
+}
+
 /* Root container */
 #root {
     margin: 0;

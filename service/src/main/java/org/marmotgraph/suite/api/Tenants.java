@@ -1,13 +1,15 @@
 package org.marmotgraph.suite.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
 import org.marmotgraph.sdk.MarmotGraphClient;
-import org.marmotgraph.sdk.model.ColorScheme;
 import org.marmotgraph.sdk.model.LoginConfiguration;
 import org.marmotgraph.sdk.model.SpaceInformation;
+import org.marmotgraph.sdk.model.ThemeVariables;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
+import org.marmotgraph.suite.cache.ThemeCache;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,9 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,9 +35,10 @@ import java.util.regex.Pattern;
  * Manages the tenants of the MarmotGraph core (their definition and theme) - on behalf of the user who issued the
  * request (who needs the rights to manage tenants in the core for the modifications).
  * <p>
- * The core doesn't provide the font and colors of a tenant individually but only the stylesheet generated from them -
- * they are therefore parsed from this stylesheet (see {@link #theme(String)}).
+ * The core provides the theme variables of a tenant individually, but its font and custom CSS only as part of the
+ * stylesheet generated from them - they are therefore parsed from this stylesheet (see {@link #theme(String, ThemeVariables)}).
  */
+@AllArgsConstructor
 @AcrossTenants
 @RestController
 @RequestMapping("/admin/tenants")
@@ -51,30 +52,12 @@ public class Tenants {
 
     private static final Pattern TENANT_NAME = Pattern.compile("[A-Za-z0-9_-]+");
     private static final Pattern FONT_URL = Pattern.compile("@import\\s+url\\(([^)]*)\\)\\s*;");
-    private static final Pattern FONT_FAMILY = Pattern.compile("font-family\\s*:([^;]*);");
     private static final Pattern CSS_VARIABLE = Pattern.compile("(--[\\w-]+)\\s*:([^;]*);");
-    private static final String COLORS_BLOCK = ":root {";
-
+    private static final String VARIABLES_BLOCK = ":root {";
     /**
-     * The color scheme of the core (group -> color -> CSS variable of the generated stylesheet) - in the order of display.
+     * The variable of the stylesheet the core renders the font family of the font of the tenant into.
      */
-    static final Map<String, Map<String, String>> COLOR_VARIABLES = new LinkedHashMap<>();
-
-    static {
-        COLOR_VARIABLES.put("brandColors", colors("primary", "--brand-primary", "secondary", "--brand-secondary", "tertiary", "--brand-tertiary"));
-        COLOR_VARIABLES.put("greys", colors("grey200", "--grey-200", "grey300", "--grey-300", "grey400", "--grey-400", "grey500", "--grey-500",
-                "grey600", "--grey-600", "grey700", "--grey-700", "grey800", "--grey-800", "grey900", "--grey-900"));
-        COLOR_VARIABLES.put("blacks", colors("black05", "--black-05", "black06", "--black-06", "black07", "--black-07", "black08", "--black-08",
-                "black09", "--black-09", "black10", "--black-10"));
-        COLOR_VARIABLES.put("stateColors", colors("warning", "--state-warning", "info", "--state-info", "success", "--state-success", "error", "--state-error"));
-        COLOR_VARIABLES.put("linkColors", colors("defaultColor", "--link-default", "activeColor", "--link-active", "visitedColor", "--link-visited",
-                "disabledColor", "--link-disabled", "hoverColor", "--link-hover"));
-    }
-
-    /**
-     * The core (currently) misspells the variable of the secondary brand color - both spellings are accepted.
-     */
-    private static final Map<String, String> VARIABLE_ALIASES = Map.of("--brand-seconday", "--brand-secondary");
+    private static final String FONT_FAMILY_VARIABLE = "--mg-font-family";
 
     public enum Image {logo, background, favicon}
 
@@ -112,18 +95,23 @@ public class Tenants {
     }
 
     /**
-     * The customizations of a tenant - the colors are grouped as in the color scheme of the core (see {@link #COLOR_VARIABLES}).
+     * The customizations of a tenant.
+     *
+     * @param variables the theme variables the tenant overrides itself (grouped by the kind of their value as by the core) -
+     *                  the others fall back to the ones of the default tenant and the built-in ones of the core
      */
-    public record Theme(Font font, Map<String, Map<String, String>> colors, String customCss) {
+    public record Theme(Font font, ThemeVariables variables, String customCss) {
     }
 
     /**
-     * @param css      the resulting stylesheet of the tenant as provided by the core (generated from its theme)
-     * @param defaultTenant true for the default tenant - the fallback of the other tenants, which can not be restricted to spaces
+     * @param resolvedVariables all theme variables with the values which apply to the tenant - its own, the ones of the
+     *                          default tenant and the built-in ones of the core (e.g. to show what is inherited)
+     * @param css               the resulting stylesheet of the tenant as provided by the core (generated from its theme)
+     * @param defaultTenant     true for the default tenant - the fallback of the other tenants, which can not be restricted to spaces
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Tenant(String name, String title, String contactEmail, String copyright, Login login, List<UUID> visibility,
-                         String idNamespace, Theme theme, String css, boolean defaultTenant) {
+                         String idNamespace, Theme theme, ThemeVariables resolvedVariables, String css, boolean defaultTenant) {
     }
 
     /**
@@ -144,6 +132,11 @@ public class Tenants {
      */
     private static final String PRIVATE_SPACE_PREFIX = "private-";
 
+    /**
+     * Refreshed after every change of a theme - a change of the default tenant affects all others.
+     */
+    private final ThemeCache themeCache;
+
     @GetMapping
     public List<String> list(@AuthenticatedClient MarmotGraphClient client) {
         return client.tenants().list();
@@ -158,7 +151,8 @@ public class Tenants {
         org.marmotgraph.sdk.model.TenantDefinition definition = client.tenants().get(name);
         String css = client.tenants().getCss(name);
         return new Tenant(name, definition.title(), definition.contactEmail(), definition.copyright(), login(definition.login()),
-                visibility(definition.visibility()), definition.idNamespace(), theme(css), css, DEFAULT_TENANT.equals(name));
+                visibility(definition.visibility()), definition.idNamespace(), theme(css, client.tenants().getThemeVariables(name)),
+                client.tenants().getThemeVariables(name, true), css, DEFAULT_TENANT.equals(name));
     }
 
     /**
@@ -186,6 +180,7 @@ public class Tenants {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default tenant can't be deleted");
         }
         client.tenants().remove(name);
+        themeCache.invalidateAll();
     }
 
     @GetMapping("/{name}/spaceRestriction")
@@ -239,22 +234,26 @@ public class Tenants {
     public void setFont(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody Font font) {
         validateName(name);
         client.tenants().setFont(name, new org.marmotgraph.sdk.model.Font(font.url(), font.fontFamily()));
+        themeCache.invalidateAll();
     }
 
     /**
-     * Replaces the color scheme of the tenant - all colors of the scheme are required by the core (see {@link #COLOR_VARIABLES}).
+     * Replaces the theme variables the tenant overrides - the ones which aren't set (or blank) fall back to the default
+     * tenant. The core validates the values.
      */
-    @PutMapping("/{name}/theme/colors")
-    public void setColors(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name,
-                          @RequestBody Map<String, Map<String, String>> colors) {
+    @PutMapping("/{name}/theme/variables")
+    public void setThemeVariables(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name,
+                                  @RequestBody(required = false) ThemeVariables variables) {
         validateName(name);
-        client.tenants().setColors(name, colorScheme(colors));
+        client.tenants().setThemeVariables(name, variables != null ? variables : ThemeVariables.none());
+        themeCache.invalidateAll();
     }
 
     @PutMapping(value = "/{name}/theme/customCss", consumes = MediaType.TEXT_PLAIN_VALUE)
     public void setCustomCss(@AuthenticatedClient MarmotGraphClient client, @PathVariable String name, @RequestBody(required = false) String css) {
         validateName(name);
         client.tenants().setCustomCss(name, css != null ? css : "");
+        themeCache.invalidateAll();
     }
 
     /**
@@ -276,36 +275,32 @@ public class Tenants {
             case background -> client.tenants().setBackground(name, content, filename, contentType, darkMode);
             case favicon -> client.tenants().setFavicon(name, content, filename, contentType);
         }
+        themeCache.invalidateAll();
     }
 
     /**
-     * Parses the stylesheet generated by the core for a tenant - it consists of the font (an optional import and the
-     * font family), the colors (as variables of the ":root" block) and the custom CSS (anything after the colors).
+     * Parses the font and custom CSS from the stylesheet generated by the core for a tenant - it consists of the font
+     * import, the variables of the theme (the ":root" block, which contains the font family as well) and the custom CSS
+     * (anything after the variables).
      */
-    static Theme theme(String css) {
+    static Theme theme(String css, ThemeVariables variables) {
         String content = css != null ? css : "";
-        int colorsStart = content.indexOf(COLORS_BLOCK);
-        int colorsEnd = colorsStart >= 0 ? content.indexOf('}', colorsStart) : -1;
-        String fontPart = colorsStart >= 0 ? content.substring(0, colorsStart) : "";
-        String colorsPart = colorsEnd >= 0 ? content.substring(colorsStart, colorsEnd) : "";
-        String customCss = colorsEnd >= 0 ? content.substring(colorsEnd + 1).strip() : content.strip();
+        int variablesStart = content.indexOf(VARIABLES_BLOCK);
+        int variablesEnd = variablesStart >= 0 ? content.indexOf('}', variablesStart) : -1;
+        String fontPart = variablesStart >= 0 ? content.substring(0, variablesStart) : "";
+        String variablesPart = variablesEnd >= 0 ? content.substring(variablesStart, variablesEnd) : "";
+        String customCss = variablesEnd >= 0 ? content.substring(variablesEnd + 1).strip() : content.strip();
 
         Matcher url = FONT_URL.matcher(fontPart);
-        Matcher family = FONT_FAMILY.matcher(fontPart);
-        Font font = new Font(url.find() ? url.group(1).trim() : null, family.find() ? family.group(1).strip() : null);
-
-        Map<String, String> variables = new LinkedHashMap<>();
-        Matcher variable = CSS_VARIABLE.matcher(colorsPart);
-        while (variable.find()) {
-            variables.put(VARIABLE_ALIASES.getOrDefault(variable.group(1), variable.group(1)), variable.group(2).strip());
+        String fontFamily = null;
+        Matcher variable = CSS_VARIABLE.matcher(variablesPart);
+        while (fontFamily == null && variable.find()) {
+            if (FONT_FAMILY_VARIABLE.equals(variable.group(1))) {
+                fontFamily = variable.group(2).strip();
+            }
         }
-        Map<String, Map<String, String>> colors = new LinkedHashMap<>();
-        COLOR_VARIABLES.forEach((group, groupVariables) -> {
-            Map<String, String> values = new LinkedHashMap<>();
-            groupVariables.forEach((color, cssVariable) -> values.put(color, variables.get(cssVariable)));
-            colors.put(group, values);
-        });
-        return new Theme(font, colors, customCss);
+        Font font = new Font(url.find() ? url.group(1).trim() : null, fontFamily);
+        return new Theme(font, variables != null ? variables : ThemeVariables.none(), customCss);
     }
 
     /**
@@ -361,42 +356,6 @@ public class Tenants {
      */
     static List<UUID> visibility(List<UUID> visibility) {
         return visibility == null || visibility.isEmpty() ? null : visibility;
-    }
-
-    /**
-     * The color scheme for the core - all colors of the scheme are required (see {@link #COLOR_VARIABLES}).
-     */
-    private static ColorScheme colorScheme(Map<String, Map<String, String>> colors) {
-        COLOR_VARIABLES.forEach((group, variables) -> variables.keySet().forEach(color -> color(colors, group, color)));
-        return new ColorScheme(
-                new ColorScheme.BrandColors(color(colors, "brandColors", "primary"), color(colors, "brandColors", "secondary"),
-                        color(colors, "brandColors", "tertiary")),
-                new ColorScheme.Greys(color(colors, "greys", "grey200"), color(colors, "greys", "grey300"), color(colors, "greys", "grey400"),
-                        color(colors, "greys", "grey500"), color(colors, "greys", "grey600"), color(colors, "greys", "grey700"),
-                        color(colors, "greys", "grey800"), color(colors, "greys", "grey900")),
-                new ColorScheme.Blacks(color(colors, "blacks", "black05"), color(colors, "blacks", "black06"), color(colors, "blacks", "black07"),
-                        color(colors, "blacks", "black08"), color(colors, "blacks", "black09"), color(colors, "blacks", "black10")),
-                new ColorScheme.StateColors(color(colors, "stateColors", "warning"), color(colors, "stateColors", "info"),
-                        color(colors, "stateColors", "success"), color(colors, "stateColors", "error")),
-                new ColorScheme.LinkColors(color(colors, "linkColors", "defaultColor"), color(colors, "linkColors", "activeColor"),
-                        color(colors, "linkColors", "visitedColor"), color(colors, "linkColors", "disabledColor"),
-                        color(colors, "linkColors", "hoverColor")));
-    }
-
-    private static String color(Map<String, Map<String, String>> colors, String group, String color) {
-        String value = colors.getOrDefault(group, Map.of()).get(color);
-        if (value == null || value.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.format("The color %s.%s is missing", group, color));
-        }
-        return value.trim();
-    }
-
-    private static Map<String, String> colors(String... colorsAndVariables) {
-        Map<String, String> result = new LinkedHashMap<>();
-        for (int i = 0; i < colorsAndVariables.length; i += 2) {
-            result.put(colorsAndVariables[i], colorsAndVariables[i + 1]);
-        }
-        return result;
     }
 
 }

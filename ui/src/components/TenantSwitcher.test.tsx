@@ -37,7 +37,7 @@ describe("TenantSwitcher", () => {
     expect(current.querySelector(".tenant-switcher-item-id")?.textContent).toBe("acme");
     // The name of the default tenant isn't shown - only its title
     expect(screen.getByRole("button", { name: "MarmotGraph" }).querySelector(".tenant-switcher-item-id")).toBeNull();
-    expect(current.querySelector("img")?.getAttribute("src")).toBe("https://core.example.org/v4/tenants/acme/theme/logo?darkMode=false");
+    expect(current.querySelector("img")?.getAttribute("src")).toBe("/api/tenants/acme/theme/logo?darkMode=false");
     // Without a title, the name is shown
     fireEvent.click(screen.getByRole("button", { name: "other" }));
 

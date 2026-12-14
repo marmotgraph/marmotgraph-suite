@@ -6,6 +6,7 @@ import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.LoginConfiguration;
 import org.marmotgraph.sdk.model.TenantDefinition;
+import org.marmotgraph.sdk.model.ThemeVariables;
 import org.marmotgraph.sdk.model.RoleDefinition;
 import org.marmotgraph.sdk.model.RoleMapping;
 import org.marmotgraph.sdk.model.SpaceInformation;
@@ -24,6 +25,7 @@ import org.marmotgraph.sdk.resources.TenantsResource;
 import org.marmotgraph.sdk.resources.ToolsResource;
 import org.marmotgraph.sdk.resources.UserGroupsResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
+import org.marmotgraph.suite.cache.ThemeCache;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
 import org.marmotgraph.suite.spaces.SpaceCache;
 import org.mockito.Mockito;
@@ -70,7 +72,7 @@ class SettingsTransferTest {
     private static final UUID OWNERS = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID EVERYBODY = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A};
-    private static final String CSS = "@import url(https://fonts.example.org/inter.css);\nhtml * {\n font-family: Inter;\n}\n\n:root {\n --brand-primary: #000;\n}\n\n.custom { color: red; }";
+    private static final String CSS = "@import url(https://fonts.example.org/inter.css);\n\nhtml, body, html * {\n  font-family: var(--mg-font-family);\n}\n\n:root {\n  --mg-font-family: Inter;\n  --mg-accent: #000;\n}\n\n.custom { color: red; }";
 
     @EnableWebMvc
     @Import({SettingsTransfer.class, UserGroups.class, SpaceManagement.class, Permissions.class, Tenants.class, ToolsAdmin.class, ApiExceptionHandler.class,
@@ -79,6 +81,11 @@ class SettingsTransferTest {
         @Bean
         MarmotGraphClient marmotGraphClient() {
             return Mockito.mock(MarmotGraphClient.class);
+        }
+
+        @Bean
+        ThemeCache themeCache() {
+            return Mockito.mock(ThemeCache.class);
         }
 
         @Bean
@@ -132,6 +139,9 @@ class SettingsTransferTest {
         when(tenants.get("mytenant")).thenReturn(new TenantDefinition("My Tenant", null, null,
                 new LoginConfiguration(false, List.of(new LoginConfiguration.IdentityProvider("github", null))), List.of(EVERYBODY)));
         when(tenants.getCss(anyString())).thenReturn(CSS);
+        when(tenants.getThemeVariables(anyString())).thenReturn(ThemeVariables.none());
+        when(tenants.getThemeVariables("mytenant")).thenReturn(ThemeVariables.builder()
+                .colors(ThemeVariables.Colors.builder().accent("#3a6b20").build()).build());
         when(tenants.getSpaceRestriction("mytenant")).thenReturn(Optional.of(List.of("specified")));
         when(tenants.getLogo("mytenant", false)).thenReturn(Optional.of(PNG));
         when(tenants.getLogo(anyString(), eq(true))).thenReturn(Optional.empty());
@@ -173,6 +183,10 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tenants[1].visibility[0]").value("Everybody"))
                 .andExpect(jsonPath("$.tenants[1].theme.font.fontFamily").value("Inter"))
                 .andExpect(jsonPath("$.tenants[1].theme.customCss").value(".custom { color: red; }"))
+                // Only the theme variables the tenant overrides itself - not the inherited ones
+                .andExpect(jsonPath("$.tenants[1].theme.variables.colors.accent").value("#3a6b20"))
+                .andExpect(jsonPath("$.tenants[1].theme.variables.sizes").doesNotExist())
+                .andExpect(jsonPath("$.tenants[1].resolvedVariables").doesNotExist())
                 .andExpect(jsonPath("$.tenants[1].images.length()").value(2))
                 .andExpect(jsonPath("$.tenants[1].images[0].image").value("logo"))
                 .andExpect(jsonPath("$.tenants[1].images[0].darkMode").value(false))
@@ -241,7 +255,7 @@ class SettingsTransferTest {
                   ],
                   "tenants": [{"name": "mytenant", "title": "My Tenant", "login": {"localLogin": false, "identityProviders": [{"alias": "github"}]},
                     "visibility": ["Everybody"],
-                    "theme": {"font": {"fontFamily": "Inter"}, "colors": {"brandColors": {"primary": "#000"}}, "customCss": ".a {}"},
+                    "theme": {"font": {"fontFamily": "Inter"}, "variables": {"colors": {"accent": "#3a6b20"}, "sizes": {"radiusCard": "4px"}}, "customCss": ".a {}"},
                     "images": [{"image": "logo", "darkMode": false, "contentType": "image/png", "data": "%s"}],
                     "spaceRestriction": ["project"]}],
                   "tools": {
@@ -288,14 +302,15 @@ class SettingsTransferTest {
         order.verify(tenants).define(eq("mytenant"), argThat(definition -> definition.login().equals(new LoginConfiguration(false,
                 List.of(new LoginConfiguration.IdentityProvider("github", null)))) && definition.visibility().equals(List.of(EVERYBODY))));
         order.verify(tenants).setFont(eq("mytenant"), any());
+        order.verify(tenants).setThemeVariables("mytenant", ThemeVariables.builder()
+                .colors(ThemeVariables.Colors.builder().accent("#3a6b20").build())
+                .sizes(ThemeVariables.Sizes.builder().radiusCard("4px").build()).build());
         order.verify(tenants).setCustomCss("mytenant", ".a {}");
         order.verify(tenants).setLogo("mytenant", PNG, "logo.png", "image/png", false);
         order.verify(tenants).setSpaceRestriction("mytenant", List.of("project"));
         order.verify(setup).addUserGroups(RoleMapping.OWNER, "project", List.of(OWNERS));
         order.verify(tools).updateCategory(SEARCH, "Search", "<svg/>");
         order.verify(tools).createCategory("Dashboards", null);
-        // The incomplete color scheme is skipped since the core would reject it
-        verify(tenants, never()).setColors(anyString(), any());
         // Existing tools are matched by their name - tools without tenants are listed in all of them
         verify(tools).update(DATASET_SEARCH, new ToolSpecification("Dataset search", null, SEARCH, "https://search.example.org",
                 List.of(EVERYBODY)));

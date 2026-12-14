@@ -5,7 +5,7 @@ import { ConfigProvider, useConfig } from "./ConfigContext";
 import { setRequestTenant } from "../services/http";
 import { applyTenantStylesheet } from "../services/tenants";
 
-vi.mock("../services/tenants", () => ({ applyTenantStylesheet: vi.fn() }));
+vi.mock("../services/tenants", () => ({ applyTenantStylesheet: vi.fn(() => Promise.resolve()) }));
 vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../tenants/tenantStyles", () => ({ applyTenantUiStyle: vi.fn(async () => undefined) }));
 
@@ -176,6 +176,6 @@ describe("ConfigProvider", () => {
 
     expect(screen.getByText("Suite for Other")).toBeTruthy();
     expect(setRequestTenant).toHaveBeenCalledWith("Other");
-    expect(applyTenantStylesheet).toHaveBeenCalledWith("http://core", "Other");
+    expect(applyTenantStylesheet).toHaveBeenCalledWith("Other");
   });
 });

@@ -90,7 +90,7 @@ const BADGE_RADIUS = 7.5;
 const BADGE_OFFSET = 0.72;
 const LINK_COLOR = "#8793a5";
 
-/** Same hexes as the tokens. Used when the stylesheet is not on the page, so the drawing stays unchanged. */
+/** The default values of the theme variables. Used when the stylesheet of the tenant is not on the page. */
 const CHROME = {
   accent: "#5b5fc7",
   surface: "#fff",

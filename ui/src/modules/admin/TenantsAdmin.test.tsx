@@ -1,14 +1,22 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import TenantsAdmin from "./TenantsAdmin";
-import { defineTenant, deleteTenant, fetchSpaceRestriction, fetchTenant, fetchTenantNames, setSpaceRestriction, Tenant } from "../../services/tenants";
+import {
+  defineTenant,
+  deleteTenant,
+  fetchSpaceRestriction,
+  fetchTenant,
+  fetchTenantNames,
+  setSpaceRestriction,
+  setThemeVariables,
+  Tenant,
+} from "../../services/tenants";
 import { fetchUserGroups } from "../../services/userGroups";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../contexts/SubNavActionsContext", () => ({ useSubNavActions: vi.fn() }));
-vi.mock("../../contexts/ConfigContext", () => ({ useConfig: () => ({ coreUrl: "https://core.example.org" }) }));
 vi.mock("../../services/tenants", async (original) => ({
   ...(await original<object>()),
   fetchTenantNames: vi.fn(),
@@ -17,6 +25,7 @@ vi.mock("../../services/tenants", async (original) => ({
   deleteTenant: vi.fn(),
   fetchSpaceRestriction: vi.fn(),
   setSpaceRestriction: vi.fn(),
+  setThemeVariables: vi.fn(),
 }));
 vi.mock("../../services/userGroups", async (original) => ({
   ...(await original<object>()),
@@ -24,9 +33,9 @@ vi.mock("../../services/userGroups", async (original) => ({
 }));
 
 const tenant = (name: string, definition: Partial<Tenant> = {}): Tenant => ({
+  theme: { font: {}, variables: {}, customCss: "" },
   ...definition,
   name,
-  theme: { font: {}, colors: {}, customCss: "" },
   defaultTenant: name === "default",
 });
 
@@ -156,5 +165,27 @@ describe("TenantsAdmin", () => {
     fireEvent.click(saveOf(screen.getByLabelText("Everybody")));
 
     await waitFor(() => expect(defineTenant).toHaveBeenCalledWith("token", "acme", expect.objectContaining({ visibility: undefined })));
+  });
+
+  it("overrides theme variables and inherits the ones left empty", async () => {
+    vi.mocked(setThemeVariables).mockResolvedValue();
+    await openTab("Theme variables", "acme", {
+      theme: { font: {}, variables: { colors: { accent: "#3a6b20" } }, customCss: "" },
+      resolvedVariables: { colors: { accent: "#3a6b20", link: "#2563eb" }, sizes: { radiusCard: "8px" } },
+    });
+
+    const accent = screen.getByLabelText<HTMLInputElement>("Selections, highlights and the active navigation");
+    const link = screen.getByLabelText<HTMLInputElement>("Links");
+    expect(accent.value).toBe("#3a6b20");
+    // Inherited values are shown as placeholder
+    expect(link.value).toBe("");
+    expect(link.placeholder).toBe("#2563eb");
+    expect(screen.getByText("--mg-radius-card")).toBeTruthy();
+
+    fireEvent.change(accent, { target: { value: " " } });
+    fireEvent.change(screen.getByLabelText("The corner radius of cards"), { target: { value: " 4px " } });
+    fireEvent.click(saveOf(link));
+
+    await waitFor(() => expect(setThemeVariables).toHaveBeenCalledWith("token", "acme", { sizes: { radiusCard: "4px" } }));
   });
 });

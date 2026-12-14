@@ -6,9 +6,8 @@ import { useAvailableTenants } from "../contexts/TenantContext";
 import { imageUrl } from "../services/tenants";
 import { DEFAULT_TENANT, switchTenant, TenantOption } from "../services/tenantSelection";
 
-/** The (bright mode) logo of the tenant - the generic icon is shown if the core can't provide it. */
+/** The (bright mode) logo of the tenant - the generic icon is shown if there is none. */
 function TenantLogo({ name }: Readonly<{ name: string }>) {
-  const { coreUrl } = useConfig();
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -19,7 +18,7 @@ function TenantLogo({ name }: Readonly<{ name: string }>) {
   }
   return (
     <span className="tenant-switcher-logo" aria-hidden="true">
-      <img src={imageUrl(coreUrl, name, "logo", false)} alt="" onError={() => setFailed(true)} />
+      <img src={imageUrl(name, "logo", false)} alt="" onError={() => setFailed(true)} />
     </span>
   );
 }

@@ -11,6 +11,7 @@ import org.marmotgraph.sdk.model.UserGroup;
 import org.marmotgraph.sdk.model.UserGroupSpecification;
 import org.marmotgraph.suite.auth.AcrossTenants;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
+import org.marmotgraph.suite.cache.ThemeCache;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -143,6 +144,7 @@ public class SettingsTransfer {
     private final Permissions permissions;
     private final Tenants tenants;
     private final ToolsAdmin toolsAdmin;
+    private final ThemeCache themeCache;
 
     /**
      * Exports the settings of the given sections (all if none are given).
@@ -191,6 +193,8 @@ public class SettingsTransfer {
         if (selected.contains(Section.tenants) && document.tenants() != null) {
             document.tenants().stream().filter(Objects::nonNull).forEach(tenant -> results.add(run(Section.tenants, tenant.name(),
                     () -> importTenant(client, tenant, ids))));
+            // The images are uploaded to the core directly
+            themeCache.invalidateAll();
         }
         if (selected.contains(Section.permissions) && document.permissions() != null) {
             document.permissions().stream().filter(Objects::nonNull).forEach(definition -> results.add(run(Section.permissions, roleLabel(definition),
@@ -274,8 +278,10 @@ public class SettingsTransfer {
             if (theme.font() != null && (theme.font().url() != null || theme.font().fontFamily() != null)) {
                 tenants.setFont(client, tenant.name(), theme.font());
             }
-            if (completeColors(theme.colors())) {
-                tenants.setColors(client, tenant.name(), theme.colors());
+            // Replaces the overrides like the font and custom CSS - exports predating the theme variables (with a color
+            // scheme instead) don't contain any, the ones of the tenant are kept then
+            if (theme.variables() != null) {
+                tenants.setThemeVariables(client, tenant.name(), theme.variables());
             }
             if (theme.customCss() != null) {
                 tenants.setCustomCss(client, tenant.name(), theme.customCss());
@@ -288,17 +294,6 @@ public class SettingsTransfer {
         if (tenant.spaceRestriction() != null) {
             tenants.setSpaceRestriction(client, tenant.name(), new Tenants.SpaceRestriction(tenant.spaceRestriction()));
         }
-    }
-
-    /**
-     * If all colors of the scheme of the core are defined - the core only accepts complete color schemes. Exports of
-     * tenants without a color scheme of their own contain the defaults of the core (which are therefore set as well).
-     */
-    private static boolean completeColors(Map<String, Map<String, String>> colors) {
-        return colors != null && Tenants.COLOR_VARIABLES.entrySet().stream().allMatch(group -> {
-            Map<String, String> values = colors.get(group.getKey());
-            return values != null && group.getValue().keySet().stream().allMatch(color -> values.get(color) != null && !values.get(color).isBlank());
-        });
     }
 
     private static void importImage(MarmotGraphClient client, String tenant, TenantImage image) {
@@ -459,7 +454,7 @@ public class SettingsTransfer {
     /**
      * The core doesn't provide the type of the images of a tenant - it is therefore derived from their content.
      */
-    static String contentType(byte[] content) {
+    public static String contentType(byte[] content) {
         Map<String, Predicate<byte[]>> signatures = new LinkedHashMap<>();
         signatures.put("image/png", c -> startsWith(c, 0x89, 'P', 'N', 'G'));
         signatures.put("image/jpeg", c -> startsWith(c, 0xFF, 0xD8, 0xFF));

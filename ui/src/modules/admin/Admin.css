@@ -282,6 +282,15 @@
     padding: 0.15rem;
 }
 
+/* The CSS variable below the label of a theme variable */
+.admin-theme-variable-name {
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
+    margin-bottom: 0.25rem;
+    overflow-wrap: anywhere;
+}
+
 .admin-color-swatch {
     width: 1.5rem;
     height: 1.5rem;
