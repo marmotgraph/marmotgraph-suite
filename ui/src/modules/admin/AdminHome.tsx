@@ -9,7 +9,7 @@ import ImportExportAdmin from "./ImportExportAdmin";
 import MaintenanceAdmin from "./MaintenanceAdmin";
 import { AdminSection, adminSections } from "./adminSections";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
-import { ConfigurationReadOnlyNotice } from "../../components/ConfigurationNotices";
+import { ConfigurationSourceNotice } from "../../components/ConfigurationNotices";
 import "./Admin.css";
 
 const ELEMENTS: Record<AdminSection, React.ReactNode> = {
@@ -45,7 +45,7 @@ export default function AdminHome() {
 
   return (
     <div className="admin-home">
-      <ConfigurationReadOnlyNotice />
+      <ConfigurationSourceNotice />
       <Routes>
         {sections.map((section) => (
           <Route key={section} path={section} element={ELEMENTS[section]} />

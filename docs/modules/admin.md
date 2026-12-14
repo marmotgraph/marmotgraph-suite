@@ -12,7 +12,8 @@ repository. The Suite follows the mode the core runs in:
 - **Pull** - the configuration is applied from the repository and the core refuses changes through the API. The admin
   sections and the space settings show a notice with the branch and stay read-only: the configuration can still be
   inspected (and exported), but changes are made in the repository. Assigning types to spaces isn't affected.
-- **Bidirectional** - the configuration is applied from the repository and can be changed here as well. The changes
+- **Bidirectional** - the configuration is applied from the repository and can be changed here as well. The admin
+  sections and the space settings show a notice with the branch, so this mode is told apart from the database one. The changes
   are stored by the core right away, but they only reach the repository when they are synced: as long as the
   configuration has changes which aren't synced to the repository yet (no matter who made them), a bar above the page
   tells since when - new commits of the repository aren't applied until the changes are synced. **Sync to repository**

@@ -9,33 +9,48 @@ import { Timestamp } from "./Timestamp";
 import "./ConfigurationNotices.css";
 
 /**
- * Tells that the configuration is applied from a git repository and can't be changed here (PULL mode) - nothing is
- * shown in the other modes.
+ * Tells where the configuration of the configuration screens comes from if it isn't the default (the core's database):
+ * a git repository it is applied from and can't be changed here (PULL mode), or a git repository it is applied from
+ * and the changes made here can be synced back to (BIDIRECTIONAL mode).
  */
-export function ConfigurationReadOnlyNotice() {
-  const { mode, readOnly } = useConfigurationMode();
-  if (!readOnly) {
-    return null;
-  }
-  return (
-    <div className="configuration-notice configuration-notice--info" role="status">
-      <Lock size={16} aria-hidden="true" className="configuration-notice-icon" />
-      <div className="configuration-notice-text">
-        <strong>The configuration is read-only.</strong> It is applied from a git repository
-        {mode?.branch && (
-          <>
-            {" "}
-            (branch <code className="configuration-notice-branch">{mode.branch}</code>)
-          </>
-        )}
-        . Make changes there - they are applied automatically.
+export function ConfigurationSourceNotice() {
+  const { mode } = useConfigurationMode();
+  if (mode?.readOnly) {
+    return (
+      <div className="configuration-notice configuration-notice--info" role="status">
+        <Lock size={16} aria-hidden="true" className="configuration-notice-icon" />
+        <div className="configuration-notice-text">
+          <strong>The configuration is read-only.</strong> It is applied from a git repository
+          <Branch branch={mode.branch} />. Make changes there - they are applied automatically.
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+  if (mode?.mode === "BIDIRECTIONAL") {
+    return (
+      <div className="configuration-notice configuration-notice--info" role="status">
+        <GitBranch size={16} aria-hidden="true" className="configuration-notice-icon" />
+        <div className="configuration-notice-text">
+          <strong>The configuration is kept in a git repository.</strong> It is applied from the repository
+          <Branch branch={mode.branch} /> and the changes made here can be synced back to it.
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+function Branch({ branch }: Readonly<{ branch: string | null }>) {
+  return branch ? (
+    <>
+      {" "}
+      (branch <code className="configuration-notice-branch">{branch}</code>)
+    </>
+  ) : null;
 }
 
 /**
- * Disables the controls within while the configuration is read-only (see ConfigurationReadOnlyNotice) - they stay
+ * Disables the controls within while the configuration is read-only (see ConfigurationSourceNotice) - they stay
  * visible so the configuration can still be inspected.
  */
 export function ConfigurationLock({ children }: Readonly<{ children: React.ReactNode }>) {

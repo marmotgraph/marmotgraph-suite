@@ -6,7 +6,7 @@ import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { MANAGE_SPACE, spaceManagementAvailable, useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { useSubNavActions } from "../../contexts/SubNavActionsContext";
 import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
-import { ConfigurationLock, ConfigurationReadOnlyNotice } from "../../components/ConfigurationNotices";
+import { ConfigurationLock, ConfigurationSourceNotice } from "../../components/ConfigurationNotices";
 import { ManagedSpace } from "../../services/spaces";
 import { canManagePermissions } from "../admin/RoleUserGroups";
 import { AddSpaceModal } from "./SpaceModals";
@@ -54,7 +54,7 @@ export default function SpacesHome() {
 
   return (
     <div className="admin-home">
-      <ConfigurationReadOnlyNotice />
+      <ConfigurationSourceNotice />
       {error && <Alert variant="danger">{error}</Alert>}
       <Routes>
         <Route

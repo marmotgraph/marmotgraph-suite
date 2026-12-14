@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ConfigurationLock, ConfigurationReadOnlyNotice, UnsyncedConfigurationBar } from "./ConfigurationNotices";
+import { ConfigurationLock, ConfigurationSourceNotice, UnsyncedConfigurationBar } from "./ConfigurationNotices";
 import { ConfigurationModeContextForTests } from "../contexts/ConfigurationModeContext";
 import { useGlobalFunctionalities } from "../hooks/useGlobalFunctionalities";
 import { ConfigurationMode, pushConfiguration } from "../services/configuration";
@@ -31,15 +31,22 @@ beforeEach(() => {
   vi.mocked(useGlobalFunctionalities).mockReturnValue(["PUSH_CONFIGURATION"]);
 });
 
-describe("ConfigurationReadOnlyNotice", () => {
+describe("ConfigurationSourceNotice", () => {
   it("tells that the configuration comes from the repository in the pull mode", () => {
-    renderWith(PULL, <ConfigurationReadOnlyNotice />);
+    renderWith(PULL, <ConfigurationSourceNotice />);
     expect(screen.getByRole("status")).toHaveTextContent("The configuration is read-only.");
     expect(screen.getByText("main")).toBeInTheDocument();
   });
 
-  it.each([undefined, SYNCED, { ...SYNCED, mode: "DATABASE" as const, branch: null }])("is hidden otherwise (%o)", (mode) => {
-    renderWith(mode, <ConfigurationReadOnlyNotice />);
+  it.each([SYNCED, UNSYNCED])("tells that the configuration is kept in the repository in the bidirectional mode (%o)", (mode) => {
+    renderWith(mode, <ConfigurationSourceNotice />);
+    expect(screen.getByRole("status")).toHaveTextContent("The configuration is kept in a git repository.");
+    expect(screen.getByRole("status")).toHaveTextContent("can be synced back to it");
+    expect(screen.getByText("main")).toBeInTheDocument();
+  });
+
+  it.each([undefined, { ...SYNCED, mode: "DATABASE" as const, branch: null }])("is hidden otherwise (%o)", (mode) => {
+    renderWith(mode, <ConfigurationSourceNotice />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
