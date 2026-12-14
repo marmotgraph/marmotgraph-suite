@@ -53,6 +53,25 @@
     background-color: var(--mg-surface);
 }
 
+/* The outcome of "Sync now" - on a line of its own below the text */
+.configuration-notice-result {
+    flex-basis: 100%;
+    padding-left: 26px;
+    overflow-wrap: anywhere;
+}
+
+.configuration-notice-result--error {
+    color: var(--mg-danger);
+}
+
+.configuration-notice-reload {
+    padding: 0;
+    vertical-align: baseline;
+    font-size: inherit;
+    color: inherit;
+    text-decoration: underline;
+}
+
 .configuration-notice-hint {
     font-size: var(--mg-text-md);
     color: var(--mg-text-muted);

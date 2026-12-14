@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ConfigurationLock, ConfigurationSourceNotice, UnsyncedConfigurationBar } from "./ConfigurationNotices";
 import { ConfigurationModeContextForTests } from "../contexts/ConfigurationModeContext";
 import { useGlobalFunctionalities } from "../hooks/useGlobalFunctionalities";
-import { ConfigurationMode, pushConfiguration } from "../services/configuration";
+import { ConfigurationMode, pushConfiguration, syncConfiguration } from "../services/configuration";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
@@ -12,6 +12,7 @@ vi.mock("../hooks/useGlobalFunctionalities", () => ({ useGlobalFunctionalities: 
 vi.mock("../services/configuration", async (original) => ({
   ...(await original<object>()),
   pushConfiguration: vi.fn(),
+  syncConfiguration: vi.fn(),
 }));
 
 const PULL: ConfigurationMode = { mode: "PULL", readOnly: true, branch: "main", unsavedChangesSince: null };
@@ -28,7 +29,7 @@ function renderWith(mode: ConfigurationMode | undefined, children: React.ReactNo
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useGlobalFunctionalities).mockReturnValue(["PUSH_CONFIGURATION"]);
+  vi.mocked(useGlobalFunctionalities).mockReturnValue(["PUSH_CONFIGURATION", "SYNC_CONFIGURATION"]);
 });
 
 describe("ConfigurationSourceNotice", () => {
@@ -48,6 +49,51 @@ describe("ConfigurationSourceNotice", () => {
   it.each([undefined, { ...SYNCED, mode: "DATABASE" as const, branch: null }])("is hidden otherwise (%o)", (mode) => {
     renderWith(mode, <ConfigurationSourceNotice />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
+
+describe("ConfigurationSourceNotice - sync now", () => {
+  it.each([PULL, SYNCED])("applies the repository right away (%o)", async (mode) => {
+    vi.mocked(syncConfiguration).mockResolvedValue({ commit: "def4567890", applied: true, error: null });
+    renderWith(mode, <ConfigurationSourceNotice />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText(/Applied commit/)).toBeInTheDocument();
+    expect(screen.getByText("def4567")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload to see the changes" })).toBeInTheDocument();
+    expect(syncConfiguration).toHaveBeenCalledWith("token");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("tells if the configuration is up to date already", async () => {
+    vi.mocked(syncConfiguration).mockResolvedValue({ commit: "abc1234567", applied: false, error: null });
+    renderWith(PULL, <ConfigurationSourceNotice />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText(/Up to date with the repository/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reload to see the changes" })).not.toBeInTheDocument();
+  });
+
+  it("reports why the repository couldn't be applied", async () => {
+    vi.mocked(syncConfiguration).mockResolvedValue({ commit: "abc1234567", applied: false, error: "Unknown user group 'curators'" });
+    renderWith(PULL, <ConfigurationSourceNotice />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText(/Unknown user group 'curators'/)).toBeInTheDocument();
+  });
+
+  it("is hidden while there are unsynced changes - they would block the new commits", () => {
+    renderWith(UNSYNCED, <ConfigurationSourceNotice />);
+    expect(screen.queryByRole("button", { name: "Sync now" })).not.toBeInTheDocument();
+  });
+
+  it("is hidden for users who can't sync the configuration", () => {
+    vi.mocked(useGlobalFunctionalities).mockReturnValue(["PUSH_CONFIGURATION"]);
+    renderWith(PULL, <ConfigurationSourceNotice />);
+    expect(screen.queryByRole("button", { name: "Sync now" })).not.toBeInTheDocument();
   });
 });
 

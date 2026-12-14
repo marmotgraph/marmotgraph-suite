@@ -24,6 +24,18 @@ export interface ConfigurationPushResult {
   changes: { path: string; change: string }[];
 }
 
+export interface ConfigurationSyncResult {
+  /** The commit the configuration is synchronized with afterwards. */
+  commit: string | null;
+  /** If a new commit has been applied. */
+  applied: boolean;
+  /** Why the repository couldn't be checked or its commit couldn't be applied - null if it succeeded. */
+  error: string | null;
+}
+
+/** The global functionality required to apply the repository right away. */
+export const SYNC_CONFIGURATION = "SYNC_CONFIGURATION";
+
 /** The global functionality required to sync the configuration to the repository. */
 export const PUSH_CONFIGURATION = "PUSH_CONFIGURATION";
 
@@ -40,6 +52,14 @@ export function fetchConfigurationMode(accessToken: string): Promise<Configurati
  */
 export function pushConfiguration(accessToken: string, message?: string): Promise<ConfigurationPushResult> {
   return send("POST", "/api/configuration/push", "sync the configuration to the repository", accessToken, message ? { message } : {});
+}
+
+/**
+ * Checks the repository right away and applies a new commit instead of waiting for the periodic check (PULL and
+ * BIDIRECTIONAL mode) - a failure to apply it is reported in the result.
+ */
+export function syncConfiguration(accessToken: string): Promise<ConfigurationSyncResult> {
+  return send("POST", "/api/configuration/sync", "sync the configuration with the repository", accessToken);
 }
 
 /**

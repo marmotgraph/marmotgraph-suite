@@ -1,17 +1,24 @@
 import React, { useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
-import { GitBranch, Lock, Upload } from "lucide-react";
+import { GitBranch, Lock, RefreshCw, Upload } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useConfigurationMode } from "../contexts/ConfigurationModeContext";
 import { useGlobalFunctionalities } from "../hooks/useGlobalFunctionalities";
-import { hasUnsyncedChanges, PUSH_CONFIGURATION, pushConfiguration } from "../services/configuration";
+import {
+  ConfigurationSyncResult,
+  hasUnsyncedChanges,
+  PUSH_CONFIGURATION,
+  pushConfiguration,
+  SYNC_CONFIGURATION,
+  syncConfiguration,
+} from "../services/configuration";
 import { Timestamp } from "./Timestamp";
 import "./ConfigurationNotices.css";
 
 /**
  * Tells where the configuration of the configuration screens comes from if it isn't the default (the core's database):
  * a git repository it is applied from and can't be changed here (PULL mode), or a git repository it is applied from
- * and the changes made here can be synced back to (BIDIRECTIONAL mode).
+ * and the changes made here can be synced back to (BIDIRECTIONAL mode) - and lets the repository be applied right away.
  */
 export function ConfigurationSourceNotice() {
   const { mode } = useConfigurationMode();
@@ -23,6 +30,7 @@ export function ConfigurationSourceNotice() {
           <strong>The configuration is read-only.</strong> It is applied from a git repository
           <Branch branch={mode.branch} />. Make changes there - they are applied automatically.
         </div>
+        <SyncNow />
       </div>
     );
   }
@@ -34,10 +42,83 @@ export function ConfigurationSourceNotice() {
           <strong>The configuration is kept in a git repository.</strong> It is applied from the repository
           <Branch branch={mode.branch} /> and the changes made here can be synced back to it.
         </div>
+        {/* New commits aren't applied while there are unsynced changes - the UnsyncedConfigurationBar deals with them */}
+        {!hasUnsyncedChanges(mode) && <SyncNow />}
       </div>
     );
   }
   return null;
+}
+
+/**
+ * Lets the users who are allowed to (SYNC_CONFIGURATION) apply the repository right away instead of waiting for the
+ * periodic check - e.g. right after a commit.
+ */
+function SyncNow() {
+  const functionalities = useGlobalFunctionalities();
+  const { getAccessToken } = useAuth();
+  const { refresh } = useConfigurationMode();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ConfigurationSyncResult>();
+  const [error, setError] = useState<string>();
+  if (!functionalities?.includes(SYNC_CONFIGURATION)) {
+    return null;
+  }
+
+  const sync = async () => {
+    setBusy(true);
+    setResult(undefined);
+    setError(undefined);
+    try {
+      setResult(await syncConfiguration(await getAccessToken()));
+      refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const failure = error ?? result?.error;
+  return (
+    <>
+      <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={sync} disabled={busy}>
+        <RefreshCw size={14} aria-hidden="true" /> {busy ? "Syncing..." : "Sync now"}
+      </Button>
+      {failure && (
+        <div className="configuration-notice-result configuration-notice-result--error">
+          <strong>The repository couldn't be applied:</strong> {failure}
+        </div>
+      )}
+      {result && !failure && (
+        <div className="configuration-notice-result">
+          {result.applied ? (
+            <>
+              Applied commit <Commit commit={result.commit} /> of the repository.{" "}
+              <Button variant="link" size="sm" className="configuration-notice-reload" onClick={() => window.location.reload()}>
+                Reload to see the changes
+              </Button>
+            </>
+          ) : (
+            <>
+              Up to date with the repository
+              {result.commit && (
+                <>
+                  {" "}
+                  (commit <Commit commit={result.commit} />)
+                </>
+              )}
+              .
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Commit({ commit }: Readonly<{ commit: string | null }>) {
+  return commit ? <code className="configuration-notice-branch">{commit.slice(0, 7)}</code> : null;
 }
 
 function Branch({ branch }: Readonly<{ branch: string | null }>) {

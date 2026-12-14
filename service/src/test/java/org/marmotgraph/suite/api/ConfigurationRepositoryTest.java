@@ -6,6 +6,7 @@ import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.ConfigurationMode;
 import org.marmotgraph.sdk.model.ConfigurationPushResult;
+import org.marmotgraph.sdk.model.ConfigurationRepositoryStatus;
 import org.marmotgraph.sdk.resources.ConfigurationResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
@@ -109,6 +110,30 @@ class ConfigurationRepositoryTest {
         mockMvc.perform(post("/configuration/push").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("The changes can't be merged"));
+    }
+
+    @Test
+    void syncTellsWhetherANewCommitHasBeenApplied() throws Exception {
+        when(configuration.status()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
+        when(configuration.synchronize()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "def456")));
+
+        mockMvc.perform(post("/configuration/sync").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.commit").value("def456"))
+                .andExpect(jsonPath("$.applied").value(true))
+                .andExpect(jsonPath("$.error").doesNotExist());
+    }
+
+    @Test
+    void syncReportsWhyTheCommitCouldNotBeApplied() throws Exception {
+        when(configuration.status()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
+        when(configuration.synchronize()).thenReturn(ConfigurationRepositoryStatus.fromMap(
+                Map.of("configured", true, "syncedCommit", "abc123", "failedCommit", "def456", "error", "Unknown user group 'curators'")));
+
+        mockMvc.perform(post("/configuration/sync").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applied").value(false))
+                .andExpect(jsonPath("$.error").value("Unknown user group 'curators'"));
     }
 
 }

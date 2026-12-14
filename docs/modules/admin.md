@@ -21,6 +21,12 @@ repository. The Suite follows the mode the core runs in:
   is only shown with the global permission to sync the configuration (`PUSH_CONFIGURATION`). If git can't merge the
   changes with the branch, the conflict is reported and nothing is synced.
 
+The core checks the repository for new commits periodically. In the pull and the bidirectional mode, **Sync now** in
+the notice applies a new commit right away (e.g. right after committing to the repository) and tells which commit the
+configuration is at - or why it couldn't be applied. It is only shown with the global permission to synchronize the
+configuration (`SYNC_CONFIGURATION`), and not while there are changes which aren't synced to the repository yet: new
+commits aren't applied until those are synced.
+
 ## User groups
 
 A user group decides who is part of it by the user information of the identity provider: either every authenticated
