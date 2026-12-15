@@ -272,6 +272,22 @@
     color: var(--mg-text) !important;
 }
 
+/* A long user name is truncated so it leaves room for the collapse button instead of overflowing the sidebar */
+.sidebar-user-dropdown {
+    min-width: 0;
+}
+
+.sidebar-user-toggle-content {
+    min-width: 0;
+}
+
+.sidebar-user-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .sidebar-user-toggle::after {
     display: none !important;
 }

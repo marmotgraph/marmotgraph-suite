@@ -262,17 +262,17 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
         <div
           className={`sidebar-collapse-container ${isCollapsed ? "sidebar-collapse-container-collapsed" : "sidebar-collapse-container-expanded"}`}
         >
-          <Dropdown drop="up">
-            <Dropdown.Toggle as="div" className="sidebar-user-toggle">
+          <Dropdown drop="up" className="sidebar-user-dropdown">
+            <Dropdown.Toggle as="div" className="sidebar-user-toggle" title={isCollapsed ? undefined : userName}>
               <div
-                className="d-flex align-items-center"
+                className="d-flex align-items-center sidebar-user-toggle-content"
                 style={{ cursor: "pointer" }}
               >
                 <div className="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center sidebar-user-avatar">
                   {userName.charAt(0).toUpperCase()}
                 </div>
                 {!isCollapsed && (
-                  <span className="ms-2 text-dark fw-medium">
+                  <span className="ms-2 text-dark fw-medium sidebar-user-name">
                     {userName}
                   </span>
                 )}
@@ -280,9 +280,6 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
             </Dropdown.Toggle>
 
             <Dropdown.Menu>
-              <Dropdown.Item href="#/profile">Profile</Dropdown.Item>
-              <Dropdown.Item href="#/settings">Settings</Dropdown.Item>
-              <Dropdown.Divider />
               <Dropdown.Item
                 disabled={!logout}
                 title={logout ? undefined : "Logging out is not supported by the identity provider"}
