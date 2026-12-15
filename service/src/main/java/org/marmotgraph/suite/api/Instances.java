@@ -812,7 +812,8 @@ public class Instances {
 
     /**
      * Replaces the instance by the given JSON-LD document (as edited in the raw view of the editor) - the core rejects
-     * the request if the user is not allowed to edit the instance.
+     * the request if the user is not allowed to edit the instance. The "@id" of the document is dropped: the core would
+     * otherwise add it (the plain uuid) to the identifiers of the instance.
      *
      * @param id the uuid of the instance as known by the core
      * @return the instance as stored by the core (without the internal properties)
@@ -820,7 +821,9 @@ public class Instances {
     @PutMapping("/{id}/raw")
     public Map<String, Object> replaceRaw(@AuthenticatedClient MarmotGraphClient client, @PathVariable UUID id,
                                           @RequestBody Map<String, Object> payload) {
-        return withoutInternalProperties(client.instances().replace(id, payload));
+        Map<String, Object> document = new LinkedHashMap<>(payload);
+        document.remove("@id");
+        return withoutInternalProperties(client.instances().replace(id, document));
     }
 
     /**

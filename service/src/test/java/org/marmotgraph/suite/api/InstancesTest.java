@@ -781,6 +781,18 @@ class InstancesTest {
     }
 
     @Test
+    void replaceRawDropsTheIdOfTheDocument() throws Exception {
+        when(instancesResource.replace(Mockito.eq(RELEASED_ID), any())).thenReturn(instance(RELEASED_ID, DEVICE, Map.of(NAME, "Renamed")));
+
+        mockMvc.perform(put("/instances/" + RELEASED_ID + "/raw").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"@id\": \"" + RELEASED_ID + "\", \"@type\": \"" + DEVICE + "\", \"" + NAME + "\": \"Renamed\"}"))
+                .andExpect(status().isOk());
+
+        verify(instancesResource).replace(RELEASED_ID, Map.of("@type", DEVICE, NAME, "Renamed"));
+    }
+
+    @Test
     void replaceRawForwardsAForbiddenOfTheCore() throws Exception {
         when(instancesResource.replace(Mockito.eq(RELEASED_ID), any())).thenThrow(new MarmotGraphApiException(403, "Forbidden", null, null));
 
