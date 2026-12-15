@@ -1,14 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
-import { GitBranch, Lock, RefreshCw, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, GitBranch, Lock, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useConfigurationMode } from "../contexts/ConfigurationModeContext";
 import { useGlobalFunctionalities } from "../hooks/useGlobalFunctionalities";
 import {
+  ConfigurationPendingChange,
   ConfigurationSyncResult,
+  fetchConfigurationChanges,
   hasUnsyncedChanges,
   PUSH_CONFIGURATION,
   pushConfiguration,
+  revertConfiguration,
   SYNC_CONFIGURATION,
   syncConfiguration,
 } from "../services/configuration";
@@ -18,10 +21,12 @@ import "./ConfigurationNotices.css";
 /**
  * Tells where the configuration of the configuration screens comes from if it isn't the default (the core's database):
  * a git repository it is applied from and can't be changed here (PULL mode), or a git repository it is applied from
- * and the changes made here can be synced back to (BIDIRECTIONAL mode) - and lets the repository be applied right away.
+ * and the changes made here can be synced back to (BIDIRECTIONAL mode) - and lets the repository be applied right away,
+ * or the changes made here be synced to it.
  */
 export function ConfigurationSourceNotice() {
   const { mode } = useConfigurationMode();
+  const unsyncedChangesShown = useUnsyncedChangesShown();
   if (mode?.readOnly) {
     return (
       <div className="configuration-notice configuration-notice--info" role="status">
@@ -34,6 +39,10 @@ export function ConfigurationSourceNotice() {
       </div>
     );
   }
+  // One notice for both - where the configuration is kept and that the changes made here aren't synced yet
+  if (mode?.mode === "BIDIRECTIONAL" && unsyncedChangesShown) {
+    return <UnsyncedConfigurationNotice since={mode.unsavedChangesSince!} branch={mode.branch} />;
+  }
   if (mode?.mode === "BIDIRECTIONAL") {
     return (
       <div className="configuration-notice configuration-notice--info" role="status">
@@ -42,7 +51,7 @@ export function ConfigurationSourceNotice() {
           <strong>The configuration is kept in a git repository.</strong> It is applied from the repository
           <Branch branch={mode.branch} /> and the changes made here can be synced back to it.
         </div>
-        {/* New commits aren't applied while there are unsynced changes - the UnsyncedConfigurationBar deals with them */}
+        {/* New commits aren't applied while there are unsynced changes - they have to be synced to the repository first */}
         {!hasUnsyncedChanges(mode) && <SyncNow />}
       </div>
     );
@@ -143,34 +152,183 @@ export function ConfigurationLock({ children }: Readonly<{ children: React.React
   );
 }
 
-/**
- * Tells the users who are allowed to sync the configuration to the git repository (BIDIRECTIONAL mode) that it was
- * changed through the API and these changes aren't in the repository yet - and lets them sync them.
- */
-export function UnsyncedConfigurationBar() {
+/** If there are unsynced changes (BIDIRECTIONAL mode) and the user is allowed to sync them to the repository. */
+function useUnsyncedChangesShown(): boolean {
   const { mode } = useConfigurationMode();
-  return hasUnsyncedChanges(mode) ? <UnsyncedConfigurationBarForAdministrators since={mode!.unsavedChangesSince!} branch={mode!.branch} /> : null;
+  const functionalities = useGlobalFunctionalities();
+  return hasUnsyncedChanges(mode) && !!functionalities?.includes(PUSH_CONFIGURATION);
 }
 
-function UnsyncedConfigurationBarForAdministrators({ since, branch }: Readonly<{ since: string; branch: string | null }>) {
+/**
+ * Tells the users who are allowed to sync the configuration to the git repository that it was changed through the API
+ * and these changes aren't in the repository yet - lets them review the changes, sync them or (if they may apply the
+ * repository, SYNC_CONFIGURATION) revert them.
+ */
+function UnsyncedConfigurationNotice({ since, branch }: Readonly<{ since: string; branch: string | null }>) {
   const functionalities = useGlobalFunctionalities();
+  const [showChanges, setShowChanges] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  if (!functionalities?.includes(PUSH_CONFIGURATION)) {
-    return null;
-  }
+  const [reverting, setReverting] = useState(false);
   return (
-    <div className="configuration-notice configuration-notice--warning configuration-notice--bar" role="status">
+    <div className="configuration-notice configuration-notice--warning" role="status">
       <GitBranch size={16} aria-hidden="true" className="configuration-notice-icon" />
       <div className="configuration-notice-text">
-        <strong>Configuration not synced to git.</strong> It has been changed here since{" "}
-        <Timestamp value={since} fallback="recently" /> and these changes aren't in the git repository yet. New commits of
-        the repository aren't applied until they are synced.
+        <strong>Configuration not synced to git.</strong> It is kept in a git repository
+        <Branch branch={branch} /> and has been changed here since <Timestamp value={since} fallback="recently" /> -
+        these changes aren't in the repository yet. New commits of the repository aren't applied until they are synced.
       </div>
-      <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setSyncing(true)}>
-        <Upload size={14} aria-hidden="true" /> Sync to repository
-      </Button>
+      <div className="configuration-notice-actions">
+        <Button
+          variant="link"
+          size="sm"
+          className="configuration-notice-toggle"
+          aria-expanded={showChanges}
+          onClick={() => setShowChanges(!showChanges)}
+        >
+          {showChanges ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+          {showChanges ? "Hide changes" : "Show changes"}
+        </Button>
+        {functionalities?.includes(SYNC_CONFIGURATION) && (
+          <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setReverting(true)}>
+            <RotateCcw size={14} aria-hidden="true" /> Revert
+          </Button>
+        )}
+        <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setSyncing(true)}>
+          <Upload size={14} aria-hidden="true" /> Sync to repository
+        </Button>
+      </div>
+      {showChanges && <PendingChanges since={since} />}
       {syncing && <SyncConfigurationModal branch={branch} onClose={() => setSyncing(false)} />}
+      {reverting && <RevertConfigurationModal branch={branch} onClose={() => setReverting(false)} />}
     </div>
+  );
+}
+
+const CHANGE_LABELS: Record<ConfigurationPendingChange["change"], string> = {
+  ADDED: "Added",
+  MODIFIED: "Modified",
+  DELETED: "Deleted",
+};
+
+/** The files a sync would change, with their diff - loaded again whenever there are new changes (since moves on). */
+function PendingChanges({ since }: Readonly<{ since: string }>) {
+  const { getAccessToken } = useAuth();
+  const [changes, setChanges] = useState<ConfigurationPendingChange[]>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    setError(undefined);
+    getAccessToken()
+      .then(fetchConfigurationChanges)
+      .then((loaded) => current && setChanges(loaded))
+      .catch((e: unknown) => current && setError((e as Error).message));
+    return () => {
+      current = false;
+    };
+  }, [getAccessToken, since]);
+
+  if (error) {
+    return <div className="configuration-notice-result configuration-notice-result--error">{error}</div>;
+  }
+  if (!changes) {
+    return <div className="configuration-notice-result">Loading the changes…</div>;
+  }
+  if (changes.length === 0) {
+    return <div className="configuration-notice-result">The configuration matches the repository - there is nothing to sync.</div>;
+  }
+  return (
+    <ul className="configuration-changes" aria-label="Changes which aren't synced">
+      {changes.map((change) => (
+        <li key={change.path}>
+          <details className="configuration-change">
+            <summary>
+              <code className="configuration-change-path">{change.path}</code>
+              <span className={`configuration-change-kind configuration-change-kind--${change.change.toLowerCase()}`}>
+                {CHANGE_LABELS[change.change]}
+              </span>
+            </summary>
+            {change.diff === null ? (
+              <p className="configuration-change-binary">A binary file - no preview.</p>
+            ) : (
+              <Diff diff={change.diff} />
+            )}
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The hunks of a unified diff - added and removed lines are marked with + and - as well as with their color. */
+function Diff({ diff }: Readonly<{ diff: string }>) {
+  const lines = diff.endsWith("\n") ? diff.slice(0, -1).split("\n") : diff.split("\n");
+  return (
+    <pre className="configuration-diff">
+      {lines.map((line, index) => {
+        const kind = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : "context";
+        return (
+          <span key={index} className={`configuration-diff-line configuration-diff-line--${kind}`}>
+            {line}
+            {"\n"}
+          </span>
+        );
+      })}
+    </pre>
+  );
+}
+
+function RevertConfigurationModal({ branch, onClose }: Readonly<{ branch: string | null; onClose: () => void }>) {
+  const { getAccessToken } = useAuth();
+  const { refresh } = useConfigurationMode();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const revert = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const result = await revertConfiguration(await getAccessToken());
+      if (result.error) {
+        setError(result.error);
+        setBusy(false);
+        return;
+      }
+      refresh();
+      // The screens still show the reverted configuration
+      window.location.reload();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal show onHide={onClose} centered className="admin-modal">
+      <Modal.Header closeButton>
+        <Modal.Title>Revert the configuration</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {error && <Alert variant="danger">{error}</Alert>}
+        <p className="configuration-notice-hint">
+          The configuration is reset to the latest state of the repository
+          {branch ? (
+            <>
+              {" "}
+              (branch <code>{branch}</code>)
+            </>
+          ) : null}
+          . The changes made here which aren't synced are lost - also those of other administrators.
+        </p>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button variant="outline-secondary" onClick={onClose} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={revert} disabled={busy}>
+          {busy ? "Reverting..." : "Revert changes"}
+        </Button>
+      </Modal.Footer>
+    </Modal>
   );
 }
 

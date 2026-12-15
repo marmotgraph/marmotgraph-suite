@@ -7,8 +7,7 @@ import { SubNavActionsProvider } from "../contexts/SubNavActionsContext";
 import { MOBILE_VIEWPORT_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import { isEmbedded } from "../services/embedding";
 import EmbeddedBar from "./EmbeddedBar";
-import { UnsyncedConfigurationBar } from "../components/ConfigurationNotices";
-import { MaintenanceActivityBar } from "../components/MaintenanceActivityBar";
+import { MaintenanceActivityToast } from "../components/MaintenanceActivityToast";
 import "./Layout.css";
 
 interface LayoutProps {
@@ -71,8 +70,6 @@ export default function Layout({ subNav, children }: Readonly<LayoutProps>) {
 
         <div className={`d-flex flex-column layout-content${embedded ? " layout-content--embedded" : ""}`}>
           {embedded && <EmbeddedBar />}
-          <UnsyncedConfigurationBar />
-          <MaintenanceActivityBar />
           {effectiveSubNav && (
             <div className="layout-subnav-wrapper">
               <AppSubNav
@@ -87,6 +84,7 @@ export default function Layout({ subNav, children }: Readonly<LayoutProps>) {
           <div className="layout-footer-wrapper">
             <Footer />
           </div>
+          <MaintenanceActivityToast />
         </div>
       </div>
     </SubNavActionsProvider>

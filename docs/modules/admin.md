@@ -15,11 +15,14 @@ repository. The Suite follows the mode the core runs in:
 - **Bidirectional** - the configuration is applied from the repository and can be changed here as well. The admin
   sections and the space settings show a notice with the branch, so this mode is told apart from the database one. The changes
   are stored by the core right away, but they only reach the repository when they are synced: as long as the
-  configuration has changes which aren't synced to the repository yet (no matter who made them), a bar above the page
-  tells since when - new commits of the repository aren't applied until the changes are synced. **Sync to repository**
-  commits them (with you as the author and an optional commit message) and pushes them to the followed branch. The bar
-  is only shown with the global permission to sync the configuration (`PUSH_CONFIGURATION`). If git can't merge the
-  changes with the branch, the conflict is reported and nothing is synced.
+  configuration has changes which aren't synced to the repository yet (no matter who made them), the notice on the
+  configuration screens tells since when - new commits of the repository aren't applied until the changes are synced.
+  **Show changes** lists the files of the repository a sync would change, each with the changed lines. **Sync to
+  repository** commits them (with you as the author and an optional commit message) and pushes them to the followed
+  branch. **Revert** discards them instead and applies the latest state of the repository again - also the changes
+  of other administrators; it needs the global permission to synchronize the configuration (`SYNC_CONFIGURATION`).
+  The changes are only shown with the global permission to sync the configuration (`PUSH_CONFIGURATION`). If git
+  can't merge the changes with the branch, the conflict is reported and nothing is synced.
 
 The core checks the repository for new commits periodically. In the pull and the bidirectional mode, **Sync now** in
 the notice applies a new commit right away (e.g. right after committing to the repository) and tells which commit the

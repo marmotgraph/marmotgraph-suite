@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Button, Form, Modal, ProgressBar, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
 import { CircleCheck, Link2, Play } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMaintenanceStatus } from "../../contexts/MaintenanceStatusContext";
@@ -7,13 +7,12 @@ import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 import { useManagedSpaces } from "../../hooks/useManagedSpaces";
 import { ManagedSpace } from "../../services/spaces";
 import { Timestamp } from "../../components/Timestamp";
-import { activityProgress, activityTitle } from "../../components/MaintenanceActivityBar";
+import { activityProgress, activityTitle, ActivityProgressBar } from "../../components/MaintenanceActivityToast";
 import {
   ActivityState,
   followsMaintenance,
   MaintenanceActivity,
   MaintenanceStatus,
-  progressPercent,
   RESOLVE_RELATIONS,
   resolveRelations,
   Stage,
@@ -123,8 +122,6 @@ function Run({
   if (run.state === "IDLE") {
     return <p className="admin-space-empty">It hasn't run since the core was started.</p>;
   }
-  const counted = activity === "reindex" ? undefined : status[activity];
-  const percent = counted ? progressPercent(counted) : undefined;
   return (
     <div className="maintenance-run">
       {run.state === "RUNNING" && (
@@ -133,12 +130,7 @@ function Run({
             <span className="maintenance-run-title">{activityTitle(activity, status)}</span>
             <span className="admin-result-count">{activityProgress(activity, status)}</span>
           </div>
-          <ProgressBar
-            animated
-            now={percent ?? (activity === "reindex" ? 100 : 0)}
-            className="maintenance-run-bar"
-            aria-label={activityTitle(activity, status)}
-          />
+          <ActivityProgressBar activity={activity} status={status} />
         </div>
       )}
       <dl className="maintenance-run-facts">

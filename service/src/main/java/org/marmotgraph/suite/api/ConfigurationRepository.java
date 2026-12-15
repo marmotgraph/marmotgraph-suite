@@ -2,6 +2,7 @@ package org.marmotgraph.suite.api;
 
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.ConfigurationMode;
+import org.marmotgraph.sdk.model.ConfigurationPendingChange;
 import org.marmotgraph.sdk.model.ConfigurationPushResult;
 import org.marmotgraph.sdk.model.ConfigurationRepositoryStatus;
 import org.marmotgraph.suite.auth.AcrossTenants;
@@ -10,9 +11,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -54,6 +57,15 @@ public class ConfigurationRepository {
     }
 
     /**
+     * The changes made through the API which aren't saved in the configuration repository yet (BIDIRECTIONAL mode) -
+     * the changed files with their diff. Requires PUSH_CONFIGURATION.
+     */
+    @GetMapping("/changes")
+    public List<ConfigurationPendingChange> changes(@AuthenticatedClient MarmotGraphClient client) {
+        return client.configuration().changes();
+    }
+
+    /**
      * Saves the changes made through the API in the configuration repository (BIDIRECTIONAL mode) - requires
      * PUSH_CONFIGURATION. The core answers 409 if git can't merge them with the branch.
      */
@@ -64,12 +76,13 @@ public class ConfigurationRepository {
 
     /**
      * Checks the repository right away and applies a new commit (PULL and BIDIRECTIONAL mode) - requires
-     * SYNC_CONFIGURATION. In the BIDIRECTIONAL mode, the core doesn't apply new commits while there are unsaved changes.
+     * SYNC_CONFIGURATION. In the BIDIRECTIONAL mode, the core doesn't apply new commits while there are unsaved changes -
+     * force applies the repository anyway and discards them (reverts the configuration to the repository).
      */
     @PostMapping("/sync")
-    public SyncResponse sync(@AuthenticatedClient MarmotGraphClient client) {
+    public SyncResponse sync(@AuthenticatedClient MarmotGraphClient client, @RequestParam(value = "force", defaultValue = "false") boolean force) {
         String before = client.configuration().status().syncedCommit();
-        ConfigurationRepositoryStatus after = client.configuration().synchronize();
+        ConfigurationRepositoryStatus after = client.configuration().synchronize(force);
         String error = after.lastCheckError() != null ? after.lastCheckError() : after.failedCommit() != null ? after.error() : null;
         return new SyncResponse(after.syncedCommit(), !Objects.equals(before, after.syncedCommit()), error);
     }

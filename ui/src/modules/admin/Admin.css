@@ -663,11 +663,6 @@ legend.admin-kicker .admin-result-count {
     color: var(--mg-text);
 }
 
-.maintenance-run-bar {
-    height: 8px;
-    background-color: #e9ecef;
-}
-
 .maintenance-run-facts {
     display: grid;
     grid-template-columns: max-content 1fr;

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.ConfigurationMode;
+import org.marmotgraph.sdk.model.ConfigurationPendingChange;
 import org.marmotgraph.sdk.model.ConfigurationPushResult;
 import org.marmotgraph.sdk.model.ConfigurationRepositoryStatus;
 import org.marmotgraph.sdk.resources.ConfigurationResource;
@@ -26,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -84,6 +86,29 @@ class ConfigurationRepositoryTest {
     }
 
     @Test
+    void changesListTheUnsavedFilesWithTheirDiff() throws Exception {
+        when(configuration.changes()).thenReturn(List.of(new ConfigurationPendingChange("userGroups.json", "MODIFIED", "@@ -1 +1 @@\n-a\n+b\n")));
+
+        mockMvc.perform(get("/configuration/changes").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].path").value("userGroups.json"))
+                .andExpect(jsonPath("$[0].change").value("MODIFIED"))
+                .andExpect(jsonPath("$[0].diff").value("@@ -1 +1 @@\n-a\n+b\n"));
+    }
+
+    @Test
+    void aForcedSyncDiscardsTheUnsavedChanges() throws Exception {
+        when(configuration.status()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
+        when(configuration.synchronize(true)).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
+
+        mockMvc.perform(post("/configuration/sync").param("force", "true").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.commit").value("abc123"))
+                .andExpect(jsonPath("$.error").doesNotExist());
+        verify(configuration).synchronize(true);
+    }
+
+    @Test
     void pushForwardsTheCommitMessage() throws Exception {
         when(configuration.push("Add the curators")).thenReturn(new ConfigurationPushResult("abc123", List.of(new ConfigurationPushResult.Change("userGroups.json", "MODIFIED"))));
 
@@ -115,7 +140,7 @@ class ConfigurationRepositoryTest {
     @Test
     void syncTellsWhetherANewCommitHasBeenApplied() throws Exception {
         when(configuration.status()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
-        when(configuration.synchronize()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "def456")));
+        when(configuration.synchronize(false)).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "def456")));
 
         mockMvc.perform(post("/configuration/sync").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
@@ -127,7 +152,7 @@ class ConfigurationRepositoryTest {
     @Test
     void syncReportsWhyTheCommitCouldNotBeApplied() throws Exception {
         when(configuration.status()).thenReturn(ConfigurationRepositoryStatus.fromMap(Map.of("configured", true, "syncedCommit", "abc123")));
-        when(configuration.synchronize()).thenReturn(ConfigurationRepositoryStatus.fromMap(
+        when(configuration.synchronize(false)).thenReturn(ConfigurationRepositoryStatus.fromMap(
                 Map.of("configured", true, "syncedCommit", "abc123", "failedCommit", "def456", "error", "Unknown user group 'curators'")));
 
         mockMvc.perform(post("/configuration/sync").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))

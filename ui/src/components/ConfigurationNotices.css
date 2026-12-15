@@ -1,4 +1,4 @@
-/* Where the configuration is kept (git repository) - a notice on the configuration screens, a bar above the subnav */
+/* Where the configuration is kept (git repository) - a notice on the configuration screens */
 .configuration-notice {
     display: flex;
     align-items: flex-start;
@@ -23,13 +23,6 @@
     color: var(--mg-warning-fg);
 }
 
-/* Above the subnav - aligned with the gutter of the canvas */
-.configuration-notice--bar {
-    align-items: center;
-    flex-shrink: 0;
-    margin: 16px 24px 0;
-}
-
 .configuration-notice-icon {
     flex-shrink: 0;
     margin-top: 2px;
@@ -51,6 +44,129 @@
     gap: 6px;
     flex-shrink: 0;
     background-color: var(--mg-surface);
+}
+
+/* Several actions of a notice stay together when they wrap */
+.configuration-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.configuration-notice-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: var(--mg-text-md);
+    color: var(--mg-link);
+    text-decoration: none;
+}
+
+.configuration-notice-toggle:hover {
+    color: var(--mg-link-hover);
+}
+
+/* The changes which aren't synced - a file per row, its diff collapsed */
+.configuration-changes {
+    flex-basis: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.configuration-change {
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border-subtle);
+    border-radius: var(--mg-radius-control);
+    color: var(--mg-text-body);
+}
+
+.configuration-change summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.configuration-change summary:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: -2px;
+    border-radius: var(--mg-radius-control);
+}
+
+.configuration-change-path {
+    color: var(--mg-text);
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.configuration-change-kind {
+    padding: 1px 8px;
+    border-radius: var(--mg-radius-pill);
+    font-size: var(--mg-text-xs);
+    font-weight: 600;
+}
+
+.configuration-change-kind--added {
+    color: var(--mg-success-fg);
+    background-color: var(--mg-success-bg);
+}
+
+.configuration-change-kind--modified {
+    color: var(--mg-warning-fg);
+    background-color: var(--mg-warning-bg);
+}
+
+.configuration-change-kind--deleted {
+    color: var(--mg-danger);
+    background-color: color-mix(in srgb, var(--mg-danger) 10%, var(--mg-surface));
+}
+
+.configuration-change-binary {
+    margin: 0;
+    padding: 6px 10px 8px;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-muted);
+}
+
+.configuration-diff {
+    max-height: 320px;
+    margin: 0;
+    padding: 6px 0;
+    overflow: auto;
+    border-top: 1px solid var(--mg-border-subtle);
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-xs);
+    line-height: 1.5;
+}
+
+.configuration-diff-line {
+    display: block;
+    padding: 0 10px;
+    white-space: pre;
+}
+
+.configuration-diff-line--hunk {
+    color: var(--mg-text-muted);
+}
+
+.configuration-diff-line--added {
+    color: var(--mg-success-fg);
+    background-color: var(--mg-success-bg);
+}
+
+.configuration-diff-line--removed {
+    color: var(--mg-danger);
+    background-color: color-mix(in srgb, var(--mg-danger) 10%, var(--mg-surface));
 }
 
 /* The outcome of "Sync now" - on a line of its own below the text */
@@ -83,10 +199,4 @@
     margin: 0;
     padding: 0;
     border: 0;
-}
-
-@media (max-width: 767.98px) {
-    .configuration-notice--bar {
-        margin: 12px 16px 0;
-    }
 }

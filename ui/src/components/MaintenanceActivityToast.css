@@ -1,0 +1,86 @@
+/* The running background activities - a toast in the bottom right corner (colors from ConfigurationNotices.css) */
+.maintenance-activity-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    /* Below the unsaved instances rail (1040) - it stays reachable */
+    z-index: 1030;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    border-radius: var(--mg-radius-card);
+    box-shadow: var(--mg-shadow-menu);
+}
+
+.maintenance-activity-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.maintenance-activity-list li + li {
+    margin-top: 8px;
+}
+
+/* The progress of an activity - in the toast and on the maintenance itself */
+.maintenance-activity-bar {
+    height: 8px;
+    background-color: #e9ecef;
+}
+
+.maintenance-activity-list .maintenance-activity-bar {
+    height: 6px;
+    margin-top: 4px;
+}
+
+.maintenance-activity-progress {
+    font-variant-numeric: tabular-nums;
+}
+
+/* The link goes on a line of its own below the activities, aligned with their text */
+.maintenance-activity-link {
+    flex-basis: 100%;
+    padding-left: 26px;
+    font-size: var(--mg-text-md);
+    color: var(--mg-link);
+}
+
+.maintenance-activity-link:hover {
+    color: var(--mg-link-hover);
+}
+
+.maintenance-activity-link:focus-visible {
+    outline: 2px solid var(--mg-link);
+    outline-offset: 2px;
+}
+
+.maintenance-activity-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin: -2px -4px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--mg-radius-control);
+    background: transparent;
+    color: inherit;
+}
+
+.maintenance-activity-dismiss:hover {
+    background-color: var(--mg-neutral-hover);
+}
+
+.maintenance-activity-dismiss:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: 1px;
+}
+
+@media (max-width: 767.98px) {
+    .maintenance-activity-toast {
+        right: 16px;
+        bottom: 16px;
+    }
+}

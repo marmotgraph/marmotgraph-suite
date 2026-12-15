@@ -1,7 +1,7 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { MaintenanceActivityBar } from "./MaintenanceActivityBar";
+import { MaintenanceActivityToast } from "./MaintenanceActivityToast";
 import { MaintenanceStatusContextForTests } from "../contexts/MaintenanceStatusContext";
 import { MaintenanceStatus } from "../services/maintenance";
 
@@ -15,13 +15,13 @@ function renderAt(path: string, status: MaintenanceStatus | undefined) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <MaintenanceStatusContextForTests value={{ status, refresh: vi.fn() }}>
-        <MaintenanceActivityBar />
+        <MaintenanceActivityToast />
       </MaintenanceStatusContextForTests>
     </MemoryRouter>,
   );
 }
 
-describe("MaintenanceActivityBar", () => {
+describe("MaintenanceActivityToast", () => {
   it.each([undefined, IDLE])("is hidden while nothing runs (%o)", (status) => {
     renderAt("/editor", status);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -38,6 +38,9 @@ describe("MaintenanceActivityBar", () => {
     expect(bar).toHaveTextContent("1,000 of 4,000 instances · 25%");
     expect(bar).toHaveTextContent("Inferring all instances");
     expect(bar).toHaveTextContent("Preparing…");
+    const [validation, inference] = screen.getAllByRole("listitem");
+    expect(within(validation).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    expect(within(inference).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
     expect(bar).toHaveClass("configuration-notice--info");
     expect(screen.getByRole("link", { name: "View maintenance" })).toHaveAttribute("href", "/admin/maintenance");
   });
@@ -55,4 +58,27 @@ describe("MaintenanceActivityBar", () => {
     renderAt("/admin/maintenance", { ...IDLE, reindex: { state: "RUNNING", stages: [], results: [] } });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("can be dismissed until another activity starts", () => {
+    const validating: MaintenanceStatus = { ...IDLE, validation: { state: "RUNNING", space: null, total: 10, processed: 1 } };
+    const { rerender } = render(<Toast status={validating} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    rerender(<Toast status={{ ...validating, validation: { ...validating.validation, processed: 5 } }} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    rerender(<Toast status={{ ...validating, reindex: { state: "RUNNING", stages: [], results: [] } }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Reindexing the graph");
+  });
 });
+
+function Toast({ status }: Readonly<{ status: MaintenanceStatus }>) {
+  return (
+    <MemoryRouter initialEntries={["/editor"]}>
+      <MaintenanceStatusContextForTests value={{ status, refresh: vi.fn() }}>
+        <MaintenanceActivityToast />
+      </MaintenanceStatusContextForTests>
+    </MemoryRouter>
+  );
+}

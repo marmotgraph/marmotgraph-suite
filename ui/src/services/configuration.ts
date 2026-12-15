@@ -24,6 +24,15 @@ export interface ConfigurationPushResult {
   changes: { path: string; change: string }[];
 }
 
+/** A file of the repository a sync would change - a change made through the API which isn't synced yet. */
+export interface ConfigurationPendingChange {
+  /** The path of the file within the repository, e.g. "userGroups.json". */
+  path: string;
+  change: "ADDED" | "MODIFIED" | "DELETED";
+  /** The changed lines as the hunks of a unified diff - null for a binary file (e.g. an image). */
+  diff: string | null;
+}
+
 export interface ConfigurationSyncResult {
   /** The commit the configuration is synchronized with afterwards. */
   commit: string | null;
@@ -54,12 +63,25 @@ export function pushConfiguration(accessToken: string, message?: string): Promis
   return send("POST", "/api/configuration/push", "sync the configuration to the repository", accessToken, message ? { message } : {});
 }
 
+/** The changes which aren't synced to the repository yet (BIDIRECTIONAL mode) - requires PUSH_CONFIGURATION. */
+export function fetchConfigurationChanges(accessToken: string): Promise<ConfigurationPendingChange[]> {
+  return getJson("/api/configuration/changes", "the changes of the configuration", accessToken);
+}
+
 /**
  * Checks the repository right away and applies a new commit instead of waiting for the periodic check (PULL and
  * BIDIRECTIONAL mode) - a failure to apply it is reported in the result.
  */
 export function syncConfiguration(accessToken: string): Promise<ConfigurationSyncResult> {
   return send("POST", "/api/configuration/sync", "sync the configuration with the repository", accessToken);
+}
+
+/**
+ * Applies the repository again and discards the changes which aren't synced to it yet (BIDIRECTIONAL mode) - requires
+ * SYNC_CONFIGURATION.
+ */
+export function revertConfiguration(accessToken: string): Promise<ConfigurationSyncResult> {
+  return send("POST", "/api/configuration/sync?force=true", "revert the configuration to the repository", accessToken);
 }
 
 /**

@@ -1,10 +1,11 @@
-import React from "react";
-import { Activity } from "lucide-react";
+import React, { useState } from "react";
+import { Activity, X } from "lucide-react";
+import { ProgressBar } from "react-bootstrap";
 import { Link, useLocation } from "react-router-dom";
 import { useMaintenanceStatus } from "../contexts/MaintenanceStatusContext";
 import { MaintenanceActivity, MaintenanceStatus, progressPercent, runningActivities } from "../services/maintenance";
 import "./ConfigurationNotices.css";
-import "./MaintenanceActivityBar.css";
+import "./MaintenanceActivityToast.css";
 
 /** Where the activities are followed and started. */
 export const MAINTENANCE_PATH = "/admin/maintenance";
@@ -40,21 +41,41 @@ export function activityProgress(activity: MaintenanceActivity, status: Maintena
 }
 
 /**
- * Tells the users who may run the background activities on the graph (validation, inference, reindexing) that one of
- * them is running - on every screen but the maintenance itself, which shows the details.
+ * A bar with the progress of the running activity - filled while the graph is reindexed, which doesn't tell how far it
+ * has got, and empty while a counted activity is prepared.
  */
-export function MaintenanceActivityBar() {
+export function ActivityProgressBar({ activity, status }: Readonly<{ activity: MaintenanceActivity; status: MaintenanceStatus }>) {
+  const counted = activity === "reindex" ? undefined : status[activity];
+  const percent = counted ? progressPercent(counted) : undefined;
+  return (
+    <ProgressBar
+      animated
+      now={percent ?? (activity === "reindex" ? 100 : 0)}
+      className="maintenance-activity-bar"
+      aria-label={activityTitle(activity, status)}
+    />
+  );
+}
+
+/**
+ * Tells the users who may run the background activities on the graph (validation, inference, reindexing) that one of
+ * them is running - a small overlay in the bottom right corner of every screen but the maintenance itself, which shows
+ * the details. It can be dismissed until another activity starts.
+ */
+export function MaintenanceActivityToast() {
   const { status } = useMaintenanceStatus();
   const { pathname } = useLocation();
+  const [dismissed, setDismissed] = useState<string>();
   const running = runningActivities(status);
-  if (!status || running.length === 0 || pathname.startsWith(MAINTENANCE_PATH)) {
+  const key = running.join(",");
+  if (!status || running.length === 0 || pathname.startsWith(MAINTENANCE_PATH) || dismissed === key) {
     return null;
   }
   // Changes of instances are rejected while the graph is reindexed - worth a warning rather than an information
   const blocking = running.includes("reindex");
   return (
     <div
-      className={`configuration-notice configuration-notice--bar ${blocking ? "configuration-notice--warning" : "configuration-notice--info"}`}
+      className={`configuration-notice maintenance-activity-toast ${blocking ? "configuration-notice--warning" : "configuration-notice--info"}`}
       role="status"
     >
       <Activity size={16} aria-hidden="true" className="configuration-notice-icon" />
@@ -64,9 +85,13 @@ export function MaintenanceActivityBar() {
             <strong>{activityTitle(activity, status)}</strong>
             <span className="maintenance-activity-progress"> {activityProgress(activity, status)}</span>
             {activity === "reindex" && <span> - instances can't be changed until it has finished.</span>}
+            <ActivityProgressBar activity={activity} status={status} />
           </li>
         ))}
       </ul>
+      <button type="button" className="maintenance-activity-dismiss" aria-label="Dismiss" onClick={() => setDismissed(key)}>
+        <X size={14} aria-hidden="true" />
+      </button>
       <Link to={MAINTENANCE_PATH} className="maintenance-activity-link">
         View maintenance
       </Link>
