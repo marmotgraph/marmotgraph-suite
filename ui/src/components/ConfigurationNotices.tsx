@@ -51,8 +51,9 @@ export function ConfigurationSourceNotice() {
           <strong>The configuration is kept in a git repository.</strong> It is applied from the repository
           <Branch branch={mode.branch} /> and the changes made here can be synced back to it.
         </div>
-        {/* New commits aren't applied while there are unsynced changes - they have to be synced to the repository first */}
-        {!hasUnsyncedChanges(mode) && <SyncNow />}
+        {/* Applies the latest state of the repository also if it has been applied already - the unsynced changes of
+            others (which this user can't sync) are only discarded after a confirmation */}
+        {hasUnsyncedChanges(mode) ? <RevertButton branch={mode.branch} /> : <SyncNow force />}
       </div>
     );
   }
@@ -61,9 +62,10 @@ export function ConfigurationSourceNotice() {
 
 /**
  * Lets the users who are allowed to (SYNC_CONFIGURATION) apply the repository right away instead of waiting for the
- * periodic check - e.g. right after a commit.
+ * periodic check - e.g. right after a commit. Forced (BIDIRECTIONAL mode), the latest state of the repository is
+ * applied also if it has been applied already - e.g. to update to it after a failed or partial synchronization.
  */
-function SyncNow() {
+function SyncNow({ force = false }: Readonly<{ force?: boolean }>) {
   const functionalities = useGlobalFunctionalities();
   const { getAccessToken } = useAuth();
   const { refresh } = useConfigurationMode();
@@ -79,7 +81,8 @@ function SyncNow() {
     setResult(undefined);
     setError(undefined);
     try {
-      setResult(await syncConfiguration(await getAccessToken()));
+      const accessToken = await getAccessToken();
+      setResult(await (force ? revertConfiguration(accessToken) : syncConfiguration(accessToken)));
       refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -101,7 +104,7 @@ function SyncNow() {
       )}
       {result && !failure && (
         <div className="configuration-notice-result">
-          {result.applied ? (
+          {result.applied || force ? (
             <>
               Applied commit <Commit commit={result.commit} /> of the repository.{" "}
               <Button variant="link" size="sm" className="configuration-notice-reload" onClick={() => window.location.reload()}>
@@ -165,10 +168,8 @@ function useUnsyncedChangesShown(): boolean {
  * repository, SYNC_CONFIGURATION) revert them.
  */
 function UnsyncedConfigurationNotice({ since, branch }: Readonly<{ since: string; branch: string | null }>) {
-  const functionalities = useGlobalFunctionalities();
   const [showChanges, setShowChanges] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [reverting, setReverting] = useState(false);
   return (
     <div className="configuration-notice configuration-notice--warning" role="status">
       <GitBranch size={16} aria-hidden="true" className="configuration-notice-icon" />
@@ -188,18 +189,13 @@ function UnsyncedConfigurationNotice({ since, branch }: Readonly<{ since: string
           {showChanges ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
           {showChanges ? "Hide changes" : "Show changes"}
         </Button>
-        {functionalities?.includes(SYNC_CONFIGURATION) && (
-          <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setReverting(true)}>
-            <RotateCcw size={14} aria-hidden="true" /> Revert
-          </Button>
-        )}
+        <RevertButton branch={branch} />
         <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setSyncing(true)}>
           <Upload size={14} aria-hidden="true" /> Sync to repository
         </Button>
       </div>
       {showChanges && <PendingChanges since={since} />}
       {syncing && <SyncConfigurationModal branch={branch} onClose={() => setSyncing(false)} />}
-      {reverting && <RevertConfigurationModal branch={branch} onClose={() => setReverting(false)} />}
     </div>
   );
 }
@@ -274,6 +270,26 @@ function Diff({ diff }: Readonly<{ diff: string }>) {
         );
       })}
     </pre>
+  );
+}
+
+/**
+ * Discards the changes which aren't synced to the repository and applies its latest state - after a confirmation, for
+ * the users who are allowed to apply the repository (SYNC_CONFIGURATION).
+ */
+function RevertButton({ branch }: Readonly<{ branch: string | null }>) {
+  const functionalities = useGlobalFunctionalities();
+  const [reverting, setReverting] = useState(false);
+  if (!functionalities?.includes(SYNC_CONFIGURATION)) {
+    return null;
+  }
+  return (
+    <>
+      <Button variant="outline-dark" size="sm" className="configuration-notice-action" onClick={() => setReverting(true)}>
+        <RotateCcw size={14} aria-hidden="true" /> Revert
+      </Button>
+      {reverting && <RevertConfigurationModal branch={branch} onClose={() => setReverting(false)} />}
+    </>
   );
 }
 

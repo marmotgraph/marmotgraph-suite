@@ -62,9 +62,9 @@ describe("ConfigurationSourceNotice", () => {
 });
 
 describe("ConfigurationSourceNotice - sync now", () => {
-  it.each([PULL, SYNCED])("applies the repository right away (%o)", async (mode) => {
+  it("applies the repository right away", async () => {
     vi.mocked(syncConfiguration).mockResolvedValue({ commit: "def4567890", applied: true, error: null });
-    renderWith(mode, <ConfigurationSourceNotice />);
+    renderWith(PULL, <ConfigurationSourceNotice />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
 
@@ -72,6 +72,19 @@ describe("ConfigurationSourceNotice - sync now", () => {
     expect(screen.getByText("def4567")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload to see the changes" })).toBeInTheDocument();
     expect(syncConfiguration).toHaveBeenCalledWith("token");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("applies the latest state of the repository also if it has been applied already in the bidirectional mode", async () => {
+    vi.mocked(revertConfiguration).mockResolvedValue({ commit: "def4567890", applied: false, error: null });
+    renderWith(SYNCED, <ConfigurationSourceNotice />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText(/Applied commit/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload to see the changes" })).toBeInTheDocument();
+    expect(revertConfiguration).toHaveBeenCalledWith("token");
+    expect(syncConfiguration).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -94,10 +107,12 @@ describe("ConfigurationSourceNotice - sync now", () => {
     expect(await screen.findByText(/Unknown user group 'curators'/)).toBeInTheDocument();
   });
 
-  it("is hidden while there are unsynced changes - they would block the new commits", () => {
+  it("is replaced by the revert while there are unsynced changes the user can't sync", () => {
     vi.mocked(useGlobalFunctionalities).mockReturnValue(["SYNC_CONFIGURATION"]);
     renderWith(UNSYNCED, <ConfigurationSourceNotice />);
     expect(screen.queryByRole("button", { name: "Sync now" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Revert" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("The changes made here which aren't synced are lost");
   });
 
   it("is hidden for users who can't sync the configuration", () => {

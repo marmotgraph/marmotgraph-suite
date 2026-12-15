@@ -26,9 +26,10 @@ repository. The Suite follows the mode the core runs in:
 
 The core checks the repository for new commits periodically. In the pull and the bidirectional mode, **Sync now** in
 the notice applies a new commit right away (e.g. right after committing to the repository) and tells which commit the
-configuration is at - or why it couldn't be applied. It is only shown with the global permission to synchronize the
-configuration (`SYNC_CONFIGURATION`), and not while there are changes which aren't synced to the repository yet: new
-commits aren't applied until those are synced.
+configuration is at - or why it couldn't be applied. In the bidirectional mode, it applies the latest state of the
+repository also if it has been applied already. It is only shown with the global permission to synchronize the
+configuration (`SYNC_CONFIGURATION`). While there are changes which aren't synced to the repository yet, it is replaced
+by **Revert**, which discards them after a confirmation.
 
 ## User groups
 
