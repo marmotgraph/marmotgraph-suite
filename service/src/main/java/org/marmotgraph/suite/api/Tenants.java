@@ -167,7 +167,7 @@ public class Tenants {
         }
         client.tenants().define(name, new org.marmotgraph.sdk.model.TenantDefinition(definition.title(), definition.contactEmail(),
                 definition.copyright(), loginConfiguration(definition.login()), definition.visibility()));
-        // The title is cached along with the theme
+        // The title and copyright notice are cached along with the theme
         themeCache.invalidateAll();
     }
 

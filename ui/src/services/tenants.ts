@@ -238,13 +238,25 @@ export function tabTitle(tenantTitle: string): string {
  * rejects: the tab remains without title if the tenant has none or it can't be loaded.
  */
 export function applyTenantTitle(name: string): Promise<void> {
-  return fetch(`${themeUrl(name)}/title`)
+  return fetchTenantText(name, "title").then((title) => {
+    // The title of the tenant worked within might already apply
+    if (title && !document.title) {
+      document.title = tabTitle(title);
+    }
+  });
+}
+
+/**
+ * The copyright notice of the tenant (the one of the default tenant if it has none) - public, so it is shown before the
+ * login and while the core is unreachable as well. Undefined if there is none or it can't be loaded. Never rejects.
+ */
+export function fetchTenantCopyright(name: string): Promise<string | undefined> {
+  return fetchTenantText(name, "copyright");
+}
+
+/** A text of the public definition of the tenant as cached by the suite - undefined if there is none. Never rejects. */
+function fetchTenantText(name: string, text: "title" | "copyright"): Promise<string | undefined> {
+  return fetch(`${themeUrl(name)}/${text}`)
     .then((response) => (response.ok ? response.text() : undefined))
-    .then((title) => {
-      // The title of the tenant worked within might already apply
-      if (title && !document.title) {
-        document.title = tabTitle(title);
-      }
-    })
     .catch(() => undefined);
 }

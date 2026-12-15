@@ -23,13 +23,19 @@
 
 import { observer } from "mobx-react-lite";
 import React from "react";
+import marmotGraphLogo from "../assets/marmotgraph_dark.svg";
 
 const Copyright = observer(() => {
   return (
     <div
       className="powered-by d-flex align-items-center"
     >
-      <span className="me-2">Powered by MarmotGraph, 2024 - Present</span>
+      <span className="me-2 d-flex align-items-center">
+        Powered by
+        <a href="https://marmotgraph.org" target="_blank" rel="noopener noreferrer" className="ms-1 d-flex">
+          <img src={marmotGraphLogo} alt="MarmotGraph" className="powered-by-logo" />
+        </a>
+      </span>
     </div>
   );
 });

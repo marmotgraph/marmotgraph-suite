@@ -70,13 +70,15 @@ class ThemeCacheTest {
     }
 
     @Test
-    void theTitleIsTakenFromTheDefinitionOfTheTenant() {
-        when(tenants.get("acme")).thenReturn(new TenantDefinition("ACME", null, null, null, null, null));
+    void theTitleAndCopyrightAreTakenFromTheDefinitionOfTheTenant() {
+        when(tenants.get("acme")).thenReturn(new TenantDefinition("ACME", null, "© ACME", null, null, null));
         when(tenants.get("blank")).thenReturn(new TenantDefinition(" ", null, null, null, null, null));
         ThemeCache cache = cache();
 
         assertEquals("ACME", text(cache.get("acme", ThemeCache.Resource.TITLE)));
+        assertEquals("© ACME", text(cache.get("acme", ThemeCache.Resource.COPYRIGHT)));
         assertTrue(cache.get("blank", ThemeCache.Resource.TITLE).isEmpty());
+        assertTrue(cache.get("blank", ThemeCache.Resource.COPYRIGHT).isEmpty());
     }
 
     @Test

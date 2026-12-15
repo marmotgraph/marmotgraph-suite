@@ -80,6 +80,26 @@
     color: var(--mg-icon);
 }
 
+/* The copyright notice of the tenant centered in the footer, "Powered by" on the right */
+.footer-mg {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+
+.footer-mg .tenant-copyright {
+    grid-column: 2;
+}
+
+.footer-mg .powered-by:not(.tenant-copyright) {
+    grid-column: 3;
+    justify-self: end;
+}
+
+.powered-by-logo {
+    height: 1.6rem;
+}
+
 .table-mg {
     background-color: var(--mg-surface);
     cursor: pointer;

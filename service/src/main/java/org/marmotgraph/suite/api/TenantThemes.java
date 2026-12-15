@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 /**
- * The theme of the tenants (stylesheet, images and title) as provided by the core - served by the suite from its cache (see
+ * The theme of the tenants (stylesheet, images, title and copyright notice) as provided by the core - served by the suite from its cache (see
  * {@link ThemeCache}) so the UI keeps its style while the core is unreachable. The paths are the ones of the core.
  * Publicly accessible like in the core - the outage page is styled with it as well.
  */
@@ -30,6 +30,7 @@ import java.util.Optional;
 public class TenantThemes {
 
     private static final MediaType TEXT_CSS = new MediaType("text", "css", StandardCharsets.UTF_8);
+    private static final MediaType TEXT_PLAIN = new MediaType("text", "plain", StandardCharsets.UTF_8);
 
     private final ThemeCache themeCache;
 
@@ -60,8 +61,19 @@ public class TenantThemes {
     @GetMapping("/title")
     @SecurityRequirements
     public ResponseEntity<byte[]> title(@PathVariable String name, WebRequest request) {
-        byte[] title = themeCache(name, ThemeCache.Resource.TITLE).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return respond(title, new MediaType("text", "plain", StandardCharsets.UTF_8), request);
+        return text(name, ThemeCache.Resource.TITLE, request);
+    }
+
+    /** The copyright notice of the tenant (the one of the default tenant if it has none) - not found if neither has one. */
+    @GetMapping("/copyright")
+    @SecurityRequirements
+    public ResponseEntity<byte[]> copyright(@PathVariable String name, WebRequest request) {
+        return text(name, ThemeCache.Resource.COPYRIGHT, request);
+    }
+
+    private ResponseEntity<byte[]> text(String name, ThemeCache.Resource resource, WebRequest request) {
+        byte[] content = themeCache(name, resource).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return respond(content, TEXT_PLAIN, request);
     }
 
     private ResponseEntity<byte[]> image(String name, ThemeCache.Resource resource, WebRequest request) {

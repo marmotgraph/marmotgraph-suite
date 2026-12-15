@@ -107,6 +107,16 @@ class TenantThemesTest {
     }
 
     @Test
+    void theCopyrightNoticeIsServedAsText() throws Exception {
+        when(themeCache.get("acme", ThemeCache.Resource.COPYRIGHT)).thenReturn(Optional.of("© ACME".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(get("/tenants/acme/theme/copyright"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "text/plain;charset=UTF-8"))
+                .andExpect(content().string("© ACME"));
+    }
+
+    @Test
     void withoutATitleItIsNotFound() throws Exception {
         when(themeCache.get(anyString(), any())).thenReturn(Optional.empty());
 

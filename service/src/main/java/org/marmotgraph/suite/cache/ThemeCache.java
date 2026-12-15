@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /**
  * The theme of the tenants as provided by the core - the stylesheet generated from their theme variables, font and
- * custom CSS, their images and their title. The UI is styled with them only. They are refreshed from the core periodically and kept
+ * custom CSS, their images, their title and copyright notice. The UI is styled with them only. They are refreshed from the core periodically and kept
  * on disk, so the UI keeps the last known theme of a tenant while the core is unreachable - also after a restart of
  * the suite.
  */
@@ -53,8 +53,9 @@ public class ThemeCache {
         LOGO_BRIGHT("logo-bright", tenants -> name -> tenants.getLogo(name, false)),
         FAVICON("favicon", tenants -> name -> tenants.getFavicon(name)),
         /** The title of the tenant (part of its public definition) - the browser tab is named after it */
-        TITLE("title", tenants -> name -> Optional.ofNullable(tenants.get(name).title()).filter(title -> !title.isBlank())
-                .map(title -> title.getBytes(StandardCharsets.UTF_8)));
+        TITLE("title", tenants -> name -> text(tenants.get(name).title())),
+        /** The copyright notice of the tenant (part of its public definition) - shown in the footer of the UI */
+        COPYRIGHT("copyright", tenants -> name -> text(tenants.get(name).copyright()));
 
         private final String fileName;
         private final Function<TenantsResource, Function<String, Optional<byte[]>>> fetch;
@@ -62,6 +63,10 @@ public class ThemeCache {
         Resource(String fileName, Function<TenantsResource, Function<String, Optional<byte[]>>> fetch) {
             this.fileName = fileName;
             this.fetch = fetch;
+        }
+
+        private static Optional<byte[]> text(String value) {
+            return Optional.ofNullable(value).filter(v -> !v.isBlank()).map(v -> v.getBytes(StandardCharsets.UTF_8));
         }
     }
 

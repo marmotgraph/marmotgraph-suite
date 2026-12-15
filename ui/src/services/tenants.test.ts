@@ -1,4 +1,11 @@
-import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle, imageUrl, stylesheetUrl } from "./tenants";
+import {
+  applyTenantFavicon,
+  applyTenantStylesheet,
+  applyTenantTitle,
+  fetchTenantCopyright,
+  imageUrl,
+  stylesheetUrl,
+} from "./tenants";
 
 describe("stylesheetUrl", () => {
   it("points to the stylesheet of the tenant served by the suite", () => {
@@ -132,5 +139,25 @@ describe("applyTenantTitle", () => {
     await applyTenantTitle("default");
 
     expect(document.title).toBe("");
+  });
+});
+
+describe("fetchTenantCopyright", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("provides the copyright notice of the tenant - undefined if there is none or it can't be loaded", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("© ACME"))
+      .mockResolvedValueOnce(new Response("", { status: 404 }))
+      .mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchTenantCopyright("acme")).resolves.toBe("© ACME");
+    expect(fetchMock).toHaveBeenCalledWith("/api/tenants/acme/theme/copyright");
+    await expect(fetchTenantCopyright("acme")).resolves.toBeUndefined();
+    await expect(fetchTenantCopyright("acme")).resolves.toBeUndefined();
   });
 });

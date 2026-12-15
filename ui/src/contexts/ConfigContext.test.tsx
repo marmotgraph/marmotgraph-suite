@@ -9,6 +9,7 @@ vi.mock("../services/tenants", () => ({
   applyTenantStylesheet: vi.fn(() => Promise.resolve()),
   applyTenantFavicon: vi.fn(),
   applyTenantTitle: vi.fn(() => Promise.resolve()),
+  fetchTenantCopyright: vi.fn(() => Promise.resolve(undefined)),
 }));
 vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../tenants/tenantStyles", () => ({ applyTenantUiStyle: vi.fn(async () => undefined) }));
