@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.model.LoginConfiguration;
+import org.marmotgraph.sdk.model.Property;
+import org.marmotgraph.sdk.model.PropertySpecification;
 import org.marmotgraph.sdk.model.TenantDefinition;
 import org.marmotgraph.sdk.model.ThemeVariables;
 import org.marmotgraph.sdk.model.RoleDefinition;
@@ -15,19 +17,27 @@ import org.marmotgraph.sdk.model.Tool;
 import org.marmotgraph.sdk.model.ToolCategory;
 import org.marmotgraph.sdk.model.ToolDefinition;
 import org.marmotgraph.sdk.model.ToolSpecification;
+import org.marmotgraph.sdk.model.TypeInformation;
+import org.marmotgraph.sdk.model.TypeSpecification;
 import org.marmotgraph.sdk.model.UserGroup;
 import org.marmotgraph.sdk.model.UserGroupSpecification;
+import org.marmotgraph.sdk.model.ValidationSchema;
 import org.marmotgraph.sdk.pagination.Page;
+import org.marmotgraph.sdk.resources.PropertiesResource;
 import org.marmotgraph.sdk.resources.SetupResource;
 import org.marmotgraph.sdk.resources.SpaceListOptions;
 import org.marmotgraph.sdk.resources.SpacesResource;
 import org.marmotgraph.sdk.resources.TenantsResource;
 import org.marmotgraph.sdk.resources.ToolsResource;
+import org.marmotgraph.sdk.resources.TypeListOptions;
+import org.marmotgraph.sdk.resources.TypesResource;
 import org.marmotgraph.sdk.resources.UserGroupsResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
 import org.marmotgraph.suite.cache.ThemeCache;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
 import org.marmotgraph.suite.spaces.SpaceCache;
+import org.marmotgraph.suite.types.FieldCache;
+import org.marmotgraph.suite.types.TypeCache;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -75,7 +85,7 @@ class SettingsTransferTest {
     private static final String CSS = "@import url(https://fonts.example.org/inter.css);\n\nhtml, body, html * {\n  font-family: var(--mg-font-family);\n}\n\n:root {\n  --mg-font-family: Inter;\n  --mg-accent: #000;\n}\n\n.custom { color: red; }";
 
     @EnableWebMvc
-    @Import({SettingsTransfer.class, UserGroups.class, SpaceManagement.class, Permissions.class, Tenants.class, ToolsAdmin.class, ApiExceptionHandler.class,
+    @Import({SettingsTransfer.class, UserGroups.class, SpaceManagement.class, Permissions.class, Tenants.class, ToolsAdmin.class, Modeler.class, ApiExceptionHandler.class,
             AuthenticatedClientResolver.class, ArgumentResolvers.class})
     static class TestConfig {
         @Bean
@@ -92,6 +102,16 @@ class SettingsTransferTest {
         SpaceCache spaceCache() {
             return Mockito.mock(SpaceCache.class);
         }
+
+        @Bean
+        TypeCache typeCache() {
+            return Mockito.mock(TypeCache.class);
+        }
+
+        @Bean
+        FieldCache fieldCache() {
+            return Mockito.mock(FieldCache.class);
+        }
     }
 
     @Autowired
@@ -102,6 +122,8 @@ class SettingsTransferTest {
     private TenantsResource tenants;
     private ToolsResource tools;
     private UserGroupsResource userGroups;
+    private TypesResource types;
+    private PropertiesResource properties;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -113,12 +135,16 @@ class SettingsTransferTest {
         tenants = Mockito.mock(TenantsResource.class);
         tools = Mockito.mock(ToolsResource.class);
         userGroups = Mockito.mock(UserGroupsResource.class);
+        types = Mockito.mock(TypesResource.class);
+        properties = Mockito.mock(PropertiesResource.class);
         when(client.withToken("theToken")).thenReturn(userClient);
         when(userClient.spaces()).thenReturn(spaces);
         when(userClient.setup()).thenReturn(setup);
         when(userClient.tenants()).thenReturn(tenants);
         when(userClient.tools()).thenReturn(tools);
         when(userClient.userGroups()).thenReturn(userGroups);
+        when(userClient.types()).thenReturn(types);
+        when(userClient.properties()).thenReturn(properties);
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
@@ -151,6 +177,8 @@ class SettingsTransferTest {
         when(tools.listCategories()).thenReturn(List.of(new ToolCategory(SEARCH, "Search", "<svg/>")));
         when(tools.listDefinitions()).thenReturn(List.of(new ToolDefinition(DATASET_SEARCH, "Dataset search", null,
                 new Tool.CategoryReference(SEARCH, "Search"), "https://search.example.org", List.of(EVERYBODY), List.of("mytenant"))));
+
+        mockTypes();
 
         mockMvc.perform(get("/admin/settings/export").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
                 .andExpect(status().isOk())
@@ -200,7 +228,128 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.tools.definitions[0].category").value("Search"))
                 .andExpect(jsonPath("$.tools.definitions[0].userGroups[0]").value("Everybody"))
                 .andExpect(jsonPath("$.tools.definitions[0].tenants[0]").value("mytenant"))
-                .andExpect(jsonPath("$.tools.definitions[0].id").doesNotExist());
+                .andExpect(jsonPath("$.tools.definitions[0].id").doesNotExist())
+                .andExpect(jsonPath("$.types.definitions.length()").value(2))
+                .andExpect(jsonPath("$.validationSchemas.length()").value(1));
+    }
+
+    private static final String DEVICE = "https://example.org/Device";
+    private static final String PERSON = "https://example.org/Person";
+    private static final String UNSPECIFIED = "https://example.org/Unspecified";
+    private static final String NAME = "https://schema.org/name";
+    private static final String OWNER = "https://example.org/owner";
+
+    /**
+     * A device (specified, with a property specified for it) owned by a person (only its property is specified) - and a
+     * type without any specification. The name is specified globally.
+     */
+    @SuppressWarnings("unchecked")
+    private void mockTypes() {
+        Page<TypeInformation> page = Mockito.mock(Page.class);
+        when(page.allItems()).thenAnswer(invocation -> Stream.of(type(DEVICE, NAME, OWNER, FieldCache.IDENTIFIER), type(PERSON, NAME),
+                type(UNSPECIFIED, NAME)));
+        when(types.list(any(TypeListOptions.class))).thenReturn(page);
+        when(types.getSpecification(anyString())).thenReturn(new TypeSpecification(null, null, null, null, null, false));
+        when(types.getSpecification(DEVICE)).thenReturn(new TypeSpecification("Device", null, "#ff0000", NAME, List.of(NAME), false));
+        when(properties.get(anyString())).thenReturn(Optional.empty());
+        when(properties.get(NAME)).thenReturn(Optional.of(new PropertySpecification("Name", null, null, null, null, null, null, null)));
+        when(properties.getForType(anyString(), anyString())).thenReturn(Optional.empty());
+        when(properties.getForType(OWNER, DEVICE)).thenReturn(Optional.of(new PropertySpecification("Owner", "Owned devices",
+                List.of(PERSON), null, null, null, true, 2)));
+        when(properties.getForType(NAME, PERSON)).thenReturn(Optional.of(new PropertySpecification(null, null, null, null, null, null, null, 1)));
+        // The core provides a specification with null values only if it is empty
+        when(properties.getForType(NAME, UNSPECIFIED)).thenReturn(Optional.of(new PropertySpecification(null, null, null, null, null, null, null, null)));
+        when(types.listValidationSchemas(anyString())).thenReturn(List.of());
+        when(types.listValidationSchemas(DEVICE)).thenReturn(List.of(new ValidationSchema("strict", Map.of("required", List.of(NAME)))));
+    }
+
+    private static TypeInformation type(String identifier, String... propertyIdentifiers) {
+        return new TypeInformation(identifier, null, null, null, null, null, null, null, Stream.of(propertyIdentifiers)
+                .map(property -> new Property(property, null, null, null, null, null, null, null, null, null)).toList(), null);
+    }
+
+    @Test
+    void exportContainsTheSpecifiedTypesAndTheirValidationSchemas() throws Exception {
+        mockTypes();
+
+        mockMvc.perform(get("/admin/settings/export").param("sections", "types", "validationSchemas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                // Types without any specification are left out
+                .andExpect(jsonPath("$.types.definitions.length()").value(2))
+                .andExpect(jsonPath("$.types.definitions[0].identifier").value(DEVICE))
+                .andExpect(jsonPath("$.types.definitions[0].specification.name").value("Device"))
+                .andExpect(jsonPath("$.types.definitions[0].specification.searchableProperties[0]").value(NAME))
+                // The identifiers of the instances are no property of the model
+                .andExpect(jsonPath("$.types.definitions[0].properties.length()").value(1))
+                .andExpect(jsonPath("$.types.definitions[0].properties[0].identifier").value(OWNER))
+                .andExpect(jsonPath("$.types.definitions[0].properties[0].specification.targetTypes[0]").value(PERSON))
+                .andExpect(jsonPath("$.types.definitions[0].properties[0].specification.orderNumber").value(2))
+                .andExpect(jsonPath("$.types.definitions[1].identifier").value(PERSON))
+                .andExpect(jsonPath("$.types.definitions[1].specification").doesNotExist())
+                .andExpect(jsonPath("$.types.definitions[1].properties[0].identifier").value(NAME))
+                // Properties shared by several types are specified globally once
+                .andExpect(jsonPath("$.types.properties.length()").value(1))
+                .andExpect(jsonPath("$.types.properties[0].identifier").value(NAME))
+                .andExpect(jsonPath("$.types.properties[0].specification.name").value("Name"))
+                .andExpect(jsonPath("$.validationSchemas.length()").value(1))
+                .andExpect(jsonPath("$.validationSchemas[0].type").value(DEVICE))
+                .andExpect(jsonPath("$.validationSchemas[0].name").value("strict"))
+                .andExpect(jsonPath("$.validationSchemas[0].schema.required[0]").value(NAME))
+                .andExpect(jsonPath("$.tools").doesNotExist());
+        verify(properties).get(NAME);
+        verifyNoInteractions(userGroups);
+    }
+
+    @Test
+    void importOfTheTypesAndTheirValidationSchemas() throws Exception {
+        Mockito.doThrow(new MarmotGraphApiException(403, "Forbidden", null, null)).when(types)
+                .createOrUpdateValidationSchema(eq(PERSON), anyString(), any());
+        Mockito.doThrow(new MarmotGraphApiException(400, "Invalid", null, null)).when(properties)
+                .defineForType(eq("https://example.org/broken"), eq(PERSON), any());
+        TypeSpecification device = new TypeSpecification("Device", null, "#ff0000", NAME, List.of(NAME), false);
+        PropertySpecification owner = new PropertySpecification("Owner", null, List.of(PERSON), null, null, null, true, 2);
+
+        mockMvc.perform(post("/admin/settings/import").header(HttpHeaders.AUTHORIZATION, "Bearer theToken")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"format": "marmotgraph-suite-settings", "version": 2,
+                                 "types": {
+                                   "definitions": [
+                                     {"identifier": "%1$s", "specification": {"name": "Device", "color": "#ff0000", "labelProperty": "%3$s",
+                                      "searchableProperties": ["%3$s"], "embeddedOnly": false},
+                                      "properties": [{"identifier": "%4$s", "specification": {"name": "Owner", "targetTypes": ["%2$s"],
+                                       "required": true, "orderNumber": 2}}]},
+                                     {"identifier": "%2$s", "properties": [{"identifier": "https://example.org/broken", "specification": {"name": "Broken"}},
+                                      {"identifier": "%3$s", "specification": {"orderNumber": 1}}]}
+                                   ],
+                                   "properties": [{"identifier": "%3$s", "specification": {"name": "Name"}}]
+                                 },
+                                 "validationSchemas": [{"type": "%1$s", "name": "strict", "schema": {"required": ["%3$s"]}},
+                                   {"type": "%2$s", "name": "strict", "schema": {}}]}
+                                """.formatted(DEVICE, PERSON, NAME, OWNER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].section").value("types"))
+                .andExpect(jsonPath("$[0].item").value("Property " + NAME))
+                .andExpect(jsonPath("$[0].error").doesNotExist())
+                .andExpect(jsonPath("$[1].item").value(DEVICE))
+                .andExpect(jsonPath("$[1].error").doesNotExist())
+                // The other properties of a type are imported even if one fails
+                .andExpect(jsonPath("$[2].item").value(PERSON))
+                .andExpect(jsonPath("$[2].error").value("Properties not imported - https://example.org/broken: Invalid (400)"))
+                .andExpect(jsonPath("$[3].section").value("validationSchemas"))
+                .andExpect(jsonPath("$[3].item").value("strict (" + DEVICE + ")"))
+                .andExpect(jsonPath("$[3].error").doesNotExist())
+                .andExpect(jsonPath("$[4].error").value("Forbidden (403)"));
+
+        var order = inOrder(types, properties);
+        order.verify(properties).define(NAME, new PropertySpecification("Name", null, null, null, null, null, null, null));
+        order.verify(types).createOrUpdateSpecification(DEVICE, device);
+        order.verify(properties).defineForType(OWNER, DEVICE, owner);
+        order.verify(properties).defineForType(NAME, PERSON, new PropertySpecification(null, null, null, null, null, null, null, 1));
+        order.verify(types).createOrUpdateValidationSchema(DEVICE, "strict", Map.of("required", List.of(NAME)));
+        // A type is only specified if the export contains its specification
+        verify(types, never()).createOrUpdateSpecification(eq(PERSON), any());
     }
 
     @Test
@@ -214,9 +363,11 @@ class SettingsTransferTest {
                 .andExpect(jsonPath("$.spaces").doesNotExist())
                 .andExpect(jsonPath("$.permissions").doesNotExist())
                 .andExpect(jsonPath("$.tenants").doesNotExist())
-                .andExpect(jsonPath("$.userGroups").doesNotExist());
+                .andExpect(jsonPath("$.userGroups").doesNotExist())
+                .andExpect(jsonPath("$.types").doesNotExist())
+                .andExpect(jsonPath("$.validationSchemas").doesNotExist());
         // Without tools referring to user groups, they aren't even read
-        verifyNoInteractions(spaces, setup, tenants, userGroups);
+        verifyNoInteractions(spaces, setup, tenants, userGroups, types, properties);
     }
 
     @Test

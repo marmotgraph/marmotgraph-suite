@@ -147,7 +147,7 @@ public class Modeler {
      * The specification of the type - null if there is none (the core provides one with null values only if it is
      * empty).
      */
-    private static TypeSpecification specification(MarmotGraphClient client, String type) {
+    static TypeSpecification specification(MarmotGraphClient client, String type) {
         TypeSpecification specification = nullIfNotFound(() -> client.types().getSpecification(type));
         boolean specified = specification != null && (specification.name() != null || specification.description() != null
                 || specification.color() != null || specification.labelProperty() != null || specification.embeddedOnly()
@@ -189,9 +189,23 @@ public class Modeler {
                                            @RequestParam String property) {
         requireType(type);
         requireProperty(property);
-        PropertySpecification forType = nullIfNotFound(() -> client.properties().getForType(property, type).orElse(null));
-        PropertySpecification global = nullIfNotFound(() -> client.properties().get(property).orElse(null));
-        return new PropertyDefinitions(isSpecified(forType) ? forType : null, isSpecified(global) ? global : null);
+        return new PropertyDefinitions(propertyForType(client, type, property), globalProperty(client, property));
+    }
+
+    /**
+     * The specification of the property for the type - null if there is none.
+     */
+    static PropertySpecification propertyForType(MarmotGraphClient client, String type, String property) {
+        PropertySpecification specification = nullIfNotFound(() -> client.properties().getForType(property, type).orElse(null));
+        return isSpecified(specification) ? specification : null;
+    }
+
+    /**
+     * The global specification of the property - null if there is none.
+     */
+    static PropertySpecification globalProperty(MarmotGraphClient client, String property) {
+        PropertySpecification specification = nullIfNotFound(() -> client.properties().get(property).orElse(null));
+        return isSpecified(specification) ? specification : null;
     }
 
     /**

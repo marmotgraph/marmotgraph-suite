@@ -1,9 +1,20 @@
 import { getJson, send } from "./http";
 
-/** The sections of the admin module whose settings can be exported - in the order of the navigation. */
-export type SettingsSection = "userGroups" | "spaces" | "permissions" | "tenants" | "tools";
+/**
+ * The sections whose settings can be exported - the ones of the admin module in the order of the navigation, followed by
+ * the model of the modeler.
+ */
+export type SettingsSection = "userGroups" | "spaces" | "permissions" | "tenants" | "tools" | "types" | "validationSchemas";
 
-export const SETTINGS_SECTIONS: SettingsSection[] = ["userGroups", "spaces", "permissions", "tenants", "tools"];
+export const SETTINGS_SECTIONS: SettingsSection[] = [
+  "userGroups",
+  "spaces",
+  "permissions",
+  "tenants",
+  "tools",
+  "types",
+  "validationSchemas",
+];
 
 export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   userGroups: "User groups",
@@ -11,6 +22,8 @@ export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   permissions: "Permissions",
   tenants: "Tenants",
   tools: "Tools",
+  types: "Types",
+  validationSchemas: "Validation schemas",
 };
 
 /** The value identifying an exported settings file. */
@@ -29,6 +42,9 @@ export interface SettingsDocument {
   permissions?: unknown[];
   tenants?: unknown[];
   tools?: { categories?: unknown[]; definitions?: unknown[] };
+  /** The specified types (with the specifications of their properties) and the global specifications of the properties. */
+  types?: { definitions?: unknown[]; properties?: unknown[] };
+  validationSchemas?: unknown[];
 }
 
 /** The outcome of the import of a single setting - error is set if it couldn't be imported. */
@@ -74,6 +90,9 @@ export function parseSettings(content: string): SettingsDocument {
 export function settingsCount(document: SettingsDocument, section: SettingsSection): number | undefined {
   if (section === "tools") {
     return document.tools ? (document.tools.categories?.length ?? 0) + (document.tools.definitions?.length ?? 0) : undefined;
+  }
+  if (section === "types") {
+    return document.types ? (document.types.definitions?.length ?? 0) + (document.types.properties?.length ?? 0) : undefined;
   }
   return document[section]?.length;
 }

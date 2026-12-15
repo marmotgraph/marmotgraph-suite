@@ -20,6 +20,7 @@ import {
 import { canManagePermissions } from "./RoleUserGroups";
 import { DEFINE_USER_GROUPS } from "../../services/userGroups";
 import { ConfigurationLock } from "../../components/ConfigurationNotices";
+import { DEFINE_TYPES, DEFINE_VALIDATION_SCHEMAS } from "../../services/modeler";
 
 /** The sections the user has the permissions for - the others can neither be exported nor imported. */
 export function permittedSections(functionalities: string[] | undefined, managesSpaces: boolean): SettingsSection[] {
@@ -29,6 +30,8 @@ export function permittedSections(functionalities: string[] | undefined, manages
     permissions: canManagePermissions(functionalities),
     tenants: !!functionalities?.includes("TENANT_MANAGEMENT"),
     tools: !!functionalities?.includes("DEFINE_TOOLS"),
+    types: !!functionalities?.includes(DEFINE_TYPES),
+    validationSchemas: !!functionalities?.includes(DEFINE_VALIDATION_SCHEMAS),
   };
   return SETTINGS_SECTIONS.filter((section) => permitted[section]);
 }
@@ -39,7 +42,8 @@ function toggle(sections: SettingsSection[], section: SettingsSection, checked: 
 
 /**
  * Exports the settings of the admin sections (the user groups, the specifications of the spaces without their types, the
- * permissions, the tenants and the tools) into a JSON file - and imports such a file again, e.g. to restore the setup after the
+ * permissions, the tenants and the tools) and the model of the modeler (the specifications of the types and their
+ * properties, the validation schemas) into a JSON file - and imports such a file again, e.g. to restore the setup after the
  * database has been wiped. An import creates or updates the settings but never removes any.
  */
 export default function ImportExportAdmin() {
@@ -98,8 +102,9 @@ function ExportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
       <div className="admin-space-body admin-transfer-body">
         <p className="admin-transfer-hint">
           Downloads the selected settings as a JSON file. Spaces are exported with their settings but without the types assigned
-          to them. Tenants include their theme, images and space restriction. Roles, tools and tenants refer to the user groups by
-          their name - export the user groups along with them to restore them elsewhere.
+          to them. Tenants include their theme, images and space restriction. Types include the specifications of their
+          properties. Roles, tools and tenants refer to the user groups by their name - export the user groups along with them to
+          restore them elsewhere.
         </p>
         {error && (
           <Alert variant="danger" dismissible onClose={() => setError(undefined)}>

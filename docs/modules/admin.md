@@ -92,8 +92,9 @@ permission to define tools.
 
 ## Import/export
 
-Export the settings of the admin sections into a single JSON file - and import such a file again, e.g. to restore the
-tools and permissions after the database has been wiped or to transfer them to another deployment. The file contains:
+Export the settings of the admin sections and the model of the [modeler](modeler.md) into a single JSON file - and
+import such a file again, e.g. to restore the tools, permissions and types after the database has been wiped or to
+transfer them to another deployment. The file contains:
 
 - **User groups** - every user group with its claims.
 - **Spaces** - the settings of every space you manage which has a specification (auto release, client space, defer
@@ -105,14 +106,22 @@ tools and permissions after the database has been wiped or to transfer them to a
   restricted to spaces of the same file.
 - **Tools** - the categories with their icons and the tools with their user groups and tenants. Tools refer to their
   category by name.
+- **Types** - every type with a specification (name, description, color, label property, searchable properties,
+  embedded only) or with properties specified for it, together with these property specifications, and the global
+  specifications of the properties of the types. Types and properties are identified by their full name. The positions
+  of the types in the graph are kept in the browser and are not part of the export.
+- **Validation schemas** - the JSON-Schema documents attached to the types, by type and name. They are imported after
+  the types.
 
 Roles, tenants and tools refer to the user groups by name. The user groups are imported first, so the ones they refer to
 have to exist already or be part of the same file. Files exported before the user groups were introduced can't be
 imported anymore.
 
 You can choose which sections to export and, after selecting a file, which of the sections it contains to import. Only
-the sections you have the permissions for are offered. An import never removes anything: spaces, tenants, categories
-and tools with the same name are updated (user groups ignoring the case), everything else is created, and user groups
+the sections you have the permissions for are offered (the types require the right to define types and properties, the
+validation schemas the right to define validation schemas). An import never removes anything: spaces, tenants, categories
+and tools with the same name and types, properties and validation schemas with the same full name are updated (user
+groups ignoring the case), everything else is created, and user groups
 are added to the ones a role already has. The outcome is reported for each setting - a setting which can't be imported doesn't stop the import of the
 others.
 

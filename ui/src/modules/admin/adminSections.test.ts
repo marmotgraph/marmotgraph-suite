@@ -15,6 +15,11 @@ describe("adminSections", () => {
     expect(adminSections(["READ", "MANAGE_SPACE"])).toEqual(["import-export"]);
   });
 
+  it("provides the import/export to the users who may define the model", () => {
+    expect(adminSections(["DEFINE_TYPES_AND_PROPERTIES"])).toEqual(["import-export"]);
+    expect(adminSections(["DEFINE_VALIDATION_SCHEMAS"])).toEqual(["import-export"]);
+  });
+
   it("provides the maintenance to the users who may run any of its activities", () => {
     expect(adminSections(["INFER_SPACE"])).toEqual(["maintenance"]);
     expect(adminSections(["RESOLVE_RELATIONS"])).toEqual(["maintenance"]);

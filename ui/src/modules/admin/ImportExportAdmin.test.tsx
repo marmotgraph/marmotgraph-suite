@@ -29,6 +29,11 @@ const FILE = {
   permissions: [{ role: "admin", userGroups: ["Admins"] }, { role: "owner", space: "project", userGroups: ["Admins"] }],
   tenants: [{ name: "mytenant" }],
   tools: { categories: [{ name: "Search" }], definitions: [] },
+  types: {
+    definitions: [{ identifier: "https://example.org/Device", specification: { name: "Device" } }],
+    properties: [{ identifier: "https://schema.org/name", specification: { name: "Name" } }],
+  },
+  validationSchemas: [{ type: "https://example.org/Device", name: "strict", schema: {} }],
 };
 
 function chooseFile(content: string) {
@@ -46,13 +51,13 @@ beforeEach(() => {
 
 describe("permittedSections", () => {
   it("provides the sections the user may manage", () => {
-    expect(permittedSections(["DEFINE_USER_GROUPS", "CREATE_PERMISSION", "TENANT_MANAGEMENT", "DEFINE_TOOLS"], true)).toEqual([
-      "userGroups",
-      "spaces",
-      "permissions",
-      "tenants",
-      "tools",
-    ]);
+    expect(
+      permittedSections(
+        ["DEFINE_USER_GROUPS", "CREATE_PERMISSION", "TENANT_MANAGEMENT", "DEFINE_TOOLS", "DEFINE_TYPES_AND_PROPERTIES", "DEFINE_VALIDATION_SCHEMAS"],
+        true,
+      ),
+    ).toEqual(["userGroups", "spaces", "permissions", "tenants", "tools", "types", "validationSchemas"]);
+    expect(permittedSections(["DEFINE_VALIDATION_SCHEMAS"], false)).toEqual(["validationSchemas"]);
     expect(permittedSections(["DEFINE_TOOLS"], false)).toEqual(["tools"]);
     expect(permittedSections(undefined, false)).toEqual([]);
   });
@@ -102,6 +107,9 @@ describe("ImportExportAdmin", () => {
     expect(tenants).not.toBeChecked();
     expect(screen.getByLabelText(/User groups/)).toBeDisabled();
     expect(screen.getByLabelText(/Permissions 2/)).toBeChecked();
+    // The types are counted with the global specifications of their properties
+    expect(screen.getByLabelText(/Types 2/)).toBeDisabled();
+    expect(screen.getByLabelText(/Validation schemas 1/)).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Import settings" }));
 
     await waitFor(() => expect(importSettings).toHaveBeenCalledWith("token", FILE, ["spaces", "permissions", "tools"]));
