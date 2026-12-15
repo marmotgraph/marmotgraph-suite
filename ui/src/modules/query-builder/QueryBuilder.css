@@ -2,26 +2,49 @@
 
 /* ---- List ---- */
 
-.query-home-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 20px;
-}
-
-.query-home-type-filter {
+/*
+ * The list of queries looks like the list of instances (EditorHome.css): type with its dot, then the title with the id
+ * and the space below it. It has no select and favorite columns, so the column spacing of the instances is reset.
+ */
+.query-home-table.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(n) {
     width: auto;
-    min-width: 200px;
-    max-width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
 }
 
-.query-home-scope .form-check-label {
-    font-size: var(--mg-text-md);
+.query-home-table.instances-table.shared-queries-table :is(thead th, tbody td):first-child {
+    padding-left: 0.75rem;
+}
+
+@container instance-list (max-width: 900px) {
+    .query-home-table.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(n) {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+}
+
+.query-home-table.instances-table.shared-queries-table tbody td {
+    font-weight: 400;
     color: var(--mg-text-body);
 }
 
+.query-home-table.instances-table.shared-queries-table tbody td.query-home-permissions {
+    width: 1%;
+    white-space: nowrap;
+    color: var(--mg-text-muted);
+    word-break: normal;
+}
+
 .query-home-title {
-    font-weight: 500;
+    min-width: 200px;
+    overflow-wrap: anywhere;
+}
+
+.query-home-title .instance-id-text {
+    overflow-wrap: anywhere;
+}
+
+.query-home-description {
     overflow-wrap: anywhere;
 }
 

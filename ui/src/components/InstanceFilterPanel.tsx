@@ -27,7 +27,7 @@ type InstanceFilterPanelProps = {
 /** From this many options on, a list has a search of its own */
 const SEARCH_THRESHOLD = 8;
 
-function ItemListFilter({
+export function ItemListFilter({
   items,
   selectedItems,
   onItemToggle,
@@ -117,7 +117,25 @@ function ItemListFilter({
  * A filter of the panel: its name with the number of options (and how many are selected), a way to clear it and a way
  * to fold it away - so a filter with many options doesn't push the others out of view.
  */
-function FilterSection({
+/** A type as an option of a filter: its color, its name and below it the semantic name (the identifier) */
+export function FilterTypeLabel({ url, name = url, color }: Readonly<{ url: string; name?: string; color?: string }>) {
+  return (
+    <span className="instance-filter-type">
+      <FontAwesomeIcon
+        icon={faCircle}
+        className="type-color-icon instance-filter-type-dot"
+        style={{ color: color ?? "var(--mg-type-fallback)" }}
+        aria-hidden="true"
+      />
+      <span className="instance-filter-type-text">
+        <span>{name}</span>
+        {name !== url && <span className="instance-filter-type-id">{url}</span>}
+      </span>
+    </span>
+  );
+}
+
+export function FilterSection({
   title,
   total,
   selected,
@@ -220,21 +238,7 @@ export function InstanceFilterPanel({
   const typesByUrl = new Map(availableTypes.map((t) => [t.url, t]));
   const renderType = (url: string) => {
     const type = typesByUrl.get(url);
-    const name = type?.name ?? url;
-    return (
-      <span className="instance-filter-type">
-        <FontAwesomeIcon
-          icon={faCircle}
-          className="type-color-icon instance-filter-type-dot"
-          style={{ color: type?.color ?? "var(--mg-type-fallback)" }}
-          aria-hidden="true"
-        />
-        <span className="instance-filter-type-text">
-          <span>{name}</span>
-          {name !== url && <span className="instance-filter-type-id">{url}</span>}
-        </span>
-      </span>
-    );
+    return <FilterTypeLabel url={url} name={type?.name} color={type?.color} />;
   };
 
   const typeList = (
