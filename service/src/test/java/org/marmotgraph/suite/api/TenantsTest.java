@@ -306,6 +306,8 @@ class TenantsTest {
                 .andExpect(status().isOk());
 
         verify(tenants).define("mytenant", new TenantDefinition("My Tenant", "info@example.org", null, null, null));
+        // The cached title is refreshed
+        verify(themeCache).invalidateAll();
     }
 
     @Test

@@ -97,6 +97,23 @@ class TenantThemesTest {
     }
 
     @Test
+    void theTitleIsServedAsText() throws Exception {
+        when(themeCache.get("acme", ThemeCache.Resource.TITLE)).thenReturn(Optional.of("ACME Ä".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(get("/tenants/acme/theme/title"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "text/plain;charset=UTF-8"))
+                .andExpect(content().string("ACME Ä"));
+    }
+
+    @Test
+    void withoutATitleItIsNotFound() throws Exception {
+        when(themeCache.get(anyString(), any())).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/tenants/acme/theme/title")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void backgroundImagesAreNotProvidedAnymore() throws Exception {
         mockMvc.perform(get("/tenants/acme/theme/background")).andExpect(status().isNotFound());
 

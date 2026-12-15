@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.marmotgraph.sdk.MarmotGraphClient;
 import org.marmotgraph.sdk.MarmotGraphException;
+import org.marmotgraph.sdk.model.TenantDefinition;
 import org.marmotgraph.sdk.resources.TenantsResource;
 import org.mockito.Mockito;
 
@@ -66,6 +67,16 @@ class ThemeCacheTest {
         assertEquals(":root { --mg-accent: blue; }", text(cache.get("acme", ThemeCache.Resource.CSS)));
 
         verify(tenants, times(2)).getCss("acme");
+    }
+
+    @Test
+    void theTitleIsTakenFromTheDefinitionOfTheTenant() {
+        when(tenants.get("acme")).thenReturn(new TenantDefinition("ACME", null, null, null, null, null));
+        when(tenants.get("blank")).thenReturn(new TenantDefinition(" ", null, null, null, null, null));
+        ThemeCache cache = cache();
+
+        assertEquals("ACME", text(cache.get("acme", ThemeCache.Resource.TITLE)));
+        assertTrue(cache.get("blank", ThemeCache.Resource.TITLE).isEmpty());
     }
 
     @Test

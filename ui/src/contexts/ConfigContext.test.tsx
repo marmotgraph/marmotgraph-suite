@@ -3,9 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigProvider, useConfig } from "./ConfigContext";
 import { setRequestTenant } from "../services/http";
-import { applyTenantStylesheet } from "../services/tenants";
+import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle } from "../services/tenants";
 
-vi.mock("../services/tenants", () => ({ applyTenantStylesheet: vi.fn(() => Promise.resolve()) }));
+vi.mock("../services/tenants", () => ({
+  applyTenantStylesheet: vi.fn(() => Promise.resolve()),
+  applyTenantFavicon: vi.fn(),
+  applyTenantTitle: vi.fn(() => Promise.resolve()),
+}));
 vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../tenants/tenantStyles", () => ({ applyTenantUiStyle: vi.fn(async () => undefined) }));
 
@@ -177,5 +181,7 @@ describe("ConfigProvider", () => {
     expect(screen.getByText("Suite for Other")).toBeTruthy();
     expect(setRequestTenant).toHaveBeenCalledWith("Other");
     expect(applyTenantStylesheet).toHaveBeenCalledWith("Other");
+    expect(applyTenantFavicon).toHaveBeenCalledWith("Other");
+    expect(applyTenantTitle).toHaveBeenCalledWith("default");
   });
 });

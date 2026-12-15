@@ -9,6 +9,7 @@ import {
   TenantOption,
 } from "../services/tenantSelection";
 import { setRequestTenant } from "../services/http";
+import { tabTitle } from "../services/tenants";
 import StartupStatus from "../components/StartupStatus";
 import NoPortal from "../components/NoPortal";
 
@@ -59,6 +60,12 @@ export function TenantProvider({ children }: Readonly<{ children: ReactNode }>) 
   }, [getAccessToken, tenant]);
 
   useEffect(load, [load]);
+
+  // The browser tab is named after the title of the current tenant (its name if it has none)
+  const tenantTitle = tenants?.find((t) => t.name === tenant)?.title || tenant;
+  useEffect(() => {
+    document.title = tabTitle(tenantTitle);
+  }, [tenantTitle]);
 
   if (error) {
     return <StartupStatus error={error} onRetry={load} />;

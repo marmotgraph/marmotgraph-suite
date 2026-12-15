@@ -42,6 +42,23 @@ describe("TenantProvider", () => {
     expect(switchTenant).not.toHaveBeenCalled();
   });
 
+  it("names the browser tab after the title of the current tenant - or its name if it has none", async () => {
+    config.tenant = "acme";
+    vi.mocked(selectedTenant).mockReturnValue("acme");
+    vi.mocked(fetchAvailableTenants).mockResolvedValue([{ name: "default" }, { name: "acme", title: "ACME" }]);
+    const { unmount } = render(<TenantProvider><Probe /></TenantProvider>);
+
+    await screen.findByText("Suite with 2 portals");
+    expect(document.title).toBe("ACME KG Suite");
+    unmount();
+
+    vi.mocked(fetchAvailableTenants).mockResolvedValue([{ name: "default" }, { name: "acme" }]);
+    render(<TenantProvider><Probe /></TenantProvider>);
+
+    await screen.findByText("Suite with 2 portals");
+    expect(document.title).toBe("acme KG Suite");
+  });
+
   it("shows the no portal page instead of the suite if no tenant is listed to the user", async () => {
     vi.mocked(fetchAvailableTenants).mockResolvedValue([]);
     render(<TenantProvider><Probe /></TenantProvider>);

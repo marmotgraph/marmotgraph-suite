@@ -1,6 +1,6 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { AppConfig, ServiceUnavailableError, fetchConfig } from "../services/config";
-import { applyTenantStylesheet } from "../services/tenants";
+import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle } from "../services/tenants";
 import { setRequestTenant } from "../services/http";
 import { DEFAULT_TENANT, selectedTenant } from "../services/tenantSelection";
 import StartupStatus from "../components/StartupStatus";
@@ -28,6 +28,9 @@ export function ConfigProvider({ children }: Readonly<{ children: ReactNode }>) 
     // The suite serves the stylesheet even while the core is unreachable (the last known one) - the outage page is
     // styled with it as well
     const stylesheet = applyTenantStylesheet(selected ?? DEFAULT_TENANT);
+    applyTenantFavicon(selected ?? DEFAULT_TENANT);
+    // Until the user is logged in (e.g. on the login page) - the title of the tenant applies afterwards
+    void applyTenantTitle(DEFAULT_TENANT);
     fetchConfig()
       .then(async (backend) => {
         setRequestTenant(selected);

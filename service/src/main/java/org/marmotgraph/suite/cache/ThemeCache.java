@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /**
  * The theme of the tenants as provided by the core - the stylesheet generated from their theme variables, font and
- * custom CSS, and their images. The UI is styled with them only. They are refreshed from the core periodically and kept
+ * custom CSS, their images and their title. The UI is styled with them only. They are refreshed from the core periodically and kept
  * on disk, so the UI keeps the last known theme of a tenant while the core is unreachable - also after a restart of
  * the suite.
  */
@@ -51,7 +51,10 @@ public class ThemeCache {
         CSS("theme.css", tenants -> name -> Optional.ofNullable(tenants.getCss(name)).map(css -> css.getBytes(StandardCharsets.UTF_8))),
         LOGO_DARK("logo-dark", tenants -> name -> tenants.getLogo(name, true)),
         LOGO_BRIGHT("logo-bright", tenants -> name -> tenants.getLogo(name, false)),
-        FAVICON("favicon", tenants -> name -> tenants.getFavicon(name));
+        FAVICON("favicon", tenants -> name -> tenants.getFavicon(name)),
+        /** The title of the tenant (part of its public definition) - the browser tab is named after it */
+        TITLE("title", tenants -> name -> Optional.ofNullable(tenants.get(name).title()).filter(title -> !title.isBlank())
+                .map(title -> title.getBytes(StandardCharsets.UTF_8)));
 
         private final String fileName;
         private final Function<TenantsResource, Function<String, Optional<byte[]>>> fetch;

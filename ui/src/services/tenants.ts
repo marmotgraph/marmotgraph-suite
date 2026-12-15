@@ -205,3 +205,46 @@ export function applyTenantStylesheet(name: string): Promise<void> {
     element.setAttribute("href", href);
   });
 }
+
+/**
+ * Applies the favicon of the tenant to the browser tab - in place of the one of the suite. It is probed first so the one
+ * of the suite stays if the tenant has none (or it can't be loaded).
+ */
+export function applyTenantFavicon(name: string) {
+  const href = imageUrl(name, "favicon", false);
+  const probe = new Image();
+  probe.onload = () => {
+    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    // The type of the favicon of the suite (SVG) doesn't necessarily apply to the one of the tenant
+    link.removeAttribute("type");
+    link.href = href;
+  };
+  probe.src = href;
+}
+
+/** The title of the browser tab within the tenant */
+export function tabTitle(tenantTitle: string): string {
+  return `${tenantTitle} KG Suite`;
+}
+
+/**
+ * Names the browser tab after the title of the tenant until the user is logged in (and the title of the tenant worked
+ * within applies, see TenantProvider) - the page has no title of its own so no other one is shown meanwhile. Never
+ * rejects: the tab remains without title if the tenant has none or it can't be loaded.
+ */
+export function applyTenantTitle(name: string): Promise<void> {
+  return fetch(`${themeUrl(name)}/title`)
+    .then((response) => (response.ok ? response.text() : undefined))
+    .then((title) => {
+      // The title of the tenant worked within might already apply
+      if (title && !document.title) {
+        document.title = tabTitle(title);
+      }
+    })
+    .catch(() => undefined);
+}

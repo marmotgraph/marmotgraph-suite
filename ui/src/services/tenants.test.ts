@@ -1,4 +1,4 @@
-import { applyTenantStylesheet, imageUrl, stylesheetUrl } from "./tenants";
+import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle, imageUrl, stylesheetUrl } from "./tenants";
 
 describe("stylesheetUrl", () => {
   it("points to the stylesheet of the tenant served by the suite", () => {
@@ -52,5 +52,85 @@ describe("applyTenantStylesheet", () => {
 
     expect(stylesheets()).toHaveLength(1);
     expect(stylesheets()[0].getAttribute("href")).toBe("/api/tenants/other/theme/css");
+  });
+});
+
+describe("applyTenantFavicon", () => {
+  const images: HTMLImageElement[] = [];
+  const OriginalImage = window.Image;
+
+  beforeEach(() => {
+    window.Image = class extends OriginalImage {
+      constructor() {
+        super();
+        images.push(this);
+      }
+    } as typeof Image;
+    document.head.innerHTML = '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>';
+  });
+
+  afterEach(() => {
+    window.Image = OriginalImage;
+    images.length = 0;
+    document.head.innerHTML = "";
+  });
+
+  const icon = () => document.head.querySelector<HTMLLinkElement>("link[rel='icon']")!;
+
+  it("uses the favicon of the tenant once it is loaded", () => {
+    applyTenantFavicon("acme");
+
+    expect(icon().getAttribute("href")).toBe("/favicon.svg");
+    images[0].dispatchEvent(new Event("load"));
+    expect(icon().getAttribute("href")).toBe("/api/tenants/acme/theme/favicon");
+    expect(icon().hasAttribute("type")).toBe(false);
+  });
+
+  it("keeps the favicon of the suite if the tenant has none", () => {
+    applyTenantFavicon("acme");
+
+    images[0].dispatchEvent(new Event("error"));
+    expect(icon().getAttribute("href")).toBe("/favicon.svg");
+  });
+});
+
+describe("applyTenantTitle", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    document.title = "";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it("names the browser tab after the title of the tenant", async () => {
+    fetchMock.mockResolvedValue(new Response("ACME"));
+
+    await applyTenantTitle("default");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/tenants/default/theme/title");
+    expect(document.title).toBe("ACME KG Suite");
+  });
+
+  it("doesn't replace the title of the tenant worked within", async () => {
+    fetchMock.mockResolvedValue(new Response("ACME"));
+    document.title = "Other KG Suite";
+
+    await applyTenantTitle("default");
+
+    expect(document.title).toBe("Other KG Suite");
+  });
+
+  it("leaves the tab without title if the tenant has none or it can't be loaded", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("", { status: 404 }));
+    await applyTenantTitle("default");
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    await applyTenantTitle("default");
+
+    expect(document.title).toBe("");
   });
 });

@@ -5,7 +5,7 @@ test.describe("MarmotGraph Suite Structure", () => {
     await page.goto("/");
   });
 
-  test("should have a title", async ({ page }) => {
-    await expect(page).toHaveTitle("MarmotGraph Suite");
+  test("has no title of its own - it is named after the tenant once logged in", async ({ page }) => {
+    await expect(page).toHaveTitle("");
   });
 });
