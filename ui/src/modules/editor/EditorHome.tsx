@@ -704,8 +704,8 @@ export default function EditorHome() {
                         key={instance.instanceId}
                         className={
                           previewInstance?.instanceId === instance.instanceId
-                            ? "instance-row-selected"
-                            : undefined
+                            ? "instance-group instance-row-selected"
+                            : "instance-group"
                         }
                         onClick={(e) => {
                           // Don't open the preview when clicking the checkbox

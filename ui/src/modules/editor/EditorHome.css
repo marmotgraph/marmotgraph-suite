@@ -150,7 +150,7 @@
  * An instance is a group (tbody) of two rows: its data and the line of its actions. Hover and selection belong to the
  * group, so both rows look like one.
  */
-.instances-table.shared-queries-table tbody:hover > tr {
+.instances-table.shared-queries-table tbody.instance-group:hover > tr {
     background-color: var(--mg-hover) !important;
     border-left-color: var(--mg-accent);
 }
@@ -163,7 +163,7 @@
 
 /* A tap has no hover. Keep the selected row, and don't leave a highlight stuck on the row. */
 @media (hover: none) {
-    .instances-table.shared-queries-table tbody:hover > tr {
+    .instances-table.shared-queries-table tbody.instance-group:hover > tr {
         background-color: transparent !important;
         border-left-color: transparent;
     }
