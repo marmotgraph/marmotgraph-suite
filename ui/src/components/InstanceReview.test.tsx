@@ -176,7 +176,7 @@ describe("InstanceReview", () => {
     expect(await screen.findByText("Jane Doe is invited for review.")).toBeInTheDocument();
     expect(searchInvitationCandidates).toHaveBeenCalledWith("token", "abc", "jan");
     expect(inviteUser).toHaveBeenCalledWith("token", "abc", "user-1", ["rack"]);
-    expect(fetchInvitations).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(fetchInvitations).toHaveBeenCalledTimes(2));
   });
 
   it("invites for the instance only if no scope is selected", async () => {
