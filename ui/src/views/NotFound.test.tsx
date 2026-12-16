@@ -17,4 +17,15 @@ describe("NotFound", () => {
     expect(screen.getByRole("link", { name: "Open the documentation" })).toHaveAttribute("href", "/documentation");
     expect(document.querySelector(".layout-not-found-illustration svg")).toBeInTheDocument();
   });
+
+  it("explains the marmot", () => {
+    render(
+      <MemoryRouter>
+        <NotFound />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("region", { name: "Why do I see a marmot?" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MarmotGraph" })).toHaveAttribute("href", "https://marmotgraph.org");
+  });
 });

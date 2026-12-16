@@ -7,7 +7,7 @@ import ProblemMessage from "../components/ProblemMessage";
  * (service/src/main/resources/static/error/404.html), which answers the paths the service resolves itself (e.g. /docs).
  */
 export default function NotFound() {
-  return (
+    return (
     <ProblemMessage
       illustration="lost"
       kicker="Error 404"

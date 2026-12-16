@@ -230,6 +230,31 @@
     justify-content: center;
 }
 
+/* "Why do I see a marmot?" - set apart below the actions and kept quiet, it's not part of the message */
+.layout-not-found-about {
+    margin-top: 40px;
+    padding-top: 16px;
+    max-width: 32rem;
+    border-top: 1px solid var(--mg-border);
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-muted);
+}
+
+.layout-not-found-about-title {
+    margin: 0 0 4px;
+    font-size: var(--mg-text-md);
+    font-weight: 600;
+    color: var(--mg-text);
+}
+
+.layout-not-found-about p {
+    margin: 0;
+}
+
+.layout-not-found-about .layout-not-found-link {
+    font-size: inherit;
+}
+
 .layout-not-found-link {
     color: var(--mg-link);
     font-size: var(--mg-text-md);

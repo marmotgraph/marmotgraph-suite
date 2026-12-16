@@ -130,6 +130,30 @@
       outline: 2px solid #6c8ebf;
       outline-offset: 2px;
     }
+
+    .about {
+      margin-top: 40px;
+      padding-top: 16px;
+      max-width: 32rem;
+      border-top: 1px solid #dee2e6;
+      font-size: 0.8125rem;
+      color: #6c757d;
+    }
+
+    .about h2 {
+      margin: 0 0 4px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #212529;
+    }
+
+    .about p {
+      margin: 0;
+    }
+
+    .about .link {
+      font-size: inherit;
+    }
   </style>
 </head>
 <body>
@@ -337,6 +361,10 @@
     <a class="primary" href="/">Go to the suite</a>
     <a class="link" href="/documentation/">Open the documentation</a>
   </div>
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">Why do I see a marmot?</h2>
+    <p>This knowledge graph is powered by <a class="link" href="https://marmotgraph.org" target="_blank" rel="noopener noreferrer">MarmotGraph</a>. Its marmot usually works out of sight, busily keeping everything running from its burrow - it only pops up when something didn't go as planned.</p>
+  </section>
 </main>
 </body>
 </html>

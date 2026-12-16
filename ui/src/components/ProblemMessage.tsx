@@ -47,6 +47,20 @@ export default function ProblemMessage({ illustration, kicker, title, children, 
       <h1 className="layout-not-found-title">{title}</h1>
       <div className="layout-not-found-text">{children}</div>
       {actions && <div className="layout-not-found-actions">{actions}</div>}
+      {/* The marmot isn't explained anywhere else - a tenant's users might not know what's behind their knowledge graph */}
+      <section className="layout-not-found-about" aria-labelledby="layout-not-found-about-title">
+        <h2 id="layout-not-found-about-title" className="layout-not-found-about-title">
+          Why do I see a marmot?
+        </h2>
+        <p>
+          This knowledge graph is powered by{" "}
+          <a className="layout-not-found-link" href="https://marmotgraph.org" target="_blank" rel="noopener noreferrer">
+            MarmotGraph
+          </a>
+          . Its marmot usually works out of sight, busily keeping everything running from its burrow - it only pops up
+          when something didn't go as planned.
+        </p>
+      </section>
     </div>
   );
 }
