@@ -14,10 +14,17 @@
     line-height: 1.2;
 }
 
+/* Long names are cut off with an ellipsis - the full name is shown by the "View" / "Manage" dialog */
 .linked-instance-badge {
+    display: inline-flex;
+    align-items: center;
     cursor: pointer;
     max-width: 100%;
     min-width: 0;
+}
+
+.linked-instance-badge > :not(.linked-instance-badge-name) {
+    flex-shrink: 0;
 }
 
 .linked-instance-identifiers {
@@ -53,9 +60,10 @@
 }
 
 .linked-instance-badge-name {
-    vertical-align: middle;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .linked-instance-badge .linked-instance-draft-badge {
