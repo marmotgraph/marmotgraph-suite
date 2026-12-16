@@ -19,7 +19,7 @@ import {
 } from "../../services/settings";
 import { canManagePermissions } from "./RoleUserGroups";
 import { DEFINE_USER_GROUPS } from "../../services/userGroups";
-import { ConfigurationLock } from "../../components/ConfigurationNotices";
+import { useConfigurationMode } from "../../contexts/ConfigurationModeContext";
 import { DEFINE_TYPES, DEFINE_VALIDATION_SCHEMAS } from "../../services/modeler";
 
 /** The sections the user has the permissions for - the others can neither be exported nor imported. */
@@ -34,6 +34,14 @@ export function permittedSections(functionalities: string[] | undefined, manages
     validationSchemas: !!functionalities?.includes(DEFINE_VALIDATION_SCHEMAS),
   };
   return SETTINGS_SECTIONS.filter((section) => permitted[section]);
+}
+
+/** The sections which aren't part of the configuration kept in a git repository - they can be imported also if it is read-only. */
+const OUTSIDE_CONFIGURATION: SettingsSection[] = ["types", "validationSchemas"];
+
+/** The permitted sections which can be imported - only the ones outside of the configuration if it is read-only (PULL mode). */
+export function importableSections(permitted: SettingsSection[], readOnly: boolean): SettingsSection[] {
+  return readOnly ? permitted.filter((section) => OUTSIDE_CONFIGURATION.includes(section)) : permitted;
 }
 
 function toggle(sections: SettingsSection[], section: SettingsSection, checked: boolean): SettingsSection[] {
@@ -134,6 +142,8 @@ function ExportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
 
 function ImportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
   const { getAccessToken } = useAuth();
+  const { readOnly } = useConfigurationMode();
+  const importable = useMemo(() => importableSections(permitted, readOnly), [permitted, readOnly]);
   const { reload: reloadTools } = useTools();
   const [document, setDocument] = useState<SettingsDocument>();
   const [fileError, setFileError] = useState<string>();
@@ -164,7 +174,7 @@ function ImportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
     try {
       const parsed = parseSettings(await file.text());
       setDocument(parsed);
-      setSelected(SETTINGS_SECTIONS.filter((s) => permitted.includes(s) && settingsCount(parsed, s) !== undefined));
+      setSelected(SETTINGS_SECTIONS.filter((s) => importable.includes(s) && settingsCount(parsed, s) !== undefined));
     } catch (e) {
       setFileError((e as Error).message);
     }
@@ -198,62 +208,65 @@ function ImportCard({ permitted }: Readonly<{ permitted: SettingsSection[] }>) {
         <p className="admin-transfer-hint">
           Restores the settings of an exported file. Settings with the same name are replaced - nothing else is removed, and user
           groups are added to the ones a role already has. The user groups referred to have to exist or be part of the import.
+          {readOnly && " The configuration is read-only - only the types and validation schemas can be imported."}
         </p>
-        <ConfigurationLock>
-          <Form.Group className="mb-3" controlId="settings-import-file">
-            <Form.Label>Settings file</Form.Label>
-            <Form.Control
-              type="file"
-              size="sm"
-              accept=".json,application/json"
-              disabled={busy}
-              isInvalid={!!fileError}
-              onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])}
-            />
-            <Form.Control.Feedback type="invalid">{fileError}</Form.Control.Feedback>
-          </Form.Group>
+        <Form.Group className="mb-3" controlId="settings-import-file">
+          <Form.Label>Settings file</Form.Label>
+          <Form.Control
+            type="file"
+            size="sm"
+            accept=".json,application/json"
+            disabled={busy}
+            isInvalid={!!fileError}
+            onChange={(e) => choose((e.target as HTMLInputElement).files?.[0])}
+          />
+          <Form.Control.Feedback type="invalid">{fileError}</Form.Control.Feedback>
+        </Form.Group>
 
-          {document && (
-            <>
-              {document.exportedAt && (
-                <p className="admin-transfer-hint">Exported on {new Date(document.exportedAt).toLocaleString()}</p>
-              )}
-              {contained.length === 0 ? (
-                <p className="admin-space-empty">The file doesn't contain any settings.</p>
-              ) : (
-                <fieldset className="mb-3">
-                  <legend className="admin-kicker">Sections</legend>
-                  {contained.map(({ section, count }) => {
-                    const allowed = permitted.includes(section);
-                    return (
-                      <Form.Check
-                        key={section}
-                        id={`import-${section}`}
-                        label={
-                          <>
-                            {SETTINGS_SECTION_LABELS[section]} <span className="admin-result-count">{count}</span>
-                            {!allowed && <span className="admin-space-unspecified"> - you don't have the permissions</span>}
-                          </>
-                        }
-                        checked={selected.includes(section)}
-                        disabled={busy || !allowed}
-                        onChange={(e) => setSelected((s) => toggle(s, section, e.target.checked))}
-                      />
-                    );
-                  })}
-                </fieldset>
-              )}
-              {error && (
-                <Alert variant="danger" dismissible onClose={() => setError(undefined)}>
-                  {error}
-                </Alert>
-              )}
-              <Button variant="outline-dark" size="sm" disabled={busy || selected.length === 0} onClick={runImport}>
-                {busy ? <Spinner animation="border" size="sm" /> : <Upload size={14} aria-hidden />} Import settings
-              </Button>
-            </>
-          )}
-        </ConfigurationLock>
+        {document && (
+          <>
+            {document.exportedAt && (
+              <p className="admin-transfer-hint">Exported on {new Date(document.exportedAt).toLocaleString()}</p>
+            )}
+            {contained.length === 0 ? (
+              <p className="admin-space-empty">The file doesn't contain any settings.</p>
+            ) : (
+              <fieldset className="mb-3">
+                <legend className="admin-kicker">Sections</legend>
+                {contained.map(({ section, count }) => {
+                  const allowed = importable.includes(section);
+                  return (
+                    <Form.Check
+                      key={section}
+                      id={`import-${section}`}
+                      label={
+                        <>
+                          {SETTINGS_SECTION_LABELS[section]} <span className="admin-result-count">{count}</span>
+                          {!allowed && (
+                            <span className="admin-space-unspecified">
+                              {permitted.includes(section) ? " - the configuration is read-only" : " - you don't have the permissions"}
+                            </span>
+                          )}
+                        </>
+                      }
+                      checked={selected.includes(section)}
+                      disabled={busy || !allowed}
+                      onChange={(e) => setSelected((s) => toggle(s, section, e.target.checked))}
+                    />
+                  );
+                })}
+              </fieldset>
+            )}
+            {error && (
+              <Alert variant="danger" dismissible onClose={() => setError(undefined)}>
+                {error}
+              </Alert>
+            )}
+            <Button variant="outline-dark" size="sm" disabled={busy || selected.length === 0} onClick={runImport}>
+              {busy ? <Spinner animation="border" size="sm" /> : <Upload size={14} aria-hidden />} Import settings
+            </Button>
+          </>
+        )}
 
         {results && <ImportResults results={results} />}
       </div>

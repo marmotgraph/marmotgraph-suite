@@ -1,15 +1,17 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import ImportExportAdmin, { permittedSections } from "./ImportExportAdmin";
+import ImportExportAdmin, { importableSections, permittedSections } from "./ImportExportAdmin";
 import { exportSettings, importSettings } from "../../services/settings";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 const reload = vi.hoisted(() => vi.fn());
+const configurationMode = vi.hoisted(() => ({ readOnly: false }));
 const managedSpaces = vi.hoisted(() => ({ spaces: [{ identifier: "project" }] as { identifier: string }[] | undefined }));
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../contexts/ToolsContext", () => ({ useTools: () => ({ reload }) }));
+vi.mock("../../contexts/ConfigurationModeContext", () => ({ useConfigurationMode: () => configurationMode }));
 vi.mock("../../hooks/useGlobalFunctionalities", () => ({ useGlobalFunctionalities: vi.fn() }));
 vi.mock("../../hooks/useManagedSpaces", async (original) => ({
   ...(await original<object>()),
@@ -46,6 +48,7 @@ function chooseFile(content: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   managedSpaces.spaces = [{ identifier: "project" }];
+  configurationMode.readOnly = false;
   vi.mocked(useGlobalFunctionalities).mockReturnValue(["CREATE_PERMISSION", "DEFINE_TOOLS"]);
 });
 
@@ -60,6 +63,14 @@ describe("permittedSections", () => {
     expect(permittedSections(["DEFINE_VALIDATION_SCHEMAS"], false)).toEqual(["validationSchemas"]);
     expect(permittedSections(["DEFINE_TOOLS"], false)).toEqual(["tools"]);
     expect(permittedSections(undefined, false)).toEqual([]);
+  });
+});
+
+describe("importableSections", () => {
+  it("provides only the types and validation schemas if the configuration is read-only", () => {
+    expect(importableSections(["tools", "types", "validationSchemas"], false)).toEqual(["tools", "types", "validationSchemas"]);
+    expect(importableSections(["tools", "types", "validationSchemas"], true)).toEqual(["types", "validationSchemas"]);
+    expect(importableSections(["tools"], true)).toEqual([]);
   });
 });
 
@@ -116,5 +127,25 @@ describe("ImportExportAdmin", () => {
     expect(await screen.findByText("1 imported, 1 failed")).toBeInTheDocument();
     expect(screen.getByText("Forbidden (403)")).toBeInTheDocument();
     expect(reload).toHaveBeenCalled();
+  });
+
+  it("imports only the types and validation schemas if the configuration is read-only", async () => {
+    configurationMode.readOnly = true;
+    vi.mocked(useGlobalFunctionalities).mockReturnValue(["DEFINE_TOOLS", "DEFINE_TYPES_AND_PROPERTIES", "DEFINE_VALIDATION_SCHEMAS"]);
+    vi.mocked(importSettings).mockResolvedValue([]);
+    render(<ImportExportAdmin />);
+    chooseFile(JSON.stringify(FILE));
+
+    const tools = await screen.findByLabelText(/Tools 1/);
+    expect(tools).toBeDisabled();
+    expect(tools).not.toBeChecked();
+    expect(screen.getByLabelText(/Tools 1 - the configuration is read-only/)).toBe(tools);
+    expect(screen.getByLabelText(/User groups 1 - you don.t have the permissions/)).toBeDisabled();
+    expect(screen.getByLabelText(/Types 2/)).toBeChecked();
+    expect(screen.getByLabelText(/Validation schemas 1/)).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Import settings" }));
+
+    await waitFor(() => expect(importSettings).toHaveBeenCalledWith("token", FILE, ["types", "validationSchemas"]));
+    expect(reload).not.toHaveBeenCalled();
   });
 });

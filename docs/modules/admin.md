@@ -123,7 +123,8 @@ imported anymore.
 
 You can choose which sections to export and, after selecting a file, which of the sections it contains to import. Only
 the sections you have the permissions for are offered (the types require the right to define types and properties, the
-validation schemas the right to define validation schemas). An import never removes anything: spaces, tenants, categories
+validation schemas the right to define validation schemas). If the configuration is read-only (applied from a git repository in the pull mode), only the
+types and validation schemas can be imported - they aren't part of the repository. An import never removes anything: spaces, tenants, categories
 and tools with the same name and types, properties and validation schemas with the same full name are updated (user
 groups ignoring the case), everything else is created, and user groups
 are added to the ones a role already has. The outcome is reported for each setting - a setting which can't be imported doesn't stop the import of the
