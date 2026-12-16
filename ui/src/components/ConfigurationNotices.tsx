@@ -243,7 +243,7 @@ function PendingChanges({ since }: Readonly<{ since: string }>) {
                 {CHANGE_LABELS[change.change]}
               </span>
             </summary>
-            {change.diff === null ? (
+            {change.diff == null ? (
               <p className="configuration-change-binary">A binary file - no preview.</p>
             ) : (
               <Diff diff={change.diff} />

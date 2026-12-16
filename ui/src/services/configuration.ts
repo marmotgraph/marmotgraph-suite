@@ -29,8 +29,8 @@ export interface ConfigurationPendingChange {
   /** The path of the file within the repository, e.g. "userGroups.json". */
   path: string;
   change: "ADDED" | "MODIFIED" | "DELETED";
-  /** The changed lines as the hunks of a unified diff - null for a binary file (e.g. an image). */
-  diff: string | null;
+  /** The changed lines as the hunks of a unified diff - left out for a binary file (e.g. an image). */
+  diff?: string | null;
 }
 
 export interface ConfigurationSyncResult {

@@ -182,7 +182,7 @@ describe("ConfigurationSourceNotice - review the unsynced changes", () => {
   it("lists the changed files with their diff", async () => {
     vi.mocked(fetchConfigurationChanges).mockResolvedValue([
       { path: "userGroups.json", change: "MODIFIED", diff: '@@ -2,3 +2,4 @@\n   {\n+    "description": "Curators",\n-    "old": true,\n' },
-      { path: "icons/star.png", change: "ADDED", diff: null },
+      { path: "icons/star.png", change: "ADDED" },
     ]);
     renderWith(UNSYNCED, <ConfigurationSourceNotice />);
     expect(fetchConfigurationChanges).not.toHaveBeenCalled();
