@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Collapse, Form } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faChevronUp, faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -12,6 +12,7 @@ import {
   spaceLabel,
   useQuerySpaces,
 } from "../modules/query-builder/useQueryBuilderData";
+import { SingleSelectDropdown } from "./MultiSelectFilterDropdown";
 import "./LinkedInstancesCreatePanel.css";
 
 // Only a guard against typos (e.g. 10000 instead of 100) - all instances are created as drafts in the browser
@@ -43,6 +44,14 @@ export default function LinkedInstancesCreatePanel({
   const creatableSpaces = useMemo(
     () => spaces?.filter((candidate) => candidate.canCreate) ?? [],
     [spaces],
+  );
+  const spaceOptions = useMemo(
+    () => creatableSpaces.map((candidate) => candidate.identifier),
+    [creatableSpaces],
+  );
+  const formatSpace = useCallback(
+    (identifier: string) => spaceLabel(findSpace(creatableSpaces, identifier), identifier),
+    [creatableSpaces],
   );
   // The chosen space - initially the one of the parent if the user can create instances in it, otherwise the first
   // (their private one)
@@ -189,26 +198,18 @@ export default function LinkedInstancesCreatePanel({
 
             <Form.Group className="linked-instances-create-panel-field linked-instances-create-panel-field--space">
               <Form.Label>Space</Form.Label>
-              <Form.Select
-                value={space}
-                onChange={(event) => setChosenSpace(event.target.value)}
+              <SingleSelectDropdown
+                label="Space for new instance"
+                options={spaceOptions}
+                selected={space}
+                onChange={setChosenSpace}
+                formatOption={formatSpace}
+                placeholder={noSpaceMessage}
                 disabled={creatableSpaces.length === 0}
-                aria-label="Space for new instance"
-              >
-                {creatableSpaces.length === 0 && (
-                  <option value="">
-                    {noSpaceMessage}
-                  </option>
-                )}
-                {creatableSpaces.map((creatableSpace) => (
-                  <option
-                    key={creatableSpace.identifier}
-                    value={creatableSpace.identifier}
-                  >
-                    {spaceLabel(creatableSpace)}
-                  </option>
-                ))}
-              </Form.Select>
+                searchPlaceholder="Search spaces..."
+                emptyMessage="No spaces found"
+                menuClassName="multi-select-filter-dropdown-menu--wide"
+              />
             </Form.Group>
           </div>
 

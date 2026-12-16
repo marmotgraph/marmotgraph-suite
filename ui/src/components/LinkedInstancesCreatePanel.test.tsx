@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import LinkedInstancesCreatePanel from "./LinkedInstancesCreatePanel";
 import { useQuerySpaces } from "../modules/query-builder/useQueryBuilderData";
 import type { QuerySpace } from "../services/queries";
@@ -23,36 +23,41 @@ function renderPanel(defaultSpace = "") {
   return onCreate;
 }
 
-const spaceSelect = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Space for new instance", hidden: true });
+const spaceToggle = () => screen.getByRole("button", { name: "Space for new instance", hidden: true });
+
+function spaceOptions() {
+  fireEvent.click(spaceToggle());
+  return within(screen.getByLabelText("Space for new instance options")).queryAllByRole("button", { hidden: true });
+}
 
 describe("LinkedInstancesCreatePanel", () => {
   it("offers only the spaces the user can create instances in", () => {
     vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
     renderPanel();
 
-    expect([...spaceSelect().options].map((option) => option.value)).toEqual(["private-1", "creatable"]);
-    expect(spaceSelect().options[0].textContent).toBe("My private space");
+    expect(spaceOptions().map((option) => option.textContent)).toEqual(["My private space", "creatable"]);
   });
 
   it("starts with the space of the parent if the user can create instances in it", () => {
     vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
     renderPanel("creatable");
 
-    expect(spaceSelect().value).toBe("creatable");
+    expect(spaceToggle()).toHaveTextContent("creatable");
   });
 
   it("falls back to the private space if the user can't create instances in the space of the parent", () => {
     vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
     renderPanel("readonly");
 
-    expect(spaceSelect().value).toBe("private-1");
+    expect(spaceToggle()).toHaveTextContent("My private space");
   });
 
   it("creates the instances in the chosen space", () => {
     vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
     const onCreate = renderPanel();
 
-    fireEvent.change(spaceSelect(), { target: { value: "creatable" } });
+    fireEvent.click(spaceOptions()[1]);
+    expect(spaceToggle()).toHaveTextContent("creatable");
     fireEvent.change(screen.getByPlaceholderText("e.g. Blade-Rack-A1"), { target: { value: "Blade" } });
     fireEvent.click(screen.getByRole("button", { name: "Create & add", hidden: true }));
 
@@ -72,6 +77,17 @@ describe("LinkedInstancesCreatePanel", () => {
 
     expect(onCreate.mock.calls[0][0]).toHaveLength(1);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("searches the spaces by the name shown", () => {
+    vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
+    renderPanel();
+
+    spaceOptions();
+    fireEvent.change(screen.getByLabelText("Search space for new instance"), { target: { value: "private" } });
+
+    expect(within(screen.getByLabelText("Space for new instance options")).getAllByRole("button", { hidden: true })
+      .map((option) => option.textContent)).toEqual(["My private space"]);
   });
 
   it("lets the quantity be cleared and retyped without clamping it", () => {
@@ -121,8 +137,8 @@ describe("LinkedInstancesCreatePanel", () => {
     vi.mocked(useQuerySpaces).mockReturnValue(loaded);
     renderPanel();
 
-    expect(spaceSelect()).toBeDisabled();
-    expect(spaceSelect().options[0].textContent).toBe(text);
+    expect(spaceToggle()).toBeDisabled();
+    expect(spaceToggle()).toHaveTextContent(text);
     fireEvent.change(screen.getByPlaceholderText("e.g. Blade-Rack-A1"), { target: { value: "Blade" } });
     expect(screen.getByRole("button", { name: "Create & add", hidden: true })).toBeDisabled();
   });

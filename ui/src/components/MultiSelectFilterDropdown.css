@@ -60,3 +60,49 @@
     word-break: break-all;
     line-height: 1.35;
 }
+
+.single-select-dropdown,
+.single-select-dropdown-toggle {
+    width: 100%;
+}
+
+/* Looks like the form fields next to it rather than like a filter button */
+.single-select-dropdown-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    background-color: var(--mg-surface);
+    border-color: var(--mg-border-strong);
+    color: var(--mg-text-body);
+    border-radius: var(--mg-radius-control);
+}
+
+.single-select-dropdown-toggle:hover,
+.single-select-dropdown-toggle:active,
+.single-select-dropdown-toggle.show {
+    background-color: var(--mg-surface);
+    border-color: var(--mg-border-strong);
+    color: var(--mg-text);
+}
+
+.single-select-dropdown-toggle:focus-visible {
+    border-color: var(--mg-focus);
+    box-shadow: 0 0 0 3px var(--mg-focus-ring);
+}
+
+.single-select-dropdown-toggle::after {
+    margin-left: auto;
+}
+
+.single-select-dropdown-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.single-select-dropdown .multi-select-filter-dropdown-option.active {
+    background-color: var(--mg-accent-tint);
+    color: var(--mg-text);
+}
