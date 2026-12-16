@@ -43,7 +43,10 @@ export interface ReindexStatus {
   error?: string | null;
 }
 
-/** The status of each background activity - null for the ones the user isn't allowed to run. */
+/**
+ * The status of each background activity - null for the ones the user isn't allowed to run but the reindexing, which
+ * every user gets (without the results and the error if they may not run it).
+ */
 export interface MaintenanceStatus {
   validation: BulkValidationStatus | null;
   inference: InferenceStatus | null;
@@ -65,9 +68,14 @@ export const ACTIVITY_FUNCTIONALITIES: Record<MaintenanceActivity, string> = {
   reindex: REINDEX_GRAPH,
 };
 
+/** The activities with a status the user may run (and follow in detail) - in the order they are listed. */
+export function runnableActivities(functionalities: string[] | undefined): MaintenanceActivity[] {
+  return (Object.keys(ACTIVITY_FUNCTIONALITIES) as MaintenanceActivity[]).filter((a) => !!functionalities?.includes(ACTIVITY_FUNCTIONALITIES[a]));
+}
+
 /** If the user may follow at least one of the activities with a status. */
 export function followsMaintenance(functionalities: string[] | undefined): boolean {
-  return Object.values(ACTIVITY_FUNCTIONALITIES).some((f) => !!functionalities?.includes(f));
+  return runnableActivities(functionalities).length > 0;
 }
 
 /** If the user may run any of the activities - the maintenance section is available then. */

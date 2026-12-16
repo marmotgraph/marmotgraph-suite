@@ -60,15 +60,21 @@ export function ActivityProgressBar({ activity, status }: Readonly<{ activity: M
 /**
  * Tells the users who may run the background activities on the graph (validation, inference, reindexing) that one of
  * them is running - a small overlay in the bottom right corner of every screen but the maintenance itself, which shows
- * the details. It can be dismissed until another activity starts.
+ * the details. Every other user is told that the graph is reindexed too - without the details - since they can't change
+ * instances meanwhile.
+ * It can be dismissed until another activity starts.
  */
 export function MaintenanceActivityToast() {
-  const { status } = useMaintenanceStatus();
+  const { status, runnable } = useMaintenanceStatus();
   const { pathname } = useLocation();
   const [dismissed, setDismissed] = useState<string>();
-  const running = runningActivities(status);
+  // The reindexing is told about to every user - its details only to the ones who may run it
+  const running = runningActivities(status).filter((a) => a === "reindex" || runnable.includes(a));
+  const detailed = (activity: MaintenanceActivity) => runnable.includes(activity);
   const key = running.join(",");
-  if (!status || running.length === 0 || pathname.startsWith(MAINTENANCE_PATH) || dismissed === key) {
+  // The maintenance shows the details of the activities the user may run
+  const onMaintenance = pathname.startsWith(MAINTENANCE_PATH) && running.every(detailed);
+  if (!status || running.length === 0 || onMaintenance || dismissed === key) {
     return null;
   }
   // Changes of instances are rejected while the graph is reindexed - worth a warning rather than an information
@@ -82,8 +88,8 @@ export function MaintenanceActivityToast() {
       <ul className="configuration-notice-text maintenance-activity-list">
         {running.map((activity) => (
           <li key={activity}>
-            <strong>{activityTitle(activity, status)}</strong>
-            <span className="maintenance-activity-progress"> {activityProgress(activity, status)}</span>
+            <strong>{detailed(activity) ? activityTitle(activity, status) : "Reindexing the graph"}</strong>
+            {detailed(activity) && <span className="maintenance-activity-progress"> {activityProgress(activity, status)}</span>}
             {activity === "reindex" && <span> - instances can't be changed until it has finished.</span>}
             <ActivityProgressBar activity={activity} status={status} />
           </li>
@@ -92,9 +98,11 @@ export function MaintenanceActivityToast() {
       <button type="button" className="maintenance-activity-dismiss" aria-label="Dismiss" onClick={() => setDismissed(key)}>
         <X size={14} aria-hidden="true" />
       </button>
-      <Link to={MAINTENANCE_PATH} className="maintenance-activity-link">
-        View maintenance
-      </Link>
+      {runnable.length > 0 && (
+        <Link to={MAINTENANCE_PATH} className="maintenance-activity-link">
+          View maintenance
+        </Link>
+      )}
     </div>
   );
 }

@@ -28,19 +28,21 @@ import java.util.Set;
 public class Maintenance {
 
     /**
-     * The status of the current (or last) run of each activity - null for the ones the user isn't allowed to run.
+     * The status of the current (or last) run of each activity - null for the ones the user isn't allowed to run, except
+     * the reindexing: it blocks the manipulations of instances, so every user gets its status (without the results and
+     * the error if they may not run it).
      */
     public record StatusResponse(BulkValidationStatus validation, InferenceStatus inference, ReindexStatus reindex) {
     }
 
-    /** For every authenticated user - all statuses are null if the user may run none of the activities. */
+    /** For every authenticated user - all statuses but the reindexing are null if the user may run none of the activities. */
     @GetMapping("/status")
     public StatusResponse status(@AuthenticatedClient MarmotGraphClient client) {
         Set<Functionality> functionalities = Users.globalFunctionalities(client);
         return new StatusResponse(
                 functionalities.contains(Functionality.VALIDATE_INSTANCES) ? client.instances().validationStatus() : null,
                 functionalities.contains(Functionality.INFER_SPACE) ? client.spaces().inferenceStatus() : null,
-                functionalities.contains(Functionality.REINDEX_GRAPH) ? client.graph().reindexStatus() : null);
+                client.graph().reindexStatus());
     }
 
     /** Validates the instances of the space (all spaces if none is provided) - the core answers 409 if a validation runs already. */

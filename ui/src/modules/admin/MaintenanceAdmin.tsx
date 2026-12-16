@@ -31,7 +31,7 @@ const STAGE_LABELS: Record<Stage, string> = { IN_PROGRESS: "In progress", RELEAS
  */
 export default function MaintenanceAdmin() {
   const functionalities = useGlobalFunctionalities();
-  const { status, error } = useMaintenanceStatus();
+  const { status, error, runnable } = useMaintenanceStatus();
   const { spaces } = useManagedSpaces();
   const canResolve = !!functionalities?.includes(RESOLVE_RELATIONS);
 
@@ -49,7 +49,8 @@ export default function MaintenanceAdmin() {
       )}
       {status?.validation && <ValidationCard status={status} spaces={spaces} />}
       {status?.inference && <InferenceCard status={status} spaces={spaces} />}
-      {status?.reindex && <ReindexCard status={status} />}
+      {/* Every user gets the status of the reindexing - only the ones who may run it see it here */}
+      {status?.reindex && runnable.includes("reindex") && <ReindexCard status={status} />}
       {canResolve && <ResolveCard />}
     </div>
   );

@@ -3,7 +3,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import MaintenanceAdmin from "./MaintenanceAdmin";
 import { MaintenanceStatusContextForTests } from "../../contexts/MaintenanceStatusContext";
 import { useGlobalFunctionalities } from "../../hooks/useGlobalFunctionalities";
-import { MaintenanceStatus, resolveRelations, startInference, startReindex, startValidation } from "../../services/maintenance";
+import {
+  MaintenanceStatus,
+  resolveRelations,
+  runnableActivities,
+  startInference,
+  startReindex,
+  startValidation,
+} from "../../services/maintenance";
 
 const auth = vi.hoisted(() => ({ getAccessToken: () => Promise.resolve("token") }));
 
@@ -41,7 +48,7 @@ const refresh = vi.fn();
 function renderWith(status: MaintenanceStatus | undefined, functionalities = ALL) {
   vi.mocked(useGlobalFunctionalities).mockReturnValue(functionalities);
   render(
-    <MaintenanceStatusContextForTests value={{ status, refresh }}>
+    <MaintenanceStatusContextForTests value={{ status, runnable: runnableActivities(functionalities), refresh }}>
       <MaintenanceAdmin />
     </MaintenanceStatusContextForTests>,
   );
@@ -123,6 +130,12 @@ describe("MaintenanceAdmin", () => {
     expect(card("Graph reindexing")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Validation" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Link resolution" })).not.toBeInTheDocument();
+  });
+
+  it("hides the reindexing from the users who get its status but may not run it", () => {
+    renderWith({ ...STATUS, inference: null, reindex: { ...STATUS.reindex!, results: [], error: null } }, ["VALIDATE_INSTANCES"]);
+    expect(card("Validation")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Graph reindexing" })).not.toBeInTheDocument();
   });
 
   it("waits for the status", () => {

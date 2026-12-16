@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { MaintenanceActivityToast } from "./MaintenanceActivityToast";
 import { MaintenanceStatusContextForTests } from "../contexts/MaintenanceStatusContext";
-import { MaintenanceStatus } from "../services/maintenance";
+import { MaintenanceActivity, MaintenanceStatus } from "../services/maintenance";
 
 const IDLE: MaintenanceStatus = {
   validation: { state: "IDLE", total: 0, processed: 0 },
@@ -11,10 +11,12 @@ const IDLE: MaintenanceStatus = {
   reindex: { state: "IDLE", stages: [], results: [] },
 };
 
-function renderAt(path: string, status: MaintenanceStatus | undefined) {
+const ALL: MaintenanceActivity[] = ["validation", "inference", "reindex"];
+
+function renderAt(path: string, status: MaintenanceStatus | undefined, runnable = ALL) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <MaintenanceStatusContextForTests value={{ status, refresh: vi.fn() }}>
+      <MaintenanceStatusContextForTests value={{ status, runnable, refresh: vi.fn() }}>
         <MaintenanceActivityToast />
       </MaintenanceStatusContextForTests>
     </MemoryRouter>,
@@ -59,6 +61,30 @@ describe("MaintenanceActivityToast", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("only tells the other users that the graph is reindexed", () => {
+    const status: MaintenanceStatus = { validation: null, inference: null, reindex: { state: "RUNNING", stages: ["IN_PROGRESS", "RELEASED"], results: [] } };
+    renderAt("/editor", status, []);
+    const bar = screen.getByRole("status");
+    expect(bar).toHaveTextContent("Reindexing the graph - instances can't be changed until it has finished.");
+    expect(bar).not.toHaveTextContent("stages done");
+    expect(bar).toHaveClass("configuration-notice--warning");
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("tells the details of the activities the user may run only", () => {
+    renderAt("/admin/maintenance", {
+      ...IDLE,
+      validation: null,
+      inference: { state: "RUNNING", space: null, force: false, total: 10, processed: 5, failedBatches: 0 },
+      reindex: { state: "RUNNING", stages: ["IN_PROGRESS", "RELEASED"], results: [] },
+    }, ["inference"]);
+    const [inference, reindex] = screen.getAllByRole("listitem");
+    expect(inference).toHaveTextContent("5 of 10 instances · 50%");
+    expect(reindex).toHaveTextContent("Reindexing the graph - instances can't be changed");
+    expect(reindex).not.toHaveTextContent("stages done");
+  });
+
   it("can be dismissed until another activity starts", () => {
     const validating: MaintenanceStatus = { ...IDLE, validation: { state: "RUNNING", space: null, total: 10, processed: 1 } };
     const { rerender } = render(<Toast status={validating} />);
@@ -76,7 +102,7 @@ describe("MaintenanceActivityToast", () => {
 function Toast({ status }: Readonly<{ status: MaintenanceStatus }>) {
   return (
     <MemoryRouter initialEntries={["/editor"]}>
-      <MaintenanceStatusContextForTests value={{ status, refresh: vi.fn() }}>
+      <MaintenanceStatusContextForTests value={{ status, runnable: ALL, refresh: vi.fn() }}>
         <MaintenanceActivityToast />
       </MaintenanceStatusContextForTests>
     </MemoryRouter>

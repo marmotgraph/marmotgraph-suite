@@ -99,6 +99,20 @@ class MaintenanceTest {
     }
 
     @Test
+    void statusContainsTheReindexingForEveryUser() throws Exception {
+        granted();
+        when(graph.reindexStatus()).thenReturn(ReindexStatus.fromMap(Map.of("state", "RUNNING", "stages", List.of("IN_PROGRESS"))));
+
+        mockMvc.perform(get("/maintenance/status").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validation").doesNotExist())
+                .andExpect(jsonPath("$.inference").doesNotExist())
+                .andExpect(jsonPath("$.reindex.state").value("RUNNING"));
+        verify(instances, never()).validationStatus();
+        verify(spaces, never()).inferenceStatus();
+    }
+
+    @Test
     void statusOnlyGrantedForTheSpaceDoesntCount() throws Exception {
         when(users.myRoles()).thenReturn(new UserWithRoles(null, List.of(new FunctionalityInstance(Functionality.INFER_SPACE, "myspace", null))));
 

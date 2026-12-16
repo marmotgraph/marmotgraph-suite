@@ -70,8 +70,9 @@ function SidebarMG({ isCollapsed, onToggle }: SidebarMGProps) {
   // the permissions for
   const functionalities = useGlobalFunctionalities();
   const sections = adminSections(functionalities);
-  // The maintenance is marked while one of its activities runs - also with the sidebar collapsed
-  const maintenanceRunning = runningActivities(useMaintenanceStatus().status).length > 0;
+  // The maintenance is marked while one of the activities the user may run runs - also with the sidebar collapsed
+  const maintenanceStatus = useMaintenanceStatus();
+  const maintenanceRunning = runningActivities(maintenanceStatus.status).some((a) => maintenanceStatus.runnable.includes(a));
   // The space management is shown to the users managing at least one space (or who may create spaces)
   const showSpaces = spaceManagementAvailable(useManagedSpaces().spaces, functionalities);
   const showModeler = modelerAvailable(functionalities);
