@@ -4,6 +4,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./App.css";
 import Layout from "./views/Layout";
 import NotFound from "./views/NotFound";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { InstancesProvider } from "./contexts/InstancesContext";
 import { UnsavedInstancesProvider } from "./contexts/UnsavedInstancesContext";
 import { ToolsProvider } from "./contexts/ToolsContext";
@@ -33,6 +34,7 @@ function App() {
         <ConfigurationModeProvider>
         <MaintenanceStatusProvider>
         <Layout>
+        <ErrorBoundary>
         <Routes>
           <Route index element={<SuiteHome />} />
           <Route path="queries" element={<QueryHome />} />
@@ -51,6 +53,7 @@ function App() {
           <Route path="tools/:categoryId" element={<ToolsHome />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </Layout>
         </MaintenanceStatusProvider>
         </ConfigurationModeProvider>
