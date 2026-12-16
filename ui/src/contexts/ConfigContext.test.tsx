@@ -3,13 +3,14 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigProvider, useConfig } from "./ConfigContext";
 import { setRequestTenant } from "../services/http";
-import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle } from "../services/tenants";
+import { applyTenantFavicon, applyTenantStylesheet, applyTenantTitle, fetchTenantTitle } from "../services/tenants";
 
 vi.mock("../services/tenants", () => ({
   applyTenantStylesheet: vi.fn(() => Promise.resolve()),
   applyTenantFavicon: vi.fn(),
   applyTenantTitle: vi.fn(() => Promise.resolve()),
   fetchTenantCopyright: vi.fn(() => Promise.resolve(undefined)),
+  fetchTenantTitle: vi.fn(() => Promise.resolve(undefined)),
 }));
 vi.mock("../services/http", () => ({ setRequestTenant: vi.fn() }));
 vi.mock("../tenants/tenantStyles", () => ({ applyTenantUiStyle: vi.fn(async () => undefined) }));
@@ -51,6 +52,7 @@ describe("ConfigProvider", () => {
 
   it("shows the outage page instead of the suite while the core is unreachable - and retries in the interval", async () => {
     localStorage.setItem("marmotgraph.selectedTenant", "Test");
+    vi.mocked(fetchTenantTitle).mockResolvedValueOnce("Testing");
     fetchMock.mockResolvedValueOnce(outageResponse(3)).mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
 
     render(
@@ -61,7 +63,7 @@ describe("ConfigProvider", () => {
     await flush();
 
     expect(screen.getByRole("heading", { name: "The knowledge graph can't be reached right now" })).toBeTruthy();
-    expect(screen.getByText("Test Knowledge Graph Suite")).toBeTruthy();
+    expect(screen.getByText("Testing Knowledge Graph Suite")).toBeTruthy();
     expect(screen.getByText("Next attempt in 3s")).toBeTruthy();
     expect(document.querySelector(".outage-illustration svg")).toBeTruthy();
     expect(screen.queryByText("Suite for Test")).toBeNull();
@@ -100,6 +102,7 @@ describe("ConfigProvider", () => {
 
   it("shows the outage page if the suite backend can't be reached - in the style of the selected tenant", async () => {
     localStorage.setItem("marmotgraph.selectedTenant", "Remembered");
+    vi.mocked(fetchTenantTitle).mockResolvedValueOnce("Remembering");
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(new Response(JSON.stringify(CONFIG)));
 
     render(
@@ -110,7 +113,7 @@ describe("ConfigProvider", () => {
     await flush();
 
     expect(screen.getByRole("heading", { name: "The suite can't be reached right now" })).toBeTruthy();
-    expect(screen.getByText("Remembered Knowledge Graph Suite")).toBeTruthy();
+    expect(screen.getByText("Remembering Knowledge Graph Suite")).toBeTruthy();
     expect(screen.getByText("Next attempt in 10s")).toBeTruthy();
 
     await act(async () => {
