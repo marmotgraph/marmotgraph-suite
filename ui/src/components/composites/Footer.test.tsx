@@ -3,8 +3,10 @@ import { render, screen } from "@testing-library/react";
 import Footer from "./Footer";
 import { fetchTenantCopyright } from "../../services/tenants";
 import { selectedTenant } from "../../services/tenantSelection";
+import { useOptionalConfig } from "../../contexts/ConfigContext";
 
 vi.mock("../../services/tenants", () => ({ fetchTenantCopyright: vi.fn() }));
+vi.mock("../../contexts/ConfigContext", () => ({ useOptionalConfig: vi.fn() }));
 vi.mock("../../services/tenantSelection", () => ({ DEFAULT_TENANT: "default", selectedTenant: vi.fn() }));
 
 beforeEach(() => {
@@ -32,5 +34,23 @@ describe("Footer", () => {
     await screen.findByRole("link", { name: "MarmotGraph" });
     expect(fetchTenantCopyright).toHaveBeenCalledWith("default");
     expect(container.querySelector(".tenant-copyright")).toBeNull();
+  });
+
+  it("shows the commit of the deployed suite when hovering the logo - once the configuration is loaded", async () => {
+    vi.mocked(fetchTenantCopyright).mockResolvedValue(undefined);
+    vi.mocked(useOptionalConfig).mockReturnValue({ commit: "abc1234" } as ReturnType<typeof useOptionalConfig>);
+
+    render(<Footer />);
+
+    expect((await screen.findByRole("link", { name: "MarmotGraph" })).getAttribute("title")).toBe("MarmotGraph Suite - commit abc1234");
+  });
+
+  it("shows no tooltip without a configuration (e.g. on the outage page)", async () => {
+    vi.mocked(fetchTenantCopyright).mockResolvedValue(undefined);
+    vi.mocked(useOptionalConfig).mockReturnValue(undefined);
+
+    render(<Footer />);
+
+    expect((await screen.findByRole("link", { name: "MarmotGraph" })).getAttribute("title")).toBeNull();
   });
 });

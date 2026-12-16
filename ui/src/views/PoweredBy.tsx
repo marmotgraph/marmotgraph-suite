@@ -25,14 +25,20 @@ import { observer } from "mobx-react-lite";
 import React from "react";
 import marmotGraphLogo from "../assets/marmotgraph_dark.svg";
 
-const Copyright = observer(() => {
+const Copyright = observer(({ commit }: Readonly<{ commit?: string }>) => {
   return (
     <div
       className="powered-by d-flex align-items-center"
     >
       <span className="me-2 d-flex align-items-center">
         Powered by
-        <a href="https://marmotgraph.org" target="_blank" rel="noopener noreferrer" className="ms-1 d-flex">
+        <a
+          href="https://marmotgraph.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ms-1 d-flex"
+          title={commit ? `MarmotGraph Suite - commit ${commit}` : undefined}
+        >
           <img src={marmotGraphLogo} alt="MarmotGraph" className="powered-by-logo" />
         </a>
       </span>

@@ -73,3 +73,8 @@ export function useConfig() {
   }
   return context;
 }
+
+/** The configuration if it is loaded - for components also shown without it (e.g. the footer on the outage page) */
+export function useOptionalConfig(): AppConfig | undefined {
+  return useContext(ConfigContext);
+}
