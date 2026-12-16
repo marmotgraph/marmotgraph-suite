@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Button, Spinner } from "react-bootstrap";
 import { ServiceUnavailableError, UnavailableService } from "../services/config";
+import { fetchTenantTitle } from "../services/tenants";
+import { DEFAULT_TENANT } from "../services/tenantSelection";
 import Footer from "./composites/Footer";
 import AnimatedIllustration from "./AnimatedIllustration";
 import MarmotError from "../assets/marmot-error.svg?react";
@@ -65,6 +67,22 @@ export default function Outage({ outage, checking, onRetry }: Readonly<OutagePro
   }, [checking, onRetry]);
 
   const { tenant } = outage;
+  const [tenantTitle, setTenantTitle] = useState<string>();
+
+  // Named after the title of the tenant the user switched to - without it (no tenant known, the default tenant or no
+  // title cached), the suite isn't named after any tenant
+  useEffect(() => {
+    setTenantTitle(undefined);
+    if (!tenant || tenant === DEFAULT_TENANT) {
+      return;
+    }
+    let active = true;
+    void fetchTenantTitle(tenant).then((title) => active && setTenantTitle(title));
+    return () => {
+      active = false;
+    };
+  }, [tenant]);
+
   const { title, text } = DESCRIPTIONS[outage.service];
   return (
     <div className="outage">
@@ -72,7 +90,7 @@ export default function Outage({ outage, checking, onRetry }: Readonly<OutagePro
         <main className="outage-main">
           <div className="outage-body">
             <header className="suite-home-header">
-              <h1 className="suite-home-title">{tenant ? `${tenant} Knowledge Graph Suite` : "Knowledge Graph Suite"}</h1>
+              <h1 className="suite-home-title">{tenantTitle ? `${tenantTitle} Knowledge Graph Suite` : "Knowledge Graph Suite"}</h1>
             </header>
             <section className="outage-card" aria-labelledby="outage-title">
               <AnimatedIllustration svg={MarmotError} stillFrame={STILL_FRAME_S} className="outage-illustration" />

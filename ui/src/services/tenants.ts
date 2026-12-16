@@ -254,6 +254,14 @@ export function fetchTenantCopyright(name: string): Promise<string | undefined> 
   return fetchTenantText(name, "copyright");
 }
 
+/**
+ * The title of the tenant as cached by the suite - so it is available before the login and while the core is
+ * unreachable as well. Undefined if there is none or it can't be loaded. Never rejects.
+ */
+export function fetchTenantTitle(name: string): Promise<string | undefined> {
+  return fetchTenantText(name, "title");
+}
+
 /** A text of the public definition of the tenant as cached by the suite - undefined if there is none. Never rejects. */
 function fetchTenantText(name: string, text: "title" | "copyright"): Promise<string | undefined> {
   return fetch(`${themeUrl(name)}/${text}`)
