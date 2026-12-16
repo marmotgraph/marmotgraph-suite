@@ -27,7 +27,7 @@ public class TypeCache extends DefinitionCache<TypeCache.TypeDefinition> {
      */
     public record TypeDefinition(String identifier, String name, String description, String color, String labelProperty) {
 
-        static TypeDefinition of(TypeInformation type) {
+        public static TypeDefinition of(TypeInformation type) {
             return new TypeDefinition(type.identifier(), type.name(), type.description(), type.color(), type.labelProperty());
         }
     }

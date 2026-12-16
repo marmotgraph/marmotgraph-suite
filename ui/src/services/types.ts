@@ -9,11 +9,15 @@ export interface TypeDefinition {
   labelProperty?: string;
 }
 
-/** Fetches the types known to the core. */
+/**
+ * Fetches the types known to the core - only those with at least one instance (readable by the user) if
+ * `withInstances` is set (e.g. to filter by).
+ */
 export function fetchTypes(
   accessToken: string,
+  withInstances = false,
 ): Promise<TypeDefinition[]> {
-  return getJson("/api/types", "the types", accessToken);
+  return getJson(withInstances ? "/api/types?withInstances=true" : "/api/types", "the types", accessToken);
 }
 
 /** Fetches the fields of a type (in the order they are to be shown) - all empty, as for a new instance of it. */

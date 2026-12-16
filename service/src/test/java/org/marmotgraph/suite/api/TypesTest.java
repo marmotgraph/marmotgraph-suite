@@ -4,6 +4,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.marmotgraph.sdk.MarmotGraphApiException;
 import org.marmotgraph.sdk.MarmotGraphClient;
+import org.marmotgraph.sdk.model.TypeInformation;
+import org.marmotgraph.sdk.pagination.Page;
+import org.marmotgraph.sdk.resources.TypeListOptions;
+import org.marmotgraph.sdk.resources.TypesResource;
 import org.marmotgraph.suite.auth.AuthenticatedClientResolver;
 import org.marmotgraph.suite.configuration.ArgumentResolvers;
 import org.marmotgraph.suite.types.FieldCache;
@@ -11,6 +15,7 @@ import org.marmotgraph.suite.types.FieldCache.FieldDefinition;
 import org.marmotgraph.suite.types.FieldKind;
 import org.marmotgraph.suite.types.TypeCache;
 import org.marmotgraph.suite.types.TypeCache.TypeDefinition;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +28,9 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -83,6 +91,27 @@ class TypesTest {
                 .andExpect(jsonPath("$[0].identifier").value("https://example.org/types/Device"))
                 .andExpect(jsonPath("$[0].name").value("Device"))
                 .andExpect(jsonPath("$[0].color").value("#ff9800"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listWithInstancesOmitsTheTypesWithoutInstances() throws Exception {
+        TypesResource types = Mockito.mock(TypesResource.class);
+        when(userClient.types()).thenReturn(types);
+        Page<TypeInformation> page = Mockito.mock(Page.class);
+        when(page.allItems()).thenReturn(Stream.of(
+                new TypeInformation("https://example.org/types/Device", null, "Device", "#ff9800", null, false, 12, null, null, null),
+                new TypeInformation("https://example.org/types/Building", null, "Building", null, null, false, 0, null, null, null)));
+        ArgumentCaptor<TypeListOptions> options = ArgumentCaptor.forClass(TypeListOptions.class);
+        when(types.list(options.capture())).thenReturn(page);
+
+        mockMvc.perform(get("/types").param("withInstances", "true").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].identifier").value("https://example.org/types/Device"))
+                .andExpect(jsonPath("$[0].color").value("#ff9800"));
+        assertTrue(options.getValue().withOccurrenceCount());
+        verify(cache, never()).list(Mockito.any(), Mockito.anyString());
     }
 
     @Test

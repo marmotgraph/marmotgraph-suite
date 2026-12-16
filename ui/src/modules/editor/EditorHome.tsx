@@ -93,7 +93,8 @@ export default function EditorHome() {
   } = useInstances({ load: true });
   const { getAccessToken } = useAuth();
   const { removeDraft } = useUnsavedInstances();
-  const types = useTypes();
+  // Filtering by a type without instances can't lead to any result
+  const types = useTypes(true);
   const spaces = useSpaces();
   const [searchQuery, setSearchQuery] = useState<string>(searchTerm);
   const [copiedId, setCopiedId] = useState<string | null>(null);

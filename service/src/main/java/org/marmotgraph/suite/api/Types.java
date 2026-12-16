@@ -2,6 +2,8 @@ package org.marmotgraph.suite.api;
 
 import lombok.AllArgsConstructor;
 import org.marmotgraph.sdk.MarmotGraphClient;
+import org.marmotgraph.sdk.model.Stage;
+import org.marmotgraph.sdk.resources.TypeListOptions;
 import org.marmotgraph.suite.auth.AuthenticatedClient;
 import org.marmotgraph.suite.auth.UserKey;
 import org.marmotgraph.suite.types.FieldCache;
@@ -26,8 +28,19 @@ public class Types {
     private final TypeCache typeCache;
     private final FieldCache fieldCache;
 
+    /**
+     * The types the user has access to.
+     *
+     * @param withInstances if only the types with at least one instance (in the spaces readable by the user) are to be
+     *                      listed - e.g. since filtering by the others can't lead to any result. Not cached, since the
+     *                      number of instances changes with every creation / deletion.
+     */
     @GetMapping
-    public List<TypeDefinition> list(@AuthenticatedClient MarmotGraphClient client, @UserKey String userKey) {
+    public List<TypeDefinition> list(@AuthenticatedClient MarmotGraphClient client, @UserKey String userKey, @RequestParam(defaultValue = "false") boolean withInstances) {
+        if (withInstances) {
+            return client.types().list(TypeListOptions.builder().stage(Stage.IN_PROGRESS).withOccurrenceCount(true).build()).allItems()
+                    .filter(type -> type.occurrences() != null && type.occurrences() > 0).map(TypeDefinition::of).toList();
+        }
         return typeCache.list(client, userKey);
     }
 
