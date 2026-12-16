@@ -301,7 +301,8 @@ public class Instances {
      *                            the instances are restricted to - instances with any of them are returned
      * @param sortBy        the attribute the instances are sorted by (by name if not specified)
      * @param sortDirection the direction of the sorting (ascending if not specified)
-     * @param marker        the nextMarker of the previous page - the first page is returned if not specified
+     * @param marker        the nextMarker of the previous page - the first page is returned if not specified. The
+     *                      total is only reported for the first page
      */
     @GetMapping
     public InstanceList list(@AuthenticatedClient MarmotGraphClient client, @RequestParam(required = false) String search,
@@ -313,6 +314,8 @@ public class Instances {
                                @RequestParam(required = false) InstanceSortBy sortBy,
                                @RequestParam(required = false) SortDirection sortDirection,
                                @RequestParam(required = false) String marker) {
+        String effectiveMarker = marker != null && !marker.isBlank() ? marker : null;
+        // Counting all matching instances is expensive - it is only done for the first page (the total doesn't change while paging)
         Page<org.marmotgraph.sdk.model.Instance> page = client.instances().list(InstanceListOptions.builder()
                 .stage(Stage.IN_PROGRESS)
                 .types(nonBlank(typeFilter))
@@ -323,7 +326,8 @@ public class Instances {
                 .releaseStatuses(releaseStatuses(nonBlank(releaseStatusFilter)))
                 .sortBy(sortBy)
                 .sortDirection(sortDirection)
-                .marker(marker != null && !marker.isBlank() ? marker : null)
+                .marker(effectiveMarker)
+                .returnTotalResults(effectiveMarker == null)
                 .responseOptions(ResponseOptions.builder().returnPermissions(true).returnValidationResults(true).returnReleaseStatus(true)
                         .returnFavorite(true).returnHasContributed(true).returnTimestamps(true).build())
                 .build());

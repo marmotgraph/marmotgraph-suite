@@ -294,6 +294,20 @@ class InstancesTest {
         ArgumentCaptor<InstanceListOptions> options = ArgumentCaptor.forClass(InstanceListOptions.class);
         verify(instancesResource).list(options.capture());
         assertEquals("m1", options.getValue().marker());
+        assertFalse(options.getValue().returnTotalResults());
+    }
+
+    @Test
+    void listRequestsTheTotalForTheFirstPageOnly() throws Exception {
+        when(instancesResource.list(any(InstanceListOptions.class))).thenReturn(page(List.of()));
+
+        mockMvc.perform(get("/instances").param("marker", " ").header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<InstanceListOptions> options = ArgumentCaptor.forClass(InstanceListOptions.class);
+        verify(instancesResource).list(options.capture());
+        assertNull(options.getValue().marker());
+        assertTrue(options.getValue().returnTotalResults());
     }
 
     @Test

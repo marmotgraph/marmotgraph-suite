@@ -108,7 +108,11 @@ export default function QueryExecution({
           filterValues: Object.fromEntries(parameterNames.map((name) => [name, settings.filterValues[name] ?? ""])),
         }),
       )
-      .then((result) => onChangeRun({ result, page, markers }))
+      // The total is only reported for the first page - it is kept from the previous one while paging
+      .then((result) => {
+        const total = page > 1 ? (result.total ?? run.result?.total) : result.total;
+        onChangeRun({ result: { ...result, total }, page, markers });
+      })
       .catch((e: unknown) => onChangeRun({ ...run, error: e instanceof Error ? e.message : String(e) }))
       .finally(() => setRunning(false));
   };

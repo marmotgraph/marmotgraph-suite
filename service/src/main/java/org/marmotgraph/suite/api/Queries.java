@@ -199,7 +199,8 @@ public class Queries {
 
     /**
      * Runs the query without storing it. All request parameters except the ones of the run itself
-     * are the values of the parametrized filters of the query.
+     * are the values of the parametrized filters of the query. The total is only reported for the first page (without
+     * marker) since counting is expensive and the total doesn't change while paging.
      */
     @PostMapping("/run")
     public QueryResult run(@AuthenticatedClient MarmotGraphClient client, @RequestBody QuerySpecification specification,
@@ -213,8 +214,9 @@ public class Queries {
         }
         Map<String, Object> filterValues = new LinkedHashMap<>(parameters);
         RUN_PARAMETERS.forEach(filterValues::remove);
-        QueryRunOptions options = QueryRunOptions.builder().stage(stage).size(size).marker(blankToNull(marker))
-                .instanceId(instanceId).restrictToSpaces(restrictToSpaces).returnTotalResults(true).build();
+        String effectiveMarker = blankToNull(marker);
+        QueryRunOptions options = QueryRunOptions.builder().stage(stage).size(size).marker(effectiveMarker)
+                .instanceId(instanceId).restrictToSpaces(restrictToSpaces).returnTotalResults(effectiveMarker == null).build();
         return QueryResult.of(client.queries().run(specification, options, filterValues));
     }
 
