@@ -57,6 +57,12 @@
   border-radius: var(--mg-radius-control);
 }
 
+/* The column is too narrow for the validation icon of bootstrap */
+.linked-instances-create-panel-field--quantity .form-control.is-invalid {
+  background-image: none;
+  padding-right: 0.75rem;
+}
+
 .linked-instances-create-panel-preview {
   font-size: var(--mg-text-xs);
   margin-top: 8px;

@@ -74,6 +74,45 @@ describe("LinkedInstancesCreatePanel", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("lets the quantity be cleared and retyped without clamping it", () => {
+    vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
+    const onCreate = renderPanel();
+    const quantity = screen.getByRole<HTMLInputElement>("spinbutton", { hidden: true });
+
+    fireEvent.change(quantity, { target: { value: "" } });
+    expect(quantity.value).toBe("");
+    fireEvent.change(quantity, { target: { value: "120" } });
+    expect(quantity.value).toBe("120");
+    fireEvent.change(screen.getByPlaceholderText("e.g. Blade-Rack-A"), { target: { value: "Blade" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create & add (120)", hidden: true }));
+
+    expect(onCreate.mock.calls[0][0]).toHaveLength(120);
+  });
+
+  it("refuses an invalid quantity instead of correcting it", () => {
+    vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
+    renderPanel();
+    const quantity = screen.getByRole<HTMLInputElement>("spinbutton", { hidden: true });
+
+    fireEvent.change(screen.getByPlaceholderText("e.g. Blade-Rack-A1"), { target: { value: "Blade" } });
+    fireEvent.change(quantity, { target: { value: "5000" } });
+
+    expect(quantity.value).toBe("5000");
+    expect(screen.getByText("The quantity has to be between 1 and 1000")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create & add", hidden: true })).toBeDisabled();
+  });
+
+  it("resets an empty quantity to 1 when leaving the field", () => {
+    vi.mocked(useQuerySpaces).mockReturnValue({ data: SPACES });
+    renderPanel();
+    const quantity = screen.getByRole<HTMLInputElement>("spinbutton", { hidden: true });
+
+    fireEvent.change(quantity, { target: { value: "" } });
+    fireEvent.blur(quantity);
+
+    expect(quantity.value).toBe("1");
+  });
+
   it.each([
     ["while loading", {}, "Loading spaces..."],
     ["if loading failed", { error: "Failed" }, "Could not load the spaces"],

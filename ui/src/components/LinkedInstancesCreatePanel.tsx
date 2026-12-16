@@ -14,7 +14,8 @@ import {
 } from "../modules/query-builder/useQueryBuilderData";
 import "./LinkedInstancesCreatePanel.css";
 
-const MAX_BULK_CREATE = 50;
+// Only a guard against typos (e.g. 10000 instead of 100) - all instances are created as drafts in the browser
+const MAX_BULK_CREATE = 1000;
 
 type LinkedInstancesCreatePanelProps = {
   allowedTypes: string[];
@@ -35,7 +36,8 @@ export default function LinkedInstancesCreatePanel({
   const [isExpanded, setIsExpanded] = useState(false);
   const [createType, setCreateType] = useState(allowedTypes[0] ?? "");
   const [namePrefix, setNamePrefix] = useState("");
-  const [quantity, setQuantity] = useState(1);
+  // Kept as typed so the field can be cleared and retyped - validated instead of clamped
+  const [quantityInput, setQuantityInput] = useState("1");
   const [chosenSpace, setChosenSpace] = useState<string>();
   const { data: spaces, error: spacesError } = useQuerySpaces();
   const creatableSpaces = useMemo(
@@ -58,10 +60,13 @@ export default function LinkedInstancesCreatePanel({
     setIsExpanded(false);
     setCreateType(allowedTypes[0] ?? "");
     setNamePrefix("");
-    setQuantity(1);
+    setQuantityInput("1");
     setChosenSpace(undefined);
   }, [allowedTypes, defaultSpace, show]);
 
+  const parsedQuantity = /^\d+$/.test(quantityInput.trim()) ? Number(quantityInput.trim()) : Number.NaN;
+  const isQuantityValid = single || (parsedQuantity >= 1 && parsedQuantity <= MAX_BULK_CREATE);
+  const quantity = single || !isQuantityValid ? 1 : parsedQuantity;
   const previewNames = useMemo(
     () => buildBulkInstanceNames(namePrefix, quantity).slice(0, 5),
     [namePrefix, quantity],
@@ -73,8 +78,7 @@ export default function LinkedInstancesCreatePanel({
   const canCreate =
     createType.trim().length > 0 &&
     namePrefix.trim().length > 0 &&
-    quantity >= 1 &&
-    quantity <= MAX_BULK_CREATE &&
+    isQuantityValid &&
     space.length > 0;
   let noSpaceMessage = "Loading spaces...";
   if (spacesError) {
@@ -100,7 +104,7 @@ export default function LinkedInstancesCreatePanel({
     );
 
     setNamePrefix("");
-    setQuantity(1);
+    setQuantityInput("1");
     if (single) {
       setIsExpanded(false);
     }
@@ -171,18 +175,13 @@ export default function LinkedInstancesCreatePanel({
                   type="number"
                   min={1}
                   max={MAX_BULK_CREATE}
-                  value={quantity}
-                  onChange={(event) => {
-                    const nextValue = Number.parseInt(event.target.value, 10);
-
-                    if (Number.isNaN(nextValue)) {
-                      setQuantity(1);
-                      return;
+                  value={quantityInput}
+                  isInvalid={!isQuantityValid}
+                  onChange={(event) => setQuantityInput(event.target.value)}
+                  onBlur={() => {
+                    if (quantityInput.trim() === "") {
+                      setQuantityInput("1");
                     }
-
-                    setQuantity(
-                      Math.min(Math.max(nextValue, 1), MAX_BULK_CREATE),
-                    );
                   }}
                 />
               </Form.Group>
@@ -213,6 +212,11 @@ export default function LinkedInstancesCreatePanel({
             </Form.Group>
           </div>
 
+          {!isQuantityValid && (
+            <div className="linked-instances-create-panel-preview text-danger">
+              The quantity has to be between 1 and {MAX_BULK_CREATE}
+            </div>
+          )}
           {previewNames.length > 0 && quantity > 1 && (
             <div className="linked-instances-create-panel-preview text-muted">
               Will create: {previewNames.join(", ")}
