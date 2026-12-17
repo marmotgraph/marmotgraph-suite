@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QuerySpace } from "../services/queries";
-import { SpacePicker, spacesToOffer, windowSpaces } from "./SpacePicker";
+import { moveDestinationSpaces, SpacePicker, spacesToOffer, windowSpaces } from "./SpacePicker";
 
 function space(identifier: string, canCreate = true, isPrivate = false, name?: string): QuerySpace {
   return { identifier, name, isPrivate, canCreate, canWrite: true, canDelete: false };
@@ -20,6 +20,10 @@ describe("spaces that can be chosen", () => {
       "locked",
     ]);
     expect(spacesToOffer(spaces, "shared").map((item) => item.identifier)).toEqual(["private-1", "shared"]);
+  });
+
+  it("offers a bulk move only the spaces the user can create in", () => {
+    expect(moveDestinationSpaces(spaces).map((item) => item.identifier)).toEqual(["private-1", "shared"]);
   });
 
   it("keeps a current space that the list does not know", () => {

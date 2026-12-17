@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Form, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faChevronLeft,
-  faChevronRight,
   faCircle,
   faFloppyDisk,
   faXmark,
@@ -23,6 +22,33 @@ import NoLinksIcon from "../assets/icons/NoLinks.svg";
 import UnsavedActionDialog, { linkedInstanceIds, orderDraftsForSave } from "./UnsavedActionDialog";
 import { isCreatedInstance, persistUnsavedDraft } from "./persistUnsavedDraft";
 import "./UnsavedInstancesPanel.css";
+
+/** The open rail lines up with the search bar. On a page without one, it lines up with the top of the page content. */
+function useRailTop() {
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const anchor =
+        document.querySelector(".editor-home-search") ??
+        document.querySelector(".layout-main > *");
+      if (!anchor) {
+        return;
+      }
+      setTop(Math.round(anchor.getBoundingClientRect().top));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    document.querySelectorAll(".layout-subnav-wrapper, .layout-main").forEach((node) => {
+      observer.observe(node);
+    });
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return top;
+}
 
 type UnsavedInstancesPanelProps = {
   currentInstanceId?: string;
@@ -71,6 +97,12 @@ export default function UnsavedInstancesPanel({
   const { addInstance, instances } = useInstances();
   const { drafts, removeDraft } = useUnsavedInstances();
   const [isExpanded, setIsExpanded] = useState(false);
+  const railTop = useRailTop();
+  // The header slot is rendered with the subnav, which commits before this panel. undefined: not looked up yet.
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null | undefined>(undefined);
+  useEffect(() => {
+    setHeaderSlot(document.getElementById("unsaved-header-action"));
+  }, []);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
   const savingRef = useRef(new Set<string>());
@@ -247,10 +279,34 @@ export default function UnsavedInstancesPanel({
     setPendingAction(null);
   };
 
+  const openerLabel = isExpanded
+    ? "Collapse unsaved instances panel"
+    : `Expand unsaved instances panel${drafts.length > 0 ? `, ${drafts.length} unsaved` : ""}`;
+  const opener = (
+    <Button
+      variant="outline-secondary"
+      size="sm"
+      className="unsaved-header-button"
+      onClick={() => setIsExpanded((previous) => !previous)}
+      aria-expanded={isExpanded}
+      aria-controls={isExpanded ? "unsaved-instances-panel-list" : undefined}
+      aria-label={openerLabel}
+    >
+      Unsaved
+      {drafts.length > 0 && (
+        <span className="unsaved-instances-panel-collapsed-count">{drafts.length}</span>
+      )}
+    </Button>
+  );
+
   return (
+    <>
+    {headerSlot ? createPortal(opener, headerSlot) : headerSlot === null ? opener : null}
     <aside
       className={`unsaved-instances-panel ${isExpanded ? "expanded" : "collapsed"}`}
       aria-label="Unsaved instances"
+      hidden={!isExpanded}
+      style={railTop == null ? undefined : ({ "--unsaved-panel-top": `${railTop}px` } as React.CSSProperties)}
     >
       <div className="unsaved-instances-panel-shell">
         <div className="unsaved-instances-panel-header">
@@ -273,28 +329,14 @@ export default function UnsavedInstancesPanel({
               variant="link"
               size="sm"
               className="unsaved-instances-panel-toggle"
-              onClick={() => setIsExpanded((previous) => !previous)}
+              onClick={() => setIsExpanded(false)}
               aria-expanded={isExpanded}
               aria-controls="unsaved-instances-panel-list"
-              title={isExpanded ? "Collapse panel" : "Expand panel"}
-              aria-label={
-                isExpanded
-                  ? "Collapse unsaved instances panel"
-                  : `Expand unsaved instances panel${drafts.length > 0 ? `, ${drafts.length} unsaved` : ""}`
-              }
+              title="Close panel"
+              aria-label="Close panel"
             >
-              <FontAwesomeIcon
-                icon={isExpanded ? faChevronRight : faChevronLeft}
-              />
+              <FontAwesomeIcon icon={faXmark} />
             </Button>
-            {!isExpanded && drafts.length > 0 && (
-              <span
-                className="unsaved-instances-panel-collapsed-count"
-                aria-hidden="true"
-              >
-                {drafts.length}
-              </span>
-            )}
           </div>
         </div>
 
@@ -481,11 +523,6 @@ export default function UnsavedInstancesPanel({
           </>
         )}
 
-        {!isExpanded && (
-          <div className="unsaved-instances-panel-collapsed-label">
-            Unsaved
-          </div>
-        )}
       </div>
       <UnsavedActionDialog
         show={pendingAction !== null}
@@ -500,5 +537,6 @@ export default function UnsavedInstancesPanel({
         onConfirm={handleConfirmAction}
       />
     </aside>
+    </>
   );
 }

@@ -7,9 +7,17 @@
     font-size: var(--mg-text-xs);
     color: var(--mg-text-muted);
     margin-top: 2px;
-    font-family: var(--mg-font-mono);
+    font-family: var(--mg-font-mono), serif;
     display: flex;
     align-items: center;
+    min-width: 0;
+}
+
+.instance-id-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .copy-id-wrapper {
@@ -57,16 +65,21 @@
     margin-top: 4px;
 }
 
-/* Fills the height of the main area so only the table scrolls (and not the page around it) */
+.instance-space-name {
+    font-style: italic;
+}
+
+/* Fills the height of the main area. The table, the filters, and the preview scroll inside their panels. */
 .editor-home {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     padding-bottom: 10px;
 }
 
-.editor-home > * {
+.editor-home > *:not(.editor-home-body) {
     flex-shrink: 0;
 }
 
@@ -81,6 +94,18 @@
 
 .editor-home > div:first-child {
     margin-bottom: 1rem !important;
+}
+
+/* Stops 360px plus the 20px gap short of the right edge, level with the instance list. The query list uses the same width. */
+.editor-home-search {
+    width: calc(100% - 360px - 20px);
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .editor-home-search {
+        width: 100%;
+    }
 }
 
 /* The search and the filters read as one group: the field is taller, the filters sit close beneath it */
@@ -118,12 +143,22 @@
 .editor-home > .editor-home-body {
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden;
     display: flex;
     gap: 20px;
     align-items: stretch;
 }
 
-.editor-home-body > .table-scroll-container {
+/* The list panel lines up with the filters and the preview. The count is its first line. */
+.editor-home-body > .instance-list-column {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.instance-list-column > .table-scroll-container {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
@@ -134,22 +169,19 @@
 /* The list is a white card - the header row is a light band inside it */
 /* (not on a phone - there the list is made of cards that bring their own frame) */
 @media (min-width: 769px) {
-    .editor-home-body > .table-scroll-container {
+    .editor-home-body > .instance-list-column {
         background-color: var(--mg-surface);
         border: 1px solid var(--mg-border-subtle);
         border-radius: var(--mg-radius-card);
         box-shadow: var(--mg-shadow-sm);
     }
 
-    .editor-home-body > .table-scroll-container .table {
+    .instance-list-column > .table-scroll-container .table {
         margin-bottom: 0;
     }
 }
 
-/*
- * An instance is a group (tbody) of two rows: its data and the line of its actions. Hover and selection belong to the
- * group, so both rows look like one.
- */
+/* An instance is one row. Hover and selection belong to the group, so the row reads as one. */
 .instances-table.shared-queries-table tbody.instance-group:hover > tr {
     background-color: var(--mg-hover) !important;
     border-left-color: var(--mg-accent);
@@ -175,12 +207,12 @@
     }
 }
 
-/* The filters: a column beside the list (a phone has them in a dialog) */
+/* The filters: a column beside the list (a phone has them in a dialog). It scrolls inside the card. */
 .instance-filters {
     flex: 0 0 220px;
     width: 220px;
-    align-self: flex-start;
-    max-height: 100%;
+    align-self: stretch;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -256,30 +288,63 @@
     gap: 8px;
 }
 
-/* A type: its color, its name and below it the semantic name (the identifier, which may be long) */
-.instance-filter-type {
-    display: inline-flex;
-    align-items: flex-start;
+/* A type: its color, its name, and the identifier on the same line. The identifier yields when the column is narrow. */
+.instance-filter-options .form-check {
+    display: flex;
+    align-items: center;
     gap: 8px;
-    vertical-align: top;
+    min-width: 0;
+    padding-left: 0;
+}
+
+.instance-filter-options .form-check-input {
+    float: none;
+    margin-top: 0;
+    margin-left: 0;
+    flex: none;
+}
+
+.instance-filter-options .form-check-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.instance-filter-type {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .instance-filter-type-dot {
-    margin-top: 0.4em;
     flex: none;
+    align-self: center;
 }
 
 .instance-filter-type-text {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.instance-filter-type-name {
+    flex: none;
+    white-space: nowrap;
 }
 
 .instance-filter-type-id {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--mg-text-xs);
-    line-height: 1.25;
-    color: var(--mg-text-muted);
-    overflow-wrap: anywhere;
+    font-style: italic;
+    color: var(--mg-text-faint);
 }
 
 .instance-filters .instance-filter-sheet .form-control {
@@ -393,7 +458,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
     margin-bottom: 8px;
+    padding-bottom: 8px;
+    background-color: var(--mg-surface);
+    box-shadow: inset 0 -1px 0 var(--mg-border);
 }
 
 .instance-card-sort {
@@ -413,20 +484,40 @@
     background-color: var(--mg-surface);
     border: 1px solid var(--mg-border);
     border-left-width: 4px;
+    border-left-color: var(--mg-border);
     border-radius: var(--mg-radius-panel);
     padding: 12px;
     cursor: pointer;
+    transition: background-color 0.2s ease, border-left-color 0.2s ease;
 }
 
-.instance-card-selected {
-    background-color: var(--mg-accent-tint);
+.instance-card:hover {
+    background-color: var(--mg-hover);
     border-left-color: var(--mg-accent);
+}
+
+.instance-card:focus-visible {
+    outline: 2px solid var(--mg-accent);
+    outline-offset: 2px;
+}
+
+/* A tap has no hover, so don't leave a highlight stuck on the card. */
+@media (hover: none) {
+    .instance-card:hover {
+        background-color: var(--mg-surface);
+        border-left-color: var(--mg-border);
+    }
 }
 
 .instance-card-main {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
+}
+
+.instance-card-select {
+    flex: none;
+    padding-top: 1px;
 }
 
 .instance-card-content {
@@ -474,12 +565,13 @@
 .instance-card-details {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e9ecef;
+    border-top: 1px solid var(--mg-border);
     display: flex;
     flex-direction: column;
     gap: 6px;
     font-size: var(--mg-text-md);
     color: var(--mg-text);
+    overflow-wrap: anywhere;
 }
 
 .instance-card-id {
@@ -490,7 +582,7 @@
 }
 
 .instance-card-id-text {
-    font-family: var(--mg-font-mono);
+    font-family: var(--mg-font-mono), serif;
     font-size: var(--mg-text-xs);
     color: var(--mg-text-muted);
     overflow: hidden;
@@ -498,23 +590,92 @@
     white-space: nowrap;
 }
 
-/*
- * Permission buttons (view, edit, annotate, release). They are a tidy grid wherever the room is limited - the card and
- * the preview of an instance (3 per row when the list is narrow). In the list they are a line of their own under the
- * name of the instance, in one row, so they cost no column.
- */
-.instance-permissions {
-    display: grid;
-    grid-template-columns: repeat(5, 32px);
-    justify-content: end;
-    align-items: center;
-    gap: 6px;
+/* Space belongs with the name and the id. Status and the date share the next line; actions are their own row. */
+.instance-card-space {
+    margin-top: 4px;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text-muted);
+    overflow-wrap: anywhere;
 }
 
-@container instance-list (max-width: 900px) {
-    .instance-permissions {
-        grid-template-columns: repeat(3, 32px);
-    }
+.instance-card-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.instance-card-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.instance-card-summary-row > .instance-status {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.instance-card-summary-when {
+    flex: none;
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.instance-card-permissions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--mg-border);
+}
+
+/* Read, write, review, release. Present icons are the user's permissions; a missing one stays in place, faded. */
+.instance-permissions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.instances-table.shared-queries-table tbody td.instance-permissions-cell {
+    vertical-align: middle;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+/* A long status badge stays in its column instead of painting over the icons. */
+.instances-table.shared-queries-table tbody td:nth-child(5) {
+    overflow: hidden;
+}
+
+.instance-permission {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-sm);
+    line-height: 1;
+}
+
+.instance-permission svg {
+    display: block;
+}
+
+.instance-permission--absent {
+    color: var(--mg-border-strong);
 }
 
 .instance-permission-btn {
@@ -534,92 +695,29 @@
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-/*
- * The actions are a line of their own under the data of the instance, across the columns from the type on - in one row
- * however narrow the list is (it scrolls sideways before the buttons wrap).
- */
-.instances-table.shared-queries-table .instance-main-row > td:not([rowspan]) {
-    padding-bottom: 0.25rem;
-}
-
-/* The line of the actions: no rule above it, and under the type (same inset as the cells above) */
-.instances-table.shared-queries-table .instance-actions-row > td.instance-actions-cell {
-    width: auto;
-    padding: 0 1rem 0.75rem 0.5rem;
-    border-top: none;
-}
-
-.instances-table .instance-permissions {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-}
-
-.instance-permission-btn--labeled {
-    width: auto;
-    padding: 0 8px;
-    gap: 6px;
-}
-
-.instance-permission-btn:hover {
-    background-color: var(--mg-accent-tint);
-    border-color: color-mix(in srgb, var(--mg-accent) 25%, transparent);
-    color: var(--mg-accent);
-}
-
-/* Not permitted: stays in place so the icons line up from row to row, but clearly inactive */
-.instance-permission-btn:disabled {
-    background-color: var(--mg-surface-subtle);
-    border-color: var(--mg-border);
-    color: var(--mg-border-strong);
-    pointer-events: none;
-}
-
-.instance-permission-btn:focus-visible {
-    outline: 2px solid var(--mg-accent);
-    outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .instance-permission-btn {
-        transition: none;
-    }
-}
-
-@media (max-width: 768px) {
-    .editor-home > .editor-home-body {
-        gap: 0;
-    }
-
-    /* The side preview doesn't fit next to the cards, so it takes the screen. */
-    .editor-home-body:has(.instance-preview) > .table-scroll-container {
-        display: none;
-    }
-}
-
+/* The preview column is always here, so choosing a row does not resize the table. */
 .instance-preview {
     flex: 0 0 360px;
     width: 360px;
     min-height: 0;
+    align-self: stretch;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
     background-color: var(--mg-surface);
     border: 1px solid var(--mg-border);
     border-top: 3px solid var(--mg-type-fallback);
-    /* Commenting to avoid error in console. The border is already set in the instance-card*/
-    /*border-top: 3px solid var(--instance-type-color, var(--mg-type-fallback));*/
     border-radius: var(--mg-radius-panel);
     box-shadow: var(--mg-shadow-card);
-    display: flex;
-    flex-direction: column;
 }
 
-@media (max-width: 768px) {
-    .instance-preview {
-        flex: 1 1 auto;
-        width: auto;
-        max-width: 100%;
-        min-width: 0;
-    }
+.instance-preview-empty {
+    margin: auto;
+    max-width: 16rem;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-sm);
 }
 
 .instance-preview-header {
@@ -630,6 +728,7 @@
 .instance-preview-toolbar {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 4px;
     margin-bottom: 4px;
 }
@@ -656,21 +755,21 @@
 }
 
 .instance-preview-type {
-    font-size: var(--mg-text-xs);
-    color: var(--mg-text-muted);
-    text-transform: uppercase;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    margin-bottom: 8px;
     display: flex;
     align-items: center;
+    margin-bottom: 8px;
+    font-size: var(--mg-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--mg-text-muted);
 }
 
 .instance-preview-name {
+    margin-bottom: 8px;
     font-size: 1.15rem;
     font-weight: 600;
     line-height: 1.3;
-    margin-bottom: 8px;
     color: var(--mg-text);
     overflow-wrap: anywhere;
 }
@@ -684,12 +783,95 @@
 }
 
 .instance-preview-id-text {
-    font-family: var(--mg-font-mono);
-    font-size: var(--mg-text-xs);
-    color: var(--mg-text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-family: var(--mg-font-mono);
+    font-size: var(--mg-text-xs);
+    color: var(--mg-text-muted);
+}
+
+.instance-preview-space {
+    margin-bottom: 12px;
+    font-size: var(--mg-text-sm);
+    color: var(--mg-text);
+}
+
+.instance-preview .instance-preview-fields:has(.raw-instance) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+}
+
+.instance-preview .raw-instance,
+.instance-preview .raw-instance-json,
+.instance-preview .cm-editor,
+.instance-preview .cm-scroller {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+}
+
+.instance-card-selected,
+.instance-card-selected:hover {
+    background-color: var(--mg-accent-tint);
+    border-left-color: var(--mg-accent);
+}
+
+.instance-permission-btn--labeled {
+    width: auto;
+    padding: 0 8px;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.instance-permission-btn:hover {
+    background-color: var(--mg-accent-tint);
+    border-color: color-mix(in srgb, var(--mg-accent) 25%, transparent);
+    color: var(--mg-accent);
+}
+
+/* Not permitted: stays in place so the icons line up from row to row, but clearly inactive */
+.instance-permission-btn:disabled {
+    background-color: var(--mg-surface-subtle);
+    border-color: var(--mg-border);
+    color: var(--mg-border-strong);
+    pointer-events: none;
+}
+
+.instance-permission-btn:focus-visible {
+    outline: 2px solid var(--mg-accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .instance-permission-btn,
+    .instance-card {
+        transition: none;
+    }
+}
+
+@media (max-width: 768px) {
+    /* The stacked preview sits under the list, so this page scrolls in the main area. */
+    .editor-home {
+        overflow: visible;
+        flex: none;
+    }
+
+    .editor-home > .editor-home-body {
+        overflow: visible;
+        flex: none;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .instance-preview {
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 220px;
+        max-height: 50vh;
+    }
 }
 
 .instance-preview-copy {
@@ -713,19 +895,13 @@
     outline-offset: 2px;
 }
 
-.instance-preview-space {
-    font-size: var(--mg-text-sm);
-    color: var(--mg-text);
-    margin-bottom: 12px;
-}
-
 .instance-preview-meta-label {
     color: var(--mg-text-muted);
     font-weight: 600;
     margin-right: 6px;
 }
 
-/* What the preview shows (left) and the way to the instance page (right) - they wrap when the preview is narrow */
+/* Read and raw in the preview, and the way to the instance page. */
 .instance-preview-actions {
     display: flex;
     flex-wrap: wrap;
@@ -815,12 +991,23 @@
     text-decoration: underline;
 }
 
-/* The result count sits right above the list as a quiet caption */
+/* The result count is the first line of the list panel, above the table. */
 .instances-result-count {
-    margin: 0.25rem 0 0.5rem;
+    flex: none;
+    margin: 0;
+    padding: 0.625rem 1rem 0.375rem;
     min-height: 1.5em;
     font-size: var(--mg-text-sm);
     color: var(--mg-text-muted) !important;
+}
+
+.instances-table.shared-queries-table {
+    table-layout: fixed;
+    width: 100%;
+    /* The date is on its own line, so this column only has to fit a medium date. */
+    --instance-modified-col: 9.5rem;
+    /* Four icons in a row. A narrow list stacks them and uses a shorter column. */
+    --instance-permissions-col: 8.25rem;
 }
 
 .instances-table.shared-queries-table thead th {
@@ -842,26 +1029,95 @@
 }
 
 /*
- * Spacing between the columns: the small leading columns (select, favorite, type) sit close together and the cells get
- * less side padding when the list is narrow, so the text columns keep more room and rows don't grow tall.
+ * Checkbox and favorite stay 40px. The date and the permission icons stay as wide as their content.
+ * The instance (type, then name) and status share whatever is left. The instance gets most of it.
  */
 .instances-table.shared-queries-table :is(thead th, tbody td):nth-child(1) {
-    width: 1%;
+    width: 40px;
     padding-left: 0.75rem;
     padding-right: 0.25rem;
 }
 
 .instances-table.shared-queries-table :is(thead th, tbody td):nth-child(2) {
-    width: 1%;
+    width: 40px;
     padding-left: 0.25rem;
     padding-right: 0.25rem;
 }
 
-.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(3) {
-    padding-left: 0.5rem;
+.instances-table.shared-queries-table thead th:nth-child(3) {
+    width: calc((100% - 40px - 40px - var(--instance-modified-col) - var(--instance-permissions-col)) * 0.70);
 }
 
+.instances-table.shared-queries-table .instance-identity {
+    padding-left: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.instance-identity-type {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2px;
+    font-size: var(--mg-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--mg-text-muted);
+}
+
+.instance-identity-name {
+    font-weight: 600;
+    color: var(--mg-text);
+}
+
+.instances-table.shared-queries-table :is(thead th, tbody td):nth-child(4) {
+    width: var(--instance-modified-col);
+    white-space: nowrap;
+}
+
+.timestamp-stacked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 100%;
+    line-height: 1.3;
+}
+
+.timestamp-stacked .timestamp-date,
+.timestamp-stacked .timestamp-time {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.instances-table.shared-queries-table thead th:nth-child(5) {
+    width: calc((100% - 40px - 40px - var(--instance-modified-col) - var(--instance-permissions-col)) * 0.30);
+}
+
+.instances-table.shared-queries-table thead th:nth-child(6) {
+    width: var(--instance-permissions-col);
+}
+
+/* Beside the preview the list is narrower. The date stays on one line; the name and the id ellipsize.
+   The permission icons stack, and that column shrinks, so status is not pushed into them. */
 @container instance-list (max-width: 900px) {
+    .instances-table.shared-queries-table {
+        --instance-permissions-col: 5.75rem;
+    }
+
+    .instances-table .instance-permissions {
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: fit-content;
+        margin-inline: auto;
+    }
+
+    .instances-table.shared-queries-table thead th:nth-child(6),
+    .instances-table.shared-queries-table tbody td.instance-permissions-cell {
+        text-align: center;
+    }
+
     .instances-table.shared-queries-table :is(thead th, tbody td):nth-child(n + 3) {
         padding-left: 0.5rem;
         padding-right: 0.5rem;
@@ -871,6 +1127,25 @@
         padding-top: 0.75rem;
         padding-bottom: 0.75rem;
     }
+
+    .instances-table.shared-queries-table thead th:nth-child(3) {
+        width: calc((100% - 40px - 40px - var(--instance-modified-col) - var(--instance-permissions-col)) * 0.58);
+    }
+
+    .instances-table.shared-queries-table thead th:nth-child(5) {
+        width: calc((100% - 40px - 40px - var(--instance-modified-col) - var(--instance-permissions-col)) * 0.42);
+    }
+
+    .instances-table .instance-identity {
+        overflow-wrap: normal;
+    }
+
+    .instances-table .instance-identity-name,
+    .instances-table .instance-space-info {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 .bulk-actions-bar {
@@ -879,6 +1154,111 @@
     border-radius: var(--mg-radius-control);
     padding: 12px 16px;
     margin-bottom: 16px;
+}
+
+.bulk-actions-bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.bulk-actions-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.bulk-actions-clear.btn {
+    font-size: var(--mg-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--mg-accent);
+}
+
+.bulk-actions-clear.btn:hover {
+    color: var(--mg-accent);
+    text-decoration: underline;
+}
+
+.bulk-actions-note {
+    margin: 8px 0 0;
+    color: var(--mg-text-body);
+    font-size: var(--mg-text-sm);
+}
+
+.bulk-move-search {
+    margin-bottom: 8px;
+}
+
+.bulk-move-status {
+    margin: 0 0 8px;
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-xs);
+}
+
+.bulk-move-spaces {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-control);
+    background: var(--mg-surface);
+}
+
+.bulk-move-spaces .form-check:last-child {
+    margin-bottom: 0;
+}
+
+.bulk-move-instance {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 8px 12px;
+    text-align: left;
+    color: var(--mg-text);
+    background: var(--mg-surface-subtle);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius-sm);
+    cursor: pointer;
+}
+
+.bulk-move-instance:hover:not(:disabled) {
+    background: var(--mg-neutral-hover);
+}
+
+.bulk-move-instance:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: 2px;
+}
+
+.bulk-move-instance:disabled {
+    cursor: default;
+}
+
+.bulk-move-instance-name {
+    font-weight: 600;
+}
+
+.bulk-move-instance-meta,
+.bulk-move-instance-skip {
+    color: var(--mg-text-muted);
+    font-size: var(--mg-text-xs);
+}
+
+.bulk-move-instance-skip {
+    margin-top: 4px;
 }
 
 .delete-modal-item-status {

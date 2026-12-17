@@ -5,7 +5,7 @@ const parse = (search: string) => parseInstanceList(new URLSearchParams(search))
 
 describe("instanceListUrl", () => {
   it("leaves the defaults out", () => {
-    expect(instanceListSearch(parse(""), null)).toBe("");
+    expect(instanceListSearch(parse(""))).toBe("");
   });
 
   it("restores what was written", () => {
@@ -18,12 +18,11 @@ describe("instanceListUrl", () => {
       releaseStatusFilter: ["has changed"],
       sort: { by: "NAME", direction: "ASC" },
     };
-    expect(parse(instanceListSearch(state, "id-1"))).toEqual(state);
-    expect(new URLSearchParams(instanceListSearch(state, "id-1")).get("preview")).toBe("id-1");
+    expect(parse(instanceListSearch(state))).toEqual(state);
   });
 
   it("distinguishes no sorting from the default sorting", () => {
-    expect(parse(instanceListSearch({ ...parse(""), sort: null }, null)).sort).toBeNull();
+    expect(parse(instanceListSearch({ ...parse(""), sort: null })).sort).toBeNull();
     expect(parse("").sort).toEqual({ by: "LAST_MODIFICATION", direction: "DESC" });
   });
 

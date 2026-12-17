@@ -22,10 +22,20 @@ a:hover {
     color: var(--bs-link-hover-color);
 }
 
+/* The window does not scroll. A page that is taller than the canvas scrolls inside the main area. */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
 /* Root container */
 #root {
+    height: 100%;
     margin: 0;
     padding: 0;
+    overflow: hidden;
     font-family: var(--mg-font-family);
     --bs-body-font-family: var(--mg-font-family);
     font-optical-sizing: auto;

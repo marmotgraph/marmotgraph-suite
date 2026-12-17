@@ -13,7 +13,6 @@ export interface InstanceListState {
   sort: InstanceSort | null;
 }
 
-export const PREVIEW_PARAM = "preview";
 const DEFAULT_SORT: InstanceSort = { by: "LAST_MODIFICATION", direction: "DESC" };
 const NO_SORT = "none";
 const RELEASE_STATUSES = new Set<string>(["released", "has changed", "in progress"] satisfies ReleaseStatus[]);
@@ -41,7 +40,7 @@ export function parseInstanceList(params: URLSearchParams): InstanceListState {
 }
 
 /** The defaults are left out, so a list which isn't narrowed down has a plain URL. */
-export function instanceListSearch(state: InstanceListState, previewInstanceId: string | null): string {
+export function instanceListSearch(state: InstanceListState): string {
   const params = new URLSearchParams();
   if (state.searchTerm) {
     params.set("q", state.searchTerm);
@@ -59,9 +58,6 @@ export function instanceListSearch(state: InstanceListState, previewInstanceId: 
     params.set("sort", NO_SORT);
   } else if (state.sort.by !== DEFAULT_SORT.by || state.sort.direction !== DEFAULT_SORT.direction) {
     params.set("sort", `${state.sort.by}:${state.sort.direction}`);
-  }
-  if (previewInstanceId) {
-    params.set(PREVIEW_PARAM, previewInstanceId);
   }
   return params.toString();
 }
