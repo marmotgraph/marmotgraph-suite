@@ -455,8 +455,8 @@ export default function EditorHome() {
         />
       </div>
 
-      {/* On a phone the filters collapse into one button so the list stays in view. Otherwise they are a column beside the list. */}
-      {isMobile && (
+      {/* Cards have no room for a filter column, so the filters move into the same dialog as on a phone. */}
+      {showCards && (
         <Row className="mb-3">
           <Col>
             <Button
@@ -474,7 +474,7 @@ export default function EditorHome() {
         </Row>
       )}
 
-      {isMobile && (
+      {showCards && (
         <Modal
           show={showMobileFilters}
           onHide={() => setShowMobileFilters(false)}
@@ -618,7 +618,7 @@ export default function EditorHome() {
 
       {/* The table takes the remaining height of the page and only scrolls its body (the header is sticky) */}
       <div className="editor-home-body">
-        {!isMobile && (
+        {!showCards && (
           <aside className="instance-filters" aria-label="Filters">
             <div className="instance-filters-header">
               <h3 className="instance-filters-title">Filters</h3>
@@ -1095,9 +1095,20 @@ export default function EditorHome() {
  * Cards replace the table only when the list column itself cannot hold the columns. The preview is always
  * reserved beside the list, so this is lower than the width the table used when it had that space too.
  * Coming back to the table waits until the column is a little wider, so a scrollbar cannot flip the view.
+ * The filters leave the page while the list is cards, which gives that column their width back. The table
+ * returns only once it would still fit after that column comes back, so the two cannot chase each other.
  */
 const CARD_LIST_BELOW = 560;
 const TABLE_LIST_AT = 608;
+const FILTER_COLUMN_GAP = 20;
+
+function filterColumnWidth() {
+  const width = window.innerWidth;
+  if (width <= 1100) return 190;
+  if (width >= 1800) return 320;
+  if (width >= 1400) return 270;
+  return 220;
+}
 
 function useListFitsTable(ref: React.RefObject<HTMLElement | null>) {
   const [fits, setFits] = useState(true);
@@ -1117,7 +1128,7 @@ function useListFitsTable(ref: React.RefObject<HTMLElement | null>) {
         if (showingTable) {
           return width >= CARD_LIST_BELOW;
         }
-        return width >= TABLE_LIST_AT;
+        return width >= TABLE_LIST_AT + filterColumnWidth() + FILTER_COLUMN_GAP;
       });
     };
     update();

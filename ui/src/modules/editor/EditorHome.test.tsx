@@ -359,7 +359,7 @@ describe("EditorHome", () => {
     }
   });
 
-  it("uses cards when the list column is too narrow for the table, and keeps filters beside them", () => {
+  it("moves filters into a dialog when the list becomes cards", () => {
     const width = vi
       .spyOn(HTMLElement.prototype, "clientWidth", "get")
       .mockReturnValue(480);
@@ -377,8 +377,8 @@ describe("EditorHome", () => {
       expect(
         screen.queryByRole("columnheader", { name: "Instance" }),
       ).not.toBeInTheDocument();
-      expect(screen.getByRole("complementary", { name: "Filters" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Filters" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Filters" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
 
       const sort = screen.getByRole("group", { name: "Sort instances" });
       expect(within(sort).getByRole("button", { name: /^Last modified/ })).toHaveAttribute(
