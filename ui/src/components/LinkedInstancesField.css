@@ -21,7 +21,7 @@
 }
 
 .linked-instance-identifiers {
-    font-family: var(--mg-font-mono);
+    font-family: var(--mg-font-mono), serif;
     font-size: var(--mg-text-sm);
     color: var(--mg-text-body);
     overflow-wrap: anywhere;

@@ -38,6 +38,14 @@ export function spacesToOffer(spaces: QuerySpace[], current: string): QuerySpace
 }
 
 /**
+ * Spaces a selection can be moved to: those the user can create instances in, the same permission
+ * {@link spacesToOffer} uses for a single instance.
+ */
+export function moveDestinationSpaces(spaces: QuerySpace[]): QuerySpace[] {
+  return spaces.filter((space) => space.canCreate);
+}
+
+/**
  * The matches for a query, capped so a long list of spaces does not mount every option.
  * The current space stays in the window when it matches, even if it would otherwise fall past the cap.
  */

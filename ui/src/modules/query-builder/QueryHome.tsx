@@ -142,17 +142,15 @@ export function QueryHome() {
 
   return (
     <div className="editor-home query-home">
-      <Row className="mb-3">
-        <Col md={6}>
-          <SearchBar
-            value={searchInput}
-            onChange={setSearchInput}
-            onSearch={() => setSearch(searchInput)}
-            placeholder="Search queries by title, description or id"
-            ariaLabel="Search queries"
-          />
-        </Col>
-      </Row>
+      <div className="editor-home-search">
+        <SearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          onSearch={() => setSearch(searchInput)}
+          placeholder="Search queries by title, description or id"
+          ariaLabel="Search queries"
+        />
+      </div>
 
       {/* On a phone the filters collapse into one button so the list stays in view. Otherwise they are a column beside the list. */}
       {isMobile && (
@@ -220,12 +218,8 @@ export function QueryHome() {
           </Button>
         </Alert>
       ) : (
-        <>
-          <div className="instances-result-count text-muted small">
-            {queries && `${visible.length} result${visible.length !== 1 ? "s" : ""}`}
-          </div>
-          <div className="editor-home-body">
-            {!isMobile && (
+        <div className="editor-home-body">
+          {!isMobile && (
               <aside className="instance-filters" aria-label="Filters">
                 <div className="instance-filters-header">
                   <h3 className="instance-filters-title">Filters</h3>
@@ -239,6 +233,10 @@ export function QueryHome() {
                 {filterSheet}
               </aside>
             )}
+          <div className="instance-list-column">
+          <div className="instances-result-count text-muted small">
+            {queries && `${visible.length} result${visible.length !== 1 ? "s" : ""}`}
+          </div>
           <div className="table-scroll-container">
             <Table className="shared-queries-table instances-table query-home-table">
               <thead>
@@ -327,7 +325,7 @@ export function QueryHome() {
             </Table>
           </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

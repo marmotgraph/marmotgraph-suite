@@ -38,7 +38,7 @@ The MarmotGraph theme is the `--mg-*` variables in the stylesheet of the tenant,
 - **Scarce color.** Type, status, links (`--mg-link`), the accent (`--mg-accent`), and the black primary button carry meaning. Chrome stays gray. Row hover is `--mg-hover`, selected is `--mg-accent-tint`, both with an `--mg-accent` left bar. Active modes, active filter pills, the bulk bar, and checked boxes use the accent tint or the accent.
 - **Status pairs.** Released: check, `#1e7a42` on `#e8f6ee`. Changed or unsaved: `#9a5b00` on `#fff4e5`, border `#ffe08a`. Incomplete validation: `#a3410a`. Bars use track `#e9ecef`, a fill in the status color, and a tabular percent.
 - **Quiet actions.** Secondary tools are transparent icon buttons, `--mg-text-muted`, hover `--mg-neutral-hover`. The active tool uses `edit-icon-btn--active` (accent tint). Outline buttons are white with a `--mg-border-strong` hairline.
-- **Focus.** Keep a visible ring. Fields get a 3px `--mg-focus-ring` with a `--mg-focus` border. List selection and preview controls use `--mg-accent`. Links use `--mg-link`, hover `--mg-link-hover`.
+- **Focus.** Keep a visible ring. Fields get a 3px `--mg-focus-ring` with a `--mg-focus` border. List selection and the row's detail controls use `--mg-accent`. Links use `--mg-link`, hover `--mg-link-hover`.
 
 ## UX rules
 
@@ -51,7 +51,7 @@ The MarmotGraph theme is the `--mg-*` variables in the stylesheet of the tenant,
 7. **Every state.** Hover, selected, focus-visible, disabled, loading, empty, and error each have a treatment. Empty is a short centered sentence. Loading does not shift the layout. Copy uses the existing tooltip.
 8. **Recovery.** A destructive action confirms first and applies only to the current selection. The bulk bar (`bulk-actions-bar`) appears only while something is selected.
 9. **Access.** Icon-only buttons have an accessible name. Toolbar targets are at least 32px. Meaning never depends on color alone. Honor `prefers-reduced-motion`. Names wrap with `overflow-wrap: anywhere`. Table headers stay on one line.
-10. **Small screens.** Below 768px (`MOBILE_VIEWPORT_QUERY`), filters collapse into one button that opens a dialog with Clear and Done, the sidebar starts collapsed, and a side preview yields the width to the main content.
+10. **Small screens.** Below 768px (`MOBILE_VIEWPORT_QUERY`), filters collapse into one button that opens a dialog with Clear and Done, the sidebar starts collapsed, and the preview stacks under the list. Above that, the list stays a table beside the 360px preview. It switches to cards only when the list column itself is under 560px, so reserving the preview does not turn a desktop list into cards. While the list is cards, the filters move into that same dialog. A row or card click opens the side preview. Double-clicking a table row opens the instance page. The preview column stays 360px wide even when nothing is selected.
 11. **Menus.** New popovers match the breadcrumb menu: white, 1px `#e4e7eb`, radius 8px, shadow `0 8px 24px rgba(15, 23, 42, 0.12)`.
 
 Sentence case for actions and names. Uppercase is for kickers only.

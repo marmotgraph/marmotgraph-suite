@@ -1310,7 +1310,7 @@ describe("InstanceDetail", () => {
     expect(screen.queryByRole("list", { name: "Release tree" })).not.toBeInTheDocument();
   });
 
-  it("opens in edit mode when requested from the preview", async () => {
+  it("opens in edit mode when requested", async () => {
     renderDetail("?edit=1");
 
     const save = await screen.findByRole("button", { name: "Save" });
@@ -1326,7 +1326,7 @@ describe("InstanceDetail", () => {
     );
   });
 
-  it("opens in raw mode when requested from the preview", async () => {
+  it("opens in raw mode when requested", async () => {
     renderDetail("?raw=1");
 
     expect(

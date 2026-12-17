@@ -10,7 +10,7 @@ Source of truth: the CSS below. Use these values when the stylesheet does not al
 | Sidebar | `ui/src/components/SidebarMG.css` | `SidebarMG`, `sidebar-nav-link` |
 | Page actions | `ui/src/components/composites/AppSubNav.tsx` | subnav `ctas`, `variant: "dark"`, `size: "sm"` |
 | Page actions from a view | `ui/src/contexts/SubNavActionsContext.tsx` | `useSubNavActions` when the action depends on view state or permissions |
-| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-preview`. Colors come from the theme variables (`--mg-*`) |
+| Instance list | `ui/src/modules/editor/EditorHome.css` | `editor-home`, `instance-card`, `instance-row-fields`. Colors come from the theme variables (`--mg-*`) |
 | Table | `ui/src/modules/query-builder/SharedQueries.css` | `shared-queries-table` |
 | Search | `ui/src/components/SearchBar.tsx` | `SearchBar` |
 | Filters | `InstanceFilterPanel`, `FilterPill`, `FilterPillsOverflow.css` | existing filter components |
@@ -72,8 +72,8 @@ Inter, set on `#root`. Weight 400 for body, 500 for table headers and form label
 | --- | --- | --- |
 | List title | `h2`, 1.25rem | one per list view |
 | Instance name | 1.5rem | detail title, letter-spacing `-0.005em` |
-| Preview name | 1.15rem | side preview |
 | Card name | 1.05rem | list cards |
+| Preview name | 1.15rem | side preview |
 | Table header | `--mg-text-xs`, weight 500, `--mg-text-faint` | sticky, nowrap, `--mg-surface-subtle` band |
 | Table cell | `--mg-text-sm` | |
 | Field value | 0.95rem | |
@@ -89,7 +89,7 @@ Percents and other aligned numbers use `font-variant-numeric: tabular-nums`.
 | Element | Radius | Border | Shadow |
 | --- | --- | --- | --- |
 | Canvas (`layout-content`) | none, fills the window | none | none |
-| Focus card, preview | `--mg-radius-panel` | 1px `--mg-border`; 3px type edge | focus: `--mg-shadow-sm`; preview: `--mg-shadow-card` |
+| Focus card | `--mg-radius-panel` | 1px `--mg-border`; 3px type edge | `--mg-shadow-sm` |
 | List card, filter card, home cards, outage card | `--mg-radius-card` | 1px `--mg-border-subtle` (home `--mg-border`) | `--mg-shadow-sm` |
 | Card in a card (link card, links panel, field panel, comment, nested instance, ...) | `--mg-radius-control` | 1px `--mg-border-subtle`; 3px type edge on the outer side of a link card | link card hover: accent tint, accent border, 2px focus ring |
 | Inputs, buttons, banners, icon buttons, dropdowns | `--mg-radius-control` | 1px `--mg-border-strong` on inputs and outline buttons | 3px `--mg-focus-ring` on focus |
@@ -98,7 +98,7 @@ Percents and other aligned numbers use `font-variant-numeric: tabular-nums`.
 | Menus | `--mg-radius-control` (breadcrumb menu `--mg-radius-card`) | 1px `--mg-border` | `--mg-shadow-menu` |
 | Dialogs | `--mg-radius-card` | Bootstrap | Bootstrap |
 
-Spacing rhythm: 4, 6, 8, 10, 12, 16, 20, 24, 28. Detail columns gap 40px. The link column is 300px, 340px from 1400px, 380px from 1800px. The open record's column caps at 900px. The list preview is 360px.
+Spacing rhythm: 4, 6, 8, 10, 12, 16, 20, 24, 28. Detail columns gap 40px. The link column is 300px, 340px from 1400px, 380px from 1800px. The open record's column caps at 900px.
 
 ## Components
 
@@ -112,11 +112,11 @@ The page action is a subnav CTA, `btn btn-dark btn-sm`, label in sentence case. 
 
 ### List
 
-`editor-home` is a column that fills the canvas. Only the table scrolls. Header cells stick (`instances-table thead th`) with a 1px `#dee2e6` shadow as the rule. Rows use `shared-queries-table`: pointer, transparent until hover, 4px left bar, cell padding `1.25rem 1rem`. Selected rows keep `#eef0fb` even without hover.
+`editor-home` is a column that fills the space above the footer. The window itself does not scroll. The table scrolls inside the list panel, the filters scroll inside their panel, and the preview scrolls inside its own. Header cells stick (`instances-table thead th`) with a 1px `#dee2e6` shadow as the rule. Rows use `shared-queries-table`: pointer, transparent until hover, 4px left bar, cell padding `1.25rem 1rem`. Selected rows keep `#eef0fb` even without hover.
 
-A row shows bookmark, type dot and name, instance name, id, "Saved in space …", permission icons, last visited, and status. Status is the release word plus a validation pill: icon, name, and percent (`name - percentage`).
+A row shows bookmark, then one identity cell: type (dot and name) above the instance name, id, and "Saved in" plus the space name in italic, then last visited, status, and a Permissions column last. The identity header is "Instance" and sorts by name. Checkbox and favorite stay 40px. The date stays on one line with the time on the line below, and the permission icons stay in a row, and stack when the list column is under 900px so status is not pushed into them; the identity cell and status share the remaining width, with the identity cell taking most of it. Permissions are four icons in a fixed order — read (eye), write (pencil), review, release — and they are not buttons. An icon the user lacks stays in place, faded. Status is the release word plus a validation pill: icon, name, and percent (`name - percentage`). Clicking the row opens the side preview (`instance-preview`, 360px), which stays beside the list even when nothing is selected. Double-clicking the row opens the instance page. The empty preview says to select an instance. The preview shows the read view and the raw view, and Open instance leaves for the instance page.
 
-The result count (`.instances-result-count`) sits just above the table.
+The search (`.editor-home-search`, and `.viz-search` in the visualizer) is `calc(100% - 360px - 20px)` on the instance list, the query list, and the visualizer, and full width below 768px. The result count (`.instances-result-count`) is the first line of the list panel, above the table. The filter, list, and preview panels share one top edge. The list stays that table beside the preview. It becomes cards (`instance-card`) only when the list column is under 560px: sort moves to `instance-card-toolbar`, and status, space, permissions, and last modified stay on the card. While the list is cards, the filters move into the dialog. Below 768px those facts collapse behind Details, and the preview stacks under the list. Clicking a card opens the side preview.
 
 ### Detail
 
@@ -134,7 +134,7 @@ A highlighted link card uses fill `#f3f7fc` and a `#6c8ebf` ring. Unresolved car
 
 ### Unsaved rail
 
-Fixed to the right edge, `z-index: 1040`, gray shell `#f1f3f5`, left corners radius 8px. Expanded 400px, collapsed 52px with the label set vertical. The list and the action row inset 16px on the left. The count is a `#495057` pill with white text. Drafts are kept in `sessionStorage` for the browser tab, including across a refresh, and the rail is also on the instance list. Each draft has the link status icon (outgoing, incoming, both, or none), a save icon, and an X that cancels that draft’s unsaved changes. With more than one draft, Select all sits above the list, and a selection pins Save and Cancel underneath. Save and Cancel each ask for confirmation. Saving from the instance form uses the same dialog. When the instance links to other unsaved drafts, the dialog lists those linked drafts, warns that they are not part of the save, and can include them. Included linked drafts are saved first. The dialog is 800px wide, 960px from 1200px, 1100px from 1400px, and 1280px from 1800px. From 1200px the dialog is 80% of the window height and the instance list uses the space under the summary, so the included instances stay in view. It scrolls only when they cannot fit. It states how many instances and changes are included, and lists each instance on a card with its id and the previous and next value. Amber warnings (`#856404` on `#fff8e6`, border `#ffe08a`, `faTriangleExclamation`) mark a save that cannot proceed, a value that will be cleared, an instance that will be created, changes that will be dropped, a new draft that has never been stored, raw JSON that will replace the document, and a linked draft left out of the save. A cleared value is shown in the same amber. When more than one instance is listed, each can be left out before confirming. Cancel drops the edits. The instances are not deleted. New fixed UI must leave this rail reachable. Breadcrumb menus stack above it (`z-index: 1600`).
+The opener is an outline Unsaved button in the subnav, immediately before Create new instance. It opens the rail; the x on the rail closes it. There is no tab on the right edge. While open the rail is fixed to the right edge, its top level with the search bar, `z-index: 1040`, gray shell `#f1f3f5`, left corners radius 8px, 400px wide. The list and the action row inset 16px on the left. The count is a `#495057` pill with white text. Drafts are kept in `sessionStorage` for the browser tab, including across a refresh, and the rail is also on the instance list. Each draft has the link status icon (outgoing, incoming, both, or none), a save icon, and an X that cancels that draft’s unsaved changes. With more than one draft, Select all sits above the list, and a selection pins Save and Cancel underneath. Save and Cancel each ask for confirmation. Saving from the instance form uses the same dialog. When the instance links to other unsaved drafts, the dialog lists those linked drafts, warns that they are not part of the save, and can include them. Included linked drafts are saved first. The dialog is 800px wide, 960px from 1200px, 1100px from 1400px, and 1280px from 1800px. From 1200px the dialog is 80% of the window height and the instance list uses the space under the summary, so the included instances stay in view. It scrolls only when they cannot fit. It states how many instances and changes are included, and lists each instance on a card with its id and the previous and next value. Amber warnings (`#856404` on `#fff8e6`, border `#ffe08a`, `faTriangleExclamation`) mark a save that cannot proceed, a value that will be cleared, an instance that will be created, changes that will be dropped, a new draft that has never been stored, raw JSON that will replace the document, and a linked draft left out of the save. A cleared value is shown in the same amber. When more than one instance is listed, each can be left out before confirming. Cancel drops the edits. The instances are not deleted. New fixed UI must leave this rail reachable. Breadcrumb menus stack above it (`z-index: 1600`).
 
 ## States
 
@@ -154,4 +154,4 @@ Fixed to the right edge, `z-index: 1040`, gray shell `#f1f3f5`, left corners rad
 
 Transitions stay at or under 0.2s. Wrap new animation in `@media (prefers-reduced-motion: reduce)` and turn it off, as the links panel does.
 
-`768px` is the phone breakpoint. At that width the list preview takes the screen and the table hides, filters move into one dialog, and the sidebar starts as the icon rail.
+`768px` is the phone breakpoint. At that width filters move into one dialog, and the sidebar starts as the icon rail. Above that, the list stays a table beside the 360px preview until the list column itself is under 560px, and the filters move into the dialog together with the cards.

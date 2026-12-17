@@ -1,9 +1,25 @@
+.unsaved-header-action {
+  display: inline-flex;
+  align-items: center;
+}
+
+.unsaved-header-action:empty {
+  display: none;
+}
+
+.unsaved-header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .unsaved-instances-panel {
   position: fixed;
-  top: 88px;
+  /* Set from the search bar (or the top of the page) so the rail lines up with it. */
+  top: var(--unsaved-panel-top, 88px);
   right: 0;
   z-index: 1040;
-  max-height: calc(100vh - 104px);
+  max-height: calc(100vh - var(--unsaved-panel-top, 88px) - 16px);
   pointer-events: none;
 }
 
@@ -11,7 +27,7 @@
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 104px);
+  max-height: calc(100vh - var(--unsaved-panel-top, 88px) - 16px);
   background-color: var(--mg-neutral-hover);
   border: 1px solid #e9ecef;
   border-right: none;

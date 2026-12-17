@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Alert, Button, Col, Collapse, Form, Modal, Row, Spinner, Table } from "react-bootstrap";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { instanceListSearch, PREVIEW_PARAM } from "./instanceListUrl";
+import { instanceListSearch } from "./instanceListUrl";
 import { typeColors } from "./typeColors";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowRight,
   faChevronDown,
   faChevronUp,
   faCircle,
@@ -45,7 +44,11 @@ import {
   InstanceDetail,
   InstanceField,
   InstanceSortBy,
+  moveInstance,
 } from "../../services/instances";
+import BulkMoveDialog, { moveBlockedSummary, moveDisabledReason } from "./BulkMoveDialog";
+import { QuerySpace } from "../../services/queries";
+import { useQuerySpaces } from "../query-builder/useQueryBuilderData";
 import { Timestamp } from "../../components/Timestamp";
 import { InstanceStatusTags } from "../../components/InstanceStatusTags";
 import { InstanceSummary, ReleaseStatus } from "./editorMockData";
@@ -89,6 +92,7 @@ export default function EditorHome() {
     sort,
     setSort,
     toggleFavorite,
+    updateInstance,
     deleteInstances,
   } = useInstances({ load: true });
   const { getAccessToken } = useAuth();
@@ -96,6 +100,7 @@ export default function EditorHome() {
   // Filtering by a type without instances can't lead to any result
   const types = useTypes(true);
   const spaces = useSpaces();
+  const querySpaces = useQuerySpaces();
   const [searchQuery, setSearchQuery] = useState<string>(searchTerm);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyId = (instanceId: string) => {
@@ -107,9 +112,7 @@ export default function EditorHome() {
     new Set(),
   );
   const [searchParams, setSearchParams] = useSearchParams();
-  const [previewInstanceId, setPreviewInstanceId] = useState<string | null>(
-    () => searchParams.get(PREVIEW_PARAM),
-  );
+  const [previewInstanceId, setPreviewInstanceId] = useState<string | null>(null);
   const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(
     new Set(),
   );
@@ -118,6 +121,9 @@ export default function EditorHome() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
   const [deleteReleased, setDeleteReleased] = useState(false);
+  const [showMoveModal, setShowMoveModal] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string>();
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [localFilters, setLocalFilters] = useState<
     Pick<InstanceFilters, "permissions">
@@ -195,6 +201,9 @@ export default function EditorHome() {
     showLoadMore && !loadingMore,
     loadMore,
   );
+  // The table needs a wide column. Beside the filters it does not have one, so the same list becomes cards.
+  const listFitsTable = useListFitsTable(scrollContainerRef);
+  const showCards = isMobile || !listFitsTable;
 
   const handleSearch = () => {
     setSearchTerm(searchQuery.trim());
@@ -281,6 +290,69 @@ export default function EditorHome() {
     }
   };
 
+  const moveReason = moveDisabledReason(selectedSummaries, querySpaces.data, querySpaces.error);
+  const moveNote = moveReason ?? moveBlockedSummary(selectedSummaries);
+
+  const handleMoveClick = () => {
+    if (selectedInstances.size > 0 && !moveReason) {
+      setMoveError(undefined);
+      setShowMoveModal(true);
+    }
+  };
+
+  /**
+   * Moves the instances that can change space. A failure stays selected so the dialog can be tried again.
+   * An instance that leaves the active space filter drops out of the list.
+   */
+  const handleConfirmMove = async (space: QuerySpace, ids: string[]) => {
+    setMoving(true);
+    setMoveError(undefined);
+    try {
+      const token = await getAccessToken();
+      const settled = await Promise.allSettled(ids.map((id) => moveInstance(token, id, space.identifier)));
+      const moved: string[] = [];
+      const failed: string[] = [];
+      const dropped: string[] = [];
+      let firstError: string | undefined;
+      settled.forEach((result, index) => {
+        const id = ids[index];
+        if (result.status === "fulfilled") {
+          moved.push(id);
+          const nextSpace = result.value.space;
+          if (spaceFilter.length > 0 && !spaceFilter.includes(nextSpace)) {
+            dropped.push(id);
+          } else {
+            updateInstance(id, { space: nextSpace });
+          }
+        } else {
+          failed.push(id);
+          if (!firstError) {
+            firstError = result.reason instanceof Error ? result.reason.message : String(result.reason);
+          }
+        }
+      });
+      if (dropped.length > 0) {
+        deleteInstances(dropped);
+      }
+      setSelectedInstances((current) => {
+        const kept = new Set(current);
+        moved.forEach((id) => kept.delete(id));
+        return kept;
+      });
+      if (failed.length > 0) {
+        setMoveError(
+          `${failed.length} of ${ids.length} could not be moved: ${firstError ?? "unknown reason"}`,
+        );
+      } else {
+        setShowMoveModal(false);
+      }
+    } catch (e) {
+      setMoveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setMoving(false);
+    }
+  };
+
   /**
    * Deletes the selection without the released instances which are left out. What the backend rejects stays selected,
    * so the dialog offers it for another attempt.
@@ -334,45 +406,36 @@ export default function EditorHome() {
     );
   };
 
-  const handleRowClick = (instanceId: string) => {
-    setPreviewInstanceId(instanceId);
-  };
-
-  const handleRowDoubleClick = (
-    event: React.MouseEvent,
-    instanceId: string,
-  ) => {
-    if ((event.target as HTMLElement).closest('input[type="checkbox"]')) {
-      return;
-    }
-    navigate(`/editor/instances/${instanceId}`);
-  };
-
   const openInstance = (instanceId: string, search = "") => {
     navigate(`/editor/instances/${instanceId}${search}`);
   };
 
-  const previewInstance = instances.find(
-    (instance) => instance.instanceId === previewInstanceId,
-  );
-
   useEffect(() => {
+    if (loading) {
+      return;
+    }
     if (
-      !loading &&
       previewInstanceId &&
-      !instances.some(
-        (instance) => instance.instanceId === previewInstanceId,
-      )
+      !instances.some((instance) => instance.instanceId === previewInstanceId)
     ) {
       setPreviewInstanceId(null);
     }
   }, [instances, loading, previewInstanceId]);
 
-  // The URL reflects the list, so it can be opened again as it is (e.g. in a new tab when embedded in an iframe)
-  const listSearch = instanceListSearch(
-    { searchTerm, typeFilter, spaceFilter, favoritesOnly, contributedOnly, releaseStatusFilter, sort },
-    previewInstanceId,
+  const previewInstance = instances.find(
+    (instance) => instance.instanceId === previewInstanceId,
   );
+
+  // The URL reflects the list, so it can be opened again as it is (e.g. in a new tab when embedded in an iframe)
+  const listSearch = instanceListSearch({
+    searchTerm,
+    typeFilter,
+    spaceFilter,
+    favoritesOnly,
+    contributedOnly,
+    releaseStatusFilter,
+    sort,
+  });
   useEffect(() => {
     if (listSearch !== searchParams.toString()) {
       setSearchParams(listSearch, { replace: true });
@@ -382,20 +445,18 @@ export default function EditorHome() {
   return (
     <div className="editor-home">
       {/* Search Bar */}
-      <Row className="mb-3">
-        <Col md={6}>
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            onSearch={handleSearch}
-            placeholder="Search instance"
-            ariaLabel="Search instances"
-          />
-        </Col>
-      </Row>
+      <div className="editor-home-search">
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          onSearch={handleSearch}
+          placeholder="Search instance"
+          ariaLabel="Search instances"
+        />
+      </div>
 
-      {/* On a phone the filters collapse into one button so the list stays in view. Otherwise they are a column beside the list. */}
-      {isMobile && (
+      {/* Cards have no room for a filter column, so the filters move into the same dialog as on a phone. */}
+      {showCards && (
         <Row className="mb-3">
           <Col>
             <Button
@@ -413,7 +474,7 @@ export default function EditorHome() {
         </Row>
       )}
 
-      {isMobile && (
+      {showCards && (
         <Modal
           show={showMobileFilters}
           onHide={() => setShowMobileFilters(false)}
@@ -506,76 +567,58 @@ export default function EditorHome() {
 
       {selectedInstances.size > 0 && (
         <div className="bulk-actions-bar">
-          <div className="d-flex align-items-center justify-content-between">
-            <span className="text-muted">
-              {selectedInstances.size} instance
-              {selectedInstances.size !== 1 ? "s" : ""} selected
+          <div className="bulk-actions-bar-row">
+            <span className="bulk-actions-summary">
+              <span className="text-muted">
+                {selectedInstances.size} instance
+                {selectedInstances.size !== 1 ? "s" : ""} selected
+              </span>
+              <Button
+                variant="link"
+                size="sm"
+                className="bulk-actions-clear p-0"
+                onClick={() => setSelectedInstances(new Set())}
+              >
+                Clear selection
+              </Button>
             </span>
-            <DisabledHint
-              reason={canDeleteSelected() ? undefined : noPermission("delete all the selected instances")}
-            >
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleDeleteClick}
-                disabled={!canDeleteSelected()}
+            <div className="bulk-actions">
+              <DisabledHint reason={moveReason}>
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={handleMoveClick}
+                  disabled={!!moveReason}
+                  aria-describedby={moveNote ? "bulk-move-note" : undefined}
+                >
+                  Move to space
+                </Button>
+              </DisabledHint>
+              <DisabledHint
+                reason={canDeleteSelected() ? undefined : noPermission("delete all the selected instances")}
               >
-                Delete Selected
-              </Button>
-            </DisabledHint>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={handleDeleteClick}
+                  disabled={!canDeleteSelected()}
+                >
+                  Delete Selected
+                </Button>
+              </DisabledHint>
+            </div>
           </div>
+          {moveNote && (
+            <p id="bulk-move-note" className="bulk-actions-note">
+              {moveNote}
+            </p>
+          )}
         </div>
       )}
-
-      {isMobile && (
-        <div className="instance-card-toolbar">
-          <Form.Check
-            type="checkbox"
-            id="select-all-instances"
-            label="Select all"
-            checked={
-              selectedInstances.size ===
-                instances.length &&
-              selectedInstances.size > 0
-            }
-            onChange={handleSelectAll}
-            disabled={loading || instances.length === 0}
-          />
-          <div
-            className="instance-card-sort"
-            role="group"
-            aria-label="Sort instances"
-          >
-            {(
-              [
-                ["TYPE", "Type"],
-                ["NAME", "Name"],
-                ["LAST_MODIFICATION", "Last modified"],
-              ] as const
-            ).map(([field, label]) => (
-              <Button
-                key={field}
-                type="button"
-                size="sm"
-                variant={sort?.by === field ? "dark" : "outline-secondary"}
-                onClick={() => handleSort(field)}
-              >
-                {label}
-                {getSortIcon(field)}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="instances-result-count text-muted small">
-        {!loading &&
-          `${total} result${total !== 1 ? "s" : ""}`}
-      </div>
 
       {/* The table takes the remaining height of the page and only scrolls its body (the header is sticky) */}
       <div className="editor-home-body">
-        {!isMobile && (
+        {!showCards && (
           <aside className="instance-filters" aria-label="Filters">
             <div className="instance-filters-header">
               <h3 className="instance-filters-title">Filters</h3>
@@ -614,20 +657,64 @@ export default function EditorHome() {
             />
           </aside>
         )}
+        <div className="instance-list-column">
+        <div className="instances-result-count text-muted small">
+          {!loading &&
+            `${total} result${total !== 1 ? "s" : ""}`}
+        </div>
         <div className="table-scroll-container" ref={scrollContainerRef}>
-          {isMobile ? (
+          {showCards && (
+            <div className="instance-card-toolbar">
+              <Form.Check
+                type="checkbox"
+                id="select-all-instances"
+                label="Select all"
+                checked={
+                  selectedInstances.size === instances.length &&
+                  selectedInstances.size > 0
+                }
+                onChange={handleSelectAll}
+                disabled={loading || instances.length === 0}
+              />
+              <div
+                className="instance-card-sort"
+                role="group"
+                aria-label="Sort instances"
+              >
+                {(
+                  [
+                    ["TYPE", "Type"],
+                    ["NAME", "Name"],
+                    ["LAST_MODIFICATION", "Last modified"],
+                  ] as const
+                ).map(([field, label]) => (
+                  <Button
+                    key={field}
+                    type="button"
+                    size="sm"
+                    variant={sort?.by === field ? "dark" : "outline-secondary"}
+                    aria-pressed={sort?.by === field}
+                    onClick={() => handleSort(field)}
+                  >
+                    {label}
+                    {getSortIcon(field)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          {showCards ? (
             <InstanceCardList
               instances={instances}
               loading={loading}
               selectedInstances={selectedInstances}
-              previewInstanceId={previewInstance?.instanceId}
               expandedIds={expandedCardIds}
               copiedId={copiedId}
-              onOpen={handleRowClick}
-              onOpenDetail={handleRowDoubleClick}
+              detailsCollapsed={isMobile}
+              previewInstanceId={previewInstance?.instanceId}
+              onOpen={setPreviewInstanceId}
               onToggleSelected={handleSelectInstance}
               onToggleFavorite={handleToggleFavorite}
-              onOpenPermission={openInstance}
               onToggleDetails={(instanceId) =>
                 setExpandedCardIds((prev) => {
                   const next = new Set(prev);
@@ -645,7 +732,7 @@ export default function EditorHome() {
             <Table className="shared-queries-table instances-table" striped>
               <thead>
                 <tr>
-                  <th style={{ width: "40px" }}>
+                  <th>
                     <Form.Check
                       type="checkbox"
                       aria-label={`Select all ${instances.length} instances`}
@@ -660,18 +747,11 @@ export default function EditorHome() {
                   {/* No visible header: next to the select-all checkbox any text or icon reads as what it selects */}
                   <th aria-label="Favorite" />
                   <th
-                    onClick={() => handleSort("TYPE")}
-                    aria-sort={getAriaSort("TYPE")}
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                  >
-                    Type {getSortIcon("TYPE")}
-                  </th>
-                  <th
                     onClick={() => handleSort("NAME")}
                     aria-sort={getAriaSort("NAME")}
                     style={{ cursor: "pointer", userSelect: "none" }}
                   >
-                    Instance Name {getSortIcon("NAME")}
+                    Instance {getSortIcon("NAME")}
                   </th>
                   <th
                     onClick={() => handleSort("LAST_MODIFICATION")}
@@ -681,6 +761,7 @@ export default function EditorHome() {
                     Last modified {getSortIcon("LAST_MODIFICATION")}
                   </th>
                   <th>Status</th>
+                  <th>Permissions</th>
                 </tr>
               </thead>
               {loading && (
@@ -698,18 +779,16 @@ export default function EditorHome() {
                   </tr>
                 </tbody>
               )}
-              {/* An instance is a group of two rows: its data, and below it a line for the actions across the columns */}
               {!loading &&
-                instances.map((instance) => (
+                instances.map((instance) => {
+                      const previewing = previewInstance?.instanceId === instance.instanceId;
+                      return (
                       <tbody
                         key={instance.instanceId}
                         className={
-                          previewInstance?.instanceId === instance.instanceId
-                            ? "instance-group instance-row-selected"
-                            : "instance-group"
+                          previewing ? "instance-group instance-row-selected" : "instance-group"
                         }
                         onClick={(e) => {
-                          // Don't open the preview when clicking the checkbox
                           if (
                             (e.target as HTMLElement).closest(
                               'input[type="checkbox"]',
@@ -717,15 +796,22 @@ export default function EditorHome() {
                           ) {
                             return;
                           }
-                          handleRowClick(instance.instanceId);
+                          setPreviewInstanceId(instance.instanceId);
                         }}
-                        onDoubleClick={(e) =>
-                          handleRowDoubleClick(e, instance.instanceId)
-                        }
+                        onDoubleClick={(e) => {
+                          if (
+                            (e.target as HTMLElement).closest(
+                              'input[type="checkbox"], button, [role="button"]',
+                            )
+                          ) {
+                            return;
+                          }
+                          openInstance(instance.instanceId);
+                        }}
                         style={{ cursor: "pointer" }}
                       >
                       <tr className="instance-main-row">
-                        <td rowSpan={2} onClick={(e) => e.stopPropagation()}>
+                        <td onClick={(e) => e.stopPropagation()}>
                           <Form.Check
                             type="checkbox"
                             aria-label={`Select ${instance.instanceName}`}
@@ -735,27 +821,27 @@ export default function EditorHome() {
                             }
                           />
                         </td>
-                        <td rowSpan={2}>
+                        <td>
                           <FavoriteToggle
                             instance={instance}
                             onToggle={handleToggleFavorite}
                           />
                         </td>
-                        <td title={instance.typeDescription}>
-                          <FontAwesomeIcon
-                            icon={faCircle}
-                            className="type-color-icon me-2"
-                            style={{
-                              color:
-                                instance.typeColor ||
-                                typeColors[instance.type] ||
-                                "#999",
-                            }}
-                          />
-                          {instance.type}
-                        </td>
-                        <td>
-                          <div>{instance.instanceName}</div>
+                        <td className="instance-identity">
+                          <div className="instance-identity-type" title={instance.typeDescription}>
+                            <FontAwesomeIcon
+                              icon={faCircle}
+                              className="type-color-icon me-2"
+                              style={{
+                                color:
+                                  instance.typeColor ||
+                                  typeColors[instance.type] ||
+                                  "var(--mg-type-fallback)",
+                              }}
+                            />
+                            {instance.type}
+                          </div>
+                          <div className="instance-identity-name">{instance.instanceName}</div>
                           <div className="instance-id-info">
                             <span className="instance-id-text">
                               {instance.instanceId}
@@ -789,11 +875,11 @@ export default function EditorHome() {
                             </span>
                           </div>
                           <div className="instance-space-info">
-                            Saved in space {instance.space}
+                            Saved in <span className="instance-space-name">{instance.space}</span>
                           </div>
                         </td>
                         <td>
-                          <Timestamp value={instance.lastModified} fallback="" />
+                          <Timestamp value={instance.lastModified} fallback="" stacked />
                         </td>
                         <td>
                           <InstanceStatusTags
@@ -802,17 +888,13 @@ export default function EditorHome() {
                             validation={instance.validation}
                           />
                         </td>
-                      </tr>
-                      <tr className="instance-actions-row">
-                        <td colSpan={4} className="instance-actions-cell">
-                          <InstancePermissionButtons
-                            instance={instance}
-                            onOpen={openInstance}
-                          />
+                        <td className="instance-permissions-cell">
+                          <InstancePermissions instance={instance} />
                         </td>
                       </tr>
                       </tbody>
-                    ))}
+                      );
+                    })}
             </Table>
           )}
           {showLoadMore && (
@@ -825,15 +907,50 @@ export default function EditorHome() {
             </div>
           )}
         </div>
-        {previewInstance && (
-          <InstancePreview
-            instance={previewInstance}
-            onToggleFavorite={handleToggleFavorite}
-            onClose={() => setPreviewInstanceId(null)}
-            onOpen={openInstance}
-          />
-        )}
+        </div>
+        <aside
+          className="instance-preview"
+          style={
+            previewInstance
+              ? {
+                  borderTopColor:
+                    previewInstance.typeColor ||
+                    typeColors[previewInstance.type] ||
+                    "var(--mg-type-fallback)",
+                }
+              : undefined
+          }
+          aria-label={
+            previewInstance ? `Preview of ${previewInstance.instanceName}` : "Instance preview"
+          }
+        >
+          {previewInstance ? (
+            <InstancePreview
+              key={previewInstance.instanceId}
+              instance={previewInstance}
+              onToggleFavorite={handleToggleFavorite}
+              onClose={() => setPreviewInstanceId(null)}
+              onOpen={openInstance}
+            />
+          ) : (
+            <p className="instance-preview-empty">
+              Select an instance to preview it here.
+            </p>
+          )}
+        </aside>
       </div>
+
+      <BulkMoveDialog
+        show={showMoveModal}
+        instances={selectedSummaries}
+        spaces={querySpaces.data}
+        spacesError={querySpaces.error}
+        moving={moving}
+        error={moveError}
+        onHide={() => setShowMoveModal(false)}
+        onRemove={handleSelectInstance}
+        onConfirm={handleConfirmMove}
+      />
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -974,6 +1091,55 @@ export default function EditorHome() {
   );
 }
 
+/**
+ * Cards replace the table only when the list column itself cannot hold the columns. The preview is always
+ * reserved beside the list, so this is lower than the width the table used when it had that space too.
+ * Coming back to the table waits until the column is a little wider, so a scrollbar cannot flip the view.
+ * The filters leave the page while the list is cards, which gives that column their width back. The table
+ * returns only once it would still fit after that column comes back, so the two cannot chase each other.
+ */
+const CARD_LIST_BELOW = 560;
+const TABLE_LIST_AT = 608;
+const FILTER_COLUMN_GAP = 20;
+
+function filterColumnWidth() {
+  const width = window.innerWidth;
+  if (width <= 1100) return 190;
+  if (width >= 1800) return 320;
+  if (width >= 1400) return 270;
+  return 220;
+}
+
+function useListFitsTable(ref: React.RefObject<HTMLElement | null>) {
+  const [fits, setFits] = useState(true);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver !== "function") {
+      return;
+    }
+    const update = () => {
+      const width = el.clientWidth;
+      setFits((showingTable) => {
+        // An unlaid-out tree reports 0. Keep the table until a real width arrives.
+        if (!(width > 0)) {
+          return true;
+        }
+        if (showingTable) {
+          return width >= CARD_LIST_BELOW;
+        }
+        return width >= TABLE_LIST_AT + filterColumnWidth() + FILTER_COLUMN_GAP;
+      });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return fits;
+}
+
 /** Whether the instance has a released version - also if it has changed since. */
 function isReleased(instance: InstanceSummary) {
   return instance.releaseStatus === "released" || instance.releaseStatus === "has changed";
@@ -1017,59 +1183,32 @@ function FavoriteToggle({
   );
 }
 
-/**
- * Permissions shown as icons, in display order, the instance-page mode each one opens and what the user may not do
- * without it. Review is the right to invite reviewers; the instance page has no review mode, so it opens in view.
- */
-const permissionItems = [
-  { key: "View", permission: "View", icon: faEye, search: "", action: "view this instance" },
-  { key: "Edit", permission: "Edit", icon: faPen, search: "?edit=1", action: "edit this instance" },
-  { key: "Review", permission: "Review", icon: faClipboardCheck, search: "?review=1", action: "invite reviewers for this instance" },
-  { key: "Release", permission: "Release", icon: faRocket, search: "?release=1", action: "release this instance" },
-  // The raw JSON is shown to anyone who may view the instance - it can only be edited with the right to edit
-  { key: "Raw", permission: "View", icon: faCode, search: "?raw=1", action: "view the raw JSON of this instance" },
+/** What the user may do with an instance, in the order the Permissions column shows them. */
+const permissionMarks = [
+  { permission: "View", label: "Read", icon: faEye },
+  { permission: "Edit", label: "Write", icon: faPen },
+  { permission: "Review", label: "Review", icon: faClipboardCheck },
+  { permission: "Release", label: "Release", icon: faRocket },
 ] as const;
 
-function InstancePermissionButtons({
-  instance,
-  labeled = false,
-  onOpen,
-}: Readonly<{
-  instance: InstanceSummary;
-  /** Shows the permission name beside the icon (the narrow-screen card). */
-  labeled?: boolean;
-  onOpen: (instanceId: string, search: string) => void;
-}>) {
-  // All permissions are shown - the ones the user lacks disabled - so the icons line up from row to row
+function InstancePermissions({ instance }: Readonly<{ instance: InstanceSummary }>) {
   return (
-    <div className="instance-permissions">
-      {permissionItems.map((item) => {
+    <ul className="instance-permissions" aria-label={`Permissions on ${instance.instanceName}`}>
+      {permissionMarks.map((item) => {
         const permitted = instance.permissions.includes(item.permission);
+        const name = permitted ? item.label : `No ${item.label.toLowerCase()} permission`;
         return (
-          <DisabledHint key={item.key} reason={permitted ? undefined : noPermission(item.action)}>
-            <button
-              type="button"
-              className={
-                labeled
-                  ? "instance-permission-btn instance-permission-btn--labeled"
-                  : "instance-permission-btn"
-              }
-              disabled={!permitted}
-              aria-label={`Open ${instance.instanceName} in ${item.key.toLowerCase()} mode`}
-              title={permitted ? `Open in ${item.key.toLowerCase()} mode` : undefined}
-              onClick={(event) => {
-                event.stopPropagation();
-                onOpen(instance.instanceId, item.search);
-              }}
-              onDoubleClick={(event) => event.stopPropagation()}
-            >
-              <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
-              {labeled && item.key}
-            </button>
-          </DisabledHint>
+          <li
+            key={item.permission}
+            className={permitted ? "instance-permission" : "instance-permission instance-permission--absent"}
+            title={name}
+          >
+            <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
+            <span className="visually-hidden">{name}</span>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -1077,28 +1216,27 @@ function InstanceCardList({
   instances,
   loading,
   selectedInstances,
-  previewInstanceId,
   expandedIds,
   copiedId,
+  detailsCollapsed,
+  previewInstanceId,
   onOpen,
-  onOpenDetail,
   onToggleSelected,
   onToggleFavorite,
-  onOpenPermission,
   onToggleDetails,
   onCopyId,
 }: Readonly<{
   instances: InstanceSummary[];
   loading: boolean;
   selectedInstances: Set<string>;
-  previewInstanceId?: string;
   expandedIds: Set<string>;
   copiedId: string | null;
+  /** A phone keeps status, space, and permissions behind Details. A card that replaces the table shows them. */
+  detailsCollapsed: boolean;
+  previewInstanceId?: string;
   onOpen: (instanceId: string) => void;
-  onOpenDetail: (event: React.MouseEvent, instanceId: string) => void;
   onToggleSelected: (instanceId: string) => void;
   onToggleFavorite: (instanceId: string) => void;
-  onOpenPermission: (instanceId: string, search: string) => void;
   onToggleDetails: (instanceId: string) => void;
   onCopyId: (instanceId: string) => void;
 }>) {
@@ -1141,10 +1279,10 @@ function InstanceCardList({
                 onOpen(instance.instanceId);
               }
             }}
-            onDoubleClick={(event) => onOpenDetail(event, instance.instanceId)}
           >
             <div className="instance-card-main">
               <div
+                className="instance-card-select"
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => event.stopPropagation()}
               >
@@ -1192,50 +1330,83 @@ function InstanceCardList({
                     <FontAwesomeIcon icon={faCopy} />
                   </button>
                 </div>
+                {!detailsCollapsed && (
+                  <div className="instance-card-space">
+                    Saved in <span className="instance-space-name">{instance.space}</span>
+                  </div>
+                )}
+                {!detailsCollapsed && (
+                  <div className="instance-card-summary">
+                    <div className="instance-card-summary-row">
+                      <InstanceStatusTags
+                        releaseStatus={instance.releaseStatus}
+                        contributed={instance.contributed}
+                        validation={instance.validation}
+                      />
+                      <div className="instance-card-summary-when">
+                        <span className="instance-preview-meta-label">
+                          Last modified
+                        </span>
+                        <Timestamp
+                          value={instance.lastModified}
+                          fallback="Unknown"
+                        />
+                      </div>
+                    </div>
+                    <div className="instance-card-permissions">
+                      <span className="instance-preview-meta-label">Permissions</span>
+                      <InstancePermissions instance={instance} />
+                    </div>
+                  </div>
+                )}
+                {detailsCollapsed && (
+                  <button
+                    type="button"
+                    className="instance-card-details-toggle"
+                    aria-expanded={detailsOpen}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleDetails(instance.instanceId);
+                    }}
+                  >
+                    <FontAwesomeIcon
+                      icon={detailsOpen ? faChevronUp : faChevronDown}
+                      className="me-2"
+                    />
+                    {detailsOpen ? "Hide details" : "Details"}
+                  </button>
+                )}
+                {detailsCollapsed && detailsOpen && (
+                  <div className="instance-card-details">
+                    <div>
+                      <span className="instance-preview-meta-label">Status</span>
+                      <InstanceStatusTags
+                        releaseStatus={instance.releaseStatus}
+                        contributed={instance.contributed}
+                        validation={instance.validation}
+                      />
+                    </div>
+                    <div>
+                      <span className="instance-preview-meta-label">Space</span>
+                      {instance.space}
+                    </div>
+                    <div>
+                      <span className="instance-preview-meta-label">Permissions</span>
+                      <InstancePermissions instance={instance} />
+                    </div>
+                    <div>
+                      <span className="instance-preview-meta-label">
+                        Last modified
+                      </span>
+                      <Timestamp
+                        value={instance.lastModified}
+                        fallback="Unknown"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-            <button
-              type="button"
-              className="instance-card-details-toggle"
-              aria-expanded={detailsOpen}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleDetails(instance.instanceId);
-              }}
-            >
-              <FontAwesomeIcon
-                icon={detailsOpen ? faChevronUp : faChevronDown}
-                className="me-2"
-              />
-              {detailsOpen ? "Hide details" : "Details"}
-            </button>
-            {detailsOpen && (
-              <div className="instance-card-details">
-                <div>
-                  <span className="instance-preview-meta-label">Status</span>
-                  <InstanceStatusTags
-                    releaseStatus={instance.releaseStatus}
-                    contributed={instance.contributed}
-                    validation={instance.validation}
-                  />
-                </div>
-                <div>
-                  <span className="instance-preview-meta-label">Space</span>
-                  {instance.space}
-                </div>
-                <InstancePermissionButtons
-                  instance={instance}
-                  labeled
-                  onOpen={onOpenPermission}
-                />
-                <div>
-                  <span className="instance-preview-meta-label">
-                    Last modified
-                  </span>
-                  <Timestamp value={instance.lastModified} fallback="Unknown" />
-                </div>
-              </div>
-            )}
           </article>
         );
       })}
@@ -1243,7 +1414,7 @@ function InstanceCardList({
   );
 }
 
-/** What the preview shows. Editing, reviewing and releasing need the instance page. */
+/** What the row's details show. Editing, reviewing and releasing need the instance page. */
 type PreviewMode = "read" | "raw";
 
 const previewModes: Array<{ mode: PreviewMode; label: string; icon: IconDefinition }> = [
@@ -1251,32 +1422,11 @@ const previewModes: Array<{ mode: PreviewMode; label: string; icon: IconDefiniti
   { mode: "raw", label: "Raw", icon: faCode },
 ];
 
-function InstancePreview({
-  instance,
-  onToggleFavorite,
-  onClose,
-  onOpen,
-  // onEdit,
-  onRaw,
-}: Readonly<{
-  instance: InstanceSummary;
-  onToggleFavorite: (instanceId: string) => void;
-  onClose: () => void;
-    /** Opens the instance page - with the search of the mode ("" for the read mode) */
-    onOpen: (instanceId: string, search: string) => void;
-  // onEdit: () => void;
-  onRaw: () => void;
-}>) {
-  const navigate = useNavigate();
+function useInstanceFields(instanceId: string) {
   const { getAccessToken } = useAuth();
-  // Kept when another instance is previewed, to go through the list in the same view
-  const [previewMode, setPreviewMode] = useState<PreviewMode>("read");
   const [detail, setDetail] = useState<InstanceDetail | undefined>();
   const [fieldsLoading, setFieldsLoading] = useState(true);
   const [fieldsError, setFieldsError] = useState<string>();
-  const [copied, setCopied] = useState(false);
-  const typeColor =
-    instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
 
   useEffect(() => {
     let cancelled = false;
@@ -1284,7 +1434,7 @@ function InstancePreview({
     setFieldsError(undefined);
     setDetail(undefined);
     getAccessToken()
-      .then((token) => fetchInstance(token, instance.instanceId))
+      .then((token) => fetchInstance(token, instanceId))
       .then((loaded) => {
         if (!cancelled) {
           setDetail(loaded);
@@ -1292,7 +1442,7 @@ function InstancePreview({
         }
       })
       .catch((e: unknown) => {
-        console.error("Failed to load the instance preview", e);
+        console.error("Failed to load the instance fields", e);
         if (!cancelled) {
           setFieldsError(e instanceof Error ? e.message : String(e));
           setFieldsLoading(false);
@@ -1301,7 +1451,114 @@ function InstancePreview({
     return () => {
       cancelled = true;
     };
-  }, [getAccessToken, instance.instanceId]);
+  }, [getAccessToken, instanceId]);
+
+  const fields = detail?.fields ?? [];
+  return {
+    fields,
+    fieldsLoading,
+    fieldsError,
+    supportedFields: fields.filter((field) => field.kind !== "UNSUPPORTED"),
+    unsupportedFields: fields
+      .filter((field) => field.kind === "UNSUPPORTED")
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  };
+}
+
+function RecordModeSwitch({
+  mode,
+  onMode,
+}: Readonly<{
+  mode: PreviewMode;
+  onMode: (mode: PreviewMode) => void;
+}>) {
+  return (
+    <div className="instance-preview-modes" role="group" aria-label="Instance view">
+      {previewModes.map((item) => (
+        <button
+          key={item.mode}
+          type="button"
+          className={`instance-permission-btn instance-permission-btn--labeled${
+            mode === item.mode ? " instance-permission-btn--active" : ""
+          }`}
+          aria-pressed={mode === item.mode}
+          onClick={() => onMode(item.mode)}
+        >
+          <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function InstanceFieldsView({
+  instanceId,
+  mode,
+}: Readonly<{
+  instanceId: string;
+  mode: PreviewMode;
+}>) {
+  const navigate = useNavigate();
+  const { fields, fieldsLoading, fieldsError, supportedFields, unsupportedFields } =
+    useInstanceFields(instanceId);
+  const openLinked = (linkedId: string) => navigate(`/editor/instances/${linkedId}`);
+
+  return (
+    <div className="instance-preview-fields">
+      {mode === "raw" && (
+        <RawInstanceEditor
+          key={instanceId}
+          instanceId={instanceId}
+          canEdit={false}
+          onDraftChange={() => undefined}
+          onSaved={() => undefined}
+        />
+      )}
+      {mode === "read" && fieldsLoading && (
+        <div className="instance-preview-fields-status text-muted">
+          <Spinner animation="border" size="sm" role="status" className="me-2" />
+          Loading fields...
+        </div>
+      )}
+      {mode === "read" && !fieldsLoading && fieldsError && (
+        <p className="instance-preview-fields-status text-muted mb-0">
+          The fields could not be loaded.
+        </p>
+      )}
+      {mode === "read" && !fieldsLoading && !fieldsError && fields.length === 0 && (
+        <p className="instance-preview-fields-status text-muted mb-0">
+          This instance has no fields.
+        </p>
+      )}
+      {mode === "read" &&
+        !fieldsLoading &&
+        !fieldsError &&
+        supportedFields.map((field) => (
+          <PreviewField key={field.identifier} field={field} onInstanceClick={openLinked} />
+        ))}
+      {mode === "read" && !fieldsLoading && !fieldsError && unsupportedFields.length > 0 && (
+        <PreviewUnsupportedFields fields={unsupportedFields} onInstanceClick={openLinked} />
+      )}
+    </div>
+  );
+}
+
+function InstancePreview({
+  instance,
+  onToggleFavorite,
+  onClose,
+  onOpen,
+}: Readonly<{
+  instance: InstanceSummary;
+  onToggleFavorite: (instanceId: string) => void;
+  onClose: () => void;
+  onOpen: (instanceId: string, search: string) => void;
+}>) {
+  const [mode, setMode] = useState<PreviewMode>("read");
+  const [copied, setCopied] = useState(false);
+  const typeColor =
+    instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
 
   useEffect(() => {
     if (!copied) {
@@ -1311,25 +1568,8 @@ function InstancePreview({
     return () => window.clearTimeout(timer);
   }, [copied]);
 
-  const handleCopyId = () => {
-    navigator.clipboard.writeText(instance.instanceId);
-    setCopied(true);
-  };
-
-  const fields = detail?.fields ?? [];
-  const supportedFields = fields.filter(
-    (field) => field.kind !== "UNSUPPORTED",
-  );
-  const unsupportedFields = fields
-    .filter((field) => field.kind === "UNSUPPORTED")
-    .sort((a, b) => a.label.localeCompare(b.label));
-
   return (
-    <aside
-      className="instance-preview"
-      style={{ "--instance-type-color": typeColor } as React.CSSProperties}
-      aria-label={`Preview of ${instance.instanceName}`}
-    >
+    <>
       <div className="instance-preview-header">
         <div className="instance-preview-toolbar">
           <FavoriteToggle instance={instance} onToggle={onToggleFavorite} />
@@ -1352,16 +1592,16 @@ function InstancePreview({
         </div>
         <h3 className="instance-preview-name">{instance.instanceName}</h3>
         <div className="instance-preview-id">
-          <span
-            className="instance-preview-id-text"
-            title={instance.instanceId}
-          >
+          <span className="instance-preview-id-text" title={instance.instanceId}>
             {instance.instanceId}
           </span>
           <button
             type="button"
             className="instance-preview-copy"
-            onClick={handleCopyId}
+            onClick={() => {
+              navigator.clipboard.writeText(instance.instanceId);
+              setCopied(true);
+            }}
             aria-label={copied ? "ID copied" : "Copy ID"}
             title={copied ? "ID copied!" : "Copy ID"}
           >
@@ -1373,104 +1613,19 @@ function InstancePreview({
           {instance.space}
         </div>
         <div className="instance-preview-actions">
-          {/* What the preview shows - it stays in the list */}
-          <div
-            className="instance-preview-modes"
-            role="group"
-            aria-label="Preview mode"
-          >
-            {previewModes.map((item) => (
-              <button
-                key={item.mode}
-                type="button"
-                className={`instance-permission-btn instance-permission-btn--labeled${
-                  previewMode === item.mode
-                    ? " instance-permission-btn--active"
-                    : ""
-                }`}
-                aria-pressed={previewMode === item.mode}
-                onClick={() => setPreviewMode(item.mode)}
-              >
-                <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {/* Leaves the list - opens the instance page in the mode shown by the preview */}
+          <RecordModeSwitch mode={mode} onMode={setMode} />
           <button
             type="button"
             className="instance-permission-btn instance-permission-btn--labeled"
-            onClick={() =>
-              onOpen(
-                instance.instanceId,
-                previewMode === "raw" ? "?raw=1" : "",
-              )
-            }
-            aria-label={
-              previewMode === "raw"
-                ? "Open instance in raw mode"
-                : "Open instance"
-            }
-            title="Open the instance page"
+            onClick={() => onOpen(instance.instanceId, mode === "raw" ? "?raw=1" : "")}
+            aria-label={mode === "raw" ? "Open instance in raw mode" : "Open instance"}
           >
-            <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-            Open instance
+            {mode === "raw" ? "Open raw" : "Open instance"}
           </button>
         </div>
       </div>
-      <div className="instance-preview-fields">
-        {previewMode === "raw" && (
-          <RawInstanceEditor
-            key={instance.instanceId}
-            instanceId={instance.instanceId}
-            canEdit={false}
-            onDraftChange={() => undefined}
-            onSaved={() => undefined}
-          />
-        )}
-        {previewMode === "read" && fieldsLoading && (
-          <div className="instance-preview-fields-status text-muted">
-            <Spinner
-              animation="border"
-              size="sm"
-              role="status"
-              className="me-2"
-            />
-            Loading fields...
-          </div>
-        )}
-        {previewMode === "read" && !fieldsLoading && fieldsError && (
-          <p className="instance-preview-fields-status text-muted mb-0">
-            The fields could not be loaded.
-          </p>
-        )}
-        {previewMode === "read" && !fieldsLoading && !fieldsError && fields.length === 0 && (
-          <p className="instance-preview-fields-status text-muted mb-0">
-            This instance has no fields.
-          </p>
-        )}
-        {previewMode === "read" &&
-          !fieldsLoading &&
-          !fieldsError &&
-          supportedFields.map((field) => (
-            <PreviewField
-              key={field.identifier}
-              field={field}
-              onInstanceClick={(linkedId) =>
-                navigate(`/editor/instances/${linkedId}`)
-              }
-            />
-          ))}
-        {previewMode === "read" && !fieldsLoading && !fieldsError && unsupportedFields.length > 0 && (
-          <PreviewUnsupportedFields
-            fields={unsupportedFields}
-            onInstanceClick={(linkedId) =>
-              navigate(`/editor/instances/${linkedId}`)
-            }
-          />
-        )}
-      </div>
-    </aside>
+      <InstanceFieldsView instanceId={instance.instanceId} mode={mode} />
+    </>
   );
 }
 

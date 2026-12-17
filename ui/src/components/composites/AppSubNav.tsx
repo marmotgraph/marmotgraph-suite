@@ -79,8 +79,9 @@ export default function AppSubNav({ title, ctas }: AppSubNavProps) {
         <Col
           xs={12}
           md={6}
-          className="d-flex justify-content-md-end justify-content-start mt-2 mt-md-0"
+          className="d-flex justify-content-md-end justify-content-start align-items-center mt-2 mt-md-0"
         >
+          <div id="unsaved-header-action" className="unsaved-header-action" />
           {ctas.map((cta, i) => {
             const hasModal = !!cta.modal;
             return (

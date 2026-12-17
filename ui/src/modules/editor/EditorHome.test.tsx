@@ -1,12 +1,13 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import EditorHome from "./EditorHome";
 import { useInstances } from "../../contexts/InstancesContext";
 import { useTypes } from "../../hooks/useTypes";
 import { useSpaces } from "../../hooks/useSpaces";
 import { InstanceSummary } from "./editorMockData";
-import { batchDelete, fetchInstance } from "../../services/instances";
+import { batchDelete, fetchInstance, moveInstance } from "../../services/instances";
+import { QuerySpace } from "../../services/queries";
 
 vi.mock("../../contexts/InstancesContext", () => ({ useInstances: vi.fn() }));
 vi.mock("../../hooks/useTypes", () => ({ useTypes: vi.fn() }));
@@ -18,7 +19,20 @@ vi.mock("../../contexts/AuthContext", () => {
 vi.mock("../../components/RawInstanceEditor", () => ({
   default: ({ instanceId }: { instanceId: string }) => <div>{`raw json of ${instanceId}`}</div>,
 }));
-vi.mock("../../services/instances", () => ({ batchDelete: vi.fn(), fetchInstance: vi.fn() }));
+vi.mock("../../services/instances", () => ({
+  batchDelete: vi.fn(),
+  fetchInstance: vi.fn(),
+  moveInstance: vi.fn(),
+}));
+const querySpaces = vi.hoisted(() => ({
+  current: { data: [] as QuerySpace[], error: undefined as string | undefined },
+}));
+vi.mock("../query-builder/useQueryBuilderData", async () => {
+  const actual = await vi.importActual<typeof import("../query-builder/useQueryBuilderData")>(
+    "../query-builder/useQueryBuilderData",
+  );
+  return { ...actual, useQuerySpaces: () => querySpaces.current };
+});
 const { removeDraft } = vi.hoisted(() => ({ removeDraft: vi.fn() }));
 vi.mock("../../contexts/UnsavedInstancesContext", () => ({
   useUnsavedInstances: () => ({
@@ -28,6 +42,10 @@ vi.mock("../../contexts/UnsavedInstancesContext", () => ({
     upsertDraft: vi.fn(),
   }),
 }));
+
+beforeEach(() => {
+  querySpaces.current = { data: [], error: undefined };
+});
 
 const instance: InstanceSummary = {
   id: 1,
@@ -134,18 +152,19 @@ describe("EditorHome", () => {
     renderHome();
 
     expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Permissions" })).toBeInTheDocument();
     // The select-all checkbox says what it selects, and the favorites column has no visible header beside it
     expect(screen.getByRole("checkbox", { name: "Select all 1 instances" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Favorite" })).toHaveTextContent("");
-    // The actions have no column - they are a line of their own under the data of the instance, across the columns
-    expect(screen.getAllByRole("columnheader").at(-1)).toHaveAccessibleName("Status");
-    const dataRow = screen.getByText("Headquarters").closest("tr") as HTMLElement;
-    const actionsRow = dataRow.nextElementSibling as HTMLElement;
-    expect(actionsRow).toHaveClass("instance-actions-row");
-    expect(actionsRow.querySelector("td")).toHaveAttribute("colspan", "4");
-    expect(
-      within(actionsRow).getByRole("button", { name: "Open Headquarters in view mode" }),
-    ).toBeInTheDocument();
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.at(-2)).toHaveAccessibleName("Status");
+    expect(headers.at(-1)).toHaveAccessibleName("Permissions");
+    expect(screen.queryByRole("button", { name: "Show details" })).not.toBeInTheDocument();
+    expect(screen.getByText("Select an instance to preview it here.")).toBeInTheDocument();
+    const identity = screen.getByText("Headquarters").closest("td") as HTMLElement;
+    expect(identity.querySelector(".instance-identity-type")).toHaveTextContent("Building");
+    expect(identity.querySelector(".instance-identity-name")).toHaveTextContent("Headquarters");
+    expect(identity.querySelector(".instance-space-name")).toHaveTextContent("default");
     expect(screen.getByText("released")).toBeInTheDocument();
     const minimal = screen.getByTitle('Validation "minimal": valid (100% compliant)');
     const complete = screen.getByTitle('Validation "complete": invalid (62% compliant)');
@@ -213,199 +232,93 @@ describe("EditorHome", () => {
     expect(screen.queryByText("Loading more instances...")).not.toBeInTheDocument();
   });
 
-  it("opens the instance page when a row is double clicked", async () => {
+  it("opens a preview when a row is clicked, and keeps the preview column in place", async () => {
+    renderHome();
+
+    expect(screen.getByRole("complementary", { name: "Instance preview" })).toBeInTheDocument();
+    expect(screen.getByText("Select an instance to preview it here.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Headquarters"));
+
+    const preview = screen.getByRole("complementary", { name: "Preview of Headquarters" });
+    expect(await within(preview).findByText("Zurich")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
+  });
+
+  it("opens the instance page when a row is double-clicked", () => {
     renderHome();
 
     fireEvent.doubleClick(screen.getByText("Headquarters"));
 
-    expect(await screen.findByText("instance detail")).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1",
-    );
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor/instances/inst-1");
+    expect(screen.getByText("instance detail")).toBeInTheDocument();
   });
 
-  it("opens a preview instead of the instance page when a row is clicked", async () => {
-    renderHome();
+  it("shows read, write, review, and release as icons, and not as actions", () => {
+    renderHome([
+      {
+        ...instance,
+        permissions: "View, Edit, Review, Release",
+      },
+    ]);
 
-    fireEvent.click(screen.getByText("Headquarters"));
+    const permissions = screen.getByRole("list", { name: "Permissions on Headquarters" });
+    expect(within(permissions).getByText("Read")).toBeInTheDocument();
+    expect(within(permissions).getByText("Write")).toBeInTheDocument();
+    expect(within(permissions).getByText("Review")).toBeInTheDocument();
+    expect(within(permissions).getByText("Release")).toBeInTheDocument();
+    expect(within(permissions).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(permissions).getByTitle("Read").querySelector("svg")).toBeInTheDocument();
 
-    expect(await screen.findByText("Zurich")).toBeInTheDocument();
-    expect(
-      screen.getByRole("complementary", { name: "Preview of Headquarters" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Headquarters" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Building").length).toBeGreaterThan(1);
+    fireEvent.click(within(permissions).getByText("Read"));
+    expect(screen.getByRole("complementary", { name: "Preview of Headquarters" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/editor");
     expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
   });
 
-  it("opens the instance page from the preview", () => {
-    renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
-
-    fireEvent.click(screen.getByRole("button", { name: "Open instance" }));
-
-    expect(screen.getByText("instance detail")).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1",
-    );
-  });
-
-  it("opens the instance in the mode of a permission icon", () => {
-    renderHome([
-      {
-        ...instance,
-        permissions: "View, Edit, Review, Release",
-      },
-    ]);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Headquarters in view mode" }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1",
-    );
-    expect(screen.getByTestId("location")).not.toHaveTextContent("?");
-    expect(
-      screen.queryByRole("complementary", { name: "Preview of Headquarters" }),
-    ).not.toBeInTheDocument();
-
-    cleanup();
-    renderHome([
-      {
-        ...instance,
-        permissions: "View, Edit, Review, Release",
-      },
-    ]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Headquarters in edit mode" }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1?edit=1",
-    );
-
-    cleanup();
-    renderHome([
-      {
-        ...instance,
-        permissions: "View, Edit, Review, Release",
-      },
-    ]);
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Open Headquarters in release mode",
-      }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1?release=1",
-    );
-  });
-
-  it("opens the instance in raw mode from the actions of the row", () => {
+  it("marks the permissions the user lacks", () => {
     renderHome([{ ...instance, permissions: "View" }]);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Headquarters in raw mode" }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1?raw=1",
-    );
+    const permissions = screen.getByRole("list", { name: "Permissions on Headquarters" });
+    expect(within(permissions).getByTitle("Read")).not.toHaveClass("instance-permission--absent");
+    expect(within(permissions).getByTitle("No write permission")).toHaveClass("instance-permission--absent");
+    expect(within(permissions).getByTitle("No review permission")).toHaveClass("instance-permission--absent");
+    expect(within(permissions).getByTitle("No release permission")).toHaveClass("instance-permission--absent");
+    expect(within(permissions).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("disables the permission icons the user lacks and tells why", () => {
-    renderHome([{ ...instance, permissions: "View" }]);
+  it("previews the fields beside the list, and opens the instance page from there", async () => {
+    const annex = { ...instance, id: 2, instanceId: "inst-2", instanceName: "Annex" };
+    renderHome([instance, annex], 2);
 
-    expect(
-      screen.getByRole("button", { name: "Open Headquarters in view mode" }),
-    ).toBeEnabled();
-    const release = screen.getByRole("button", {
-      name: "Open Headquarters in release mode",
-    });
-    expect(release).toBeDisabled();
-    expect(release.parentElement).toHaveAttribute(
-      "title",
-      "You don't have the permission to release this instance",
-    );
-    expect(
-      screen.getByRole("button", { name: "Open Headquarters in edit mode" }),
-    ).toBeDisabled();
-  });
-
-  it("switches the preview between the read and the raw view without leaving the list", async () => {
-    renderHome();
     fireEvent.click(screen.getByText("Headquarters"));
     const preview = screen.getByRole("complementary", { name: "Preview of Headquarters" });
-
-    expect(within(preview).getByRole("button", { name: "Read" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(preview).getByRole("button", { name: "Raw" })).toHaveAttribute("aria-pressed", "false");
     expect(await within(preview).findByText("Zurich")).toBeInTheDocument();
+    expect(within(preview).getByRole("button", { name: "Read" })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(within(preview).getByRole("button", { name: "Raw" }));
-
-    expect(within(preview).getByRole("button", { name: "Raw" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(preview).getByRole("button", { name: "Read" })).toHaveAttribute("aria-pressed", "false");
     expect(within(preview).getByText("raw json of inst-1")).toBeInTheDocument();
     expect(within(preview).queryByText("Zurich")).not.toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
-    expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
 
-    fireEvent.click(within(preview).getByRole("button", { name: "Read" }));
-    expect(await within(preview).findByText("Zurich")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Annex"));
+    expect(screen.getByRole("complementary", { name: "Preview of Annex" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open instance" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor/instances/inst-2");
   });
 
-  it("opens the instance page in the raw mode when the preview shows the raw view", () => {
-    renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
-    const preview = screen.getByRole("complementary", { name: "Preview of Headquarters" });
-
-    fireEvent.click(within(preview).getByRole("button", { name: "Raw" }));
-    fireEvent.click(within(preview).getByRole("button", { name: "Open instance in raw mode" }));
-
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/editor/instances/inst-1?raw=1",
-    );
-  });
-
-  it("leaves editing, reviewing and releasing to the instance page - the preview has no such buttons", () => {
-    renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
-    const preview = screen.getByRole("complementary", { name: "Preview of Headquarters" });
-
-    expect(within(preview).queryByRole("button", { name: /^(edit|review|release)\b/i })).not.toBeInTheDocument();
-  });
-
-  it("shows the instance id, space, and fields", async () => {
-    renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
-
-    const preview = screen.getByRole("complementary", {
-      name: "Preview of Headquarters",
-    });
-    expect(preview).toHaveTextContent("inst-1");
-    expect(preview).toHaveTextContent("Space");
-    expect(preview).toHaveTextContent("default");
-    expect(await screen.findByText("City")).toBeInTheDocument();
-    expect(screen.getByText("Zurich")).toBeInTheDocument();
-  });
-
-  it("copies the instance id from the preview", async () => {
+  it("copies the instance id from the row without leaving the list", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
-    await screen.findByText("Zurich");
-    await waitFor(() => {
-      expect(screen.queryByText("Loading fields...")).not.toBeInTheDocument();
-    });
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy instance ID" }));
 
     expect(writeText).toHaveBeenCalledWith("inst-1");
-    expect(
-      screen.getByRole("button", { name: "ID copied" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("ID copied!")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
   });
 
   it("uses a card on a narrow screen and keeps secondary fields collapsed", async () => {
@@ -425,29 +338,95 @@ describe("EditorHome", () => {
       expect(card).toHaveTextContent("inst-1");
       expect(card).not.toHaveTextContent("released");
       expect(card).not.toHaveTextContent("default");
-      expect(
-        screen.queryByRole("complementary", { name: "Preview of Headquarters" }),
-      ).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Details" }));
 
       expect(card).toHaveTextContent("released");
       expect(card).toHaveTextContent("default");
-      expect(card).toHaveTextContent("View");
-      expect(card).toHaveTextContent("Edit");
+      expect(card).toHaveTextContent("Read");
+      expect(card).toHaveTextContent("Write");
+      expect(within(card).queryByRole("button", { name: /mode/ })).not.toBeInTheDocument();
       expect(card).toHaveTextContent("Last modified");
-      expect(
-        screen.queryByRole("complementary", { name: "Preview of Headquarters" }),
-      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("location")).toHaveTextContent("/editor");
 
       fireEvent.click(screen.getByRole("heading", { name: "Headquarters" }));
 
-      expect(
-        screen.getByRole("complementary", { name: "Preview of Headquarters" }),
-      ).toBeInTheDocument();
-      expect(await screen.findByText("Zurich")).toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: "Preview of Headquarters" })).toBeInTheDocument();
+      expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+      expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("moves filters into a dialog when the list becomes cards", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(480);
+    try {
+      const setSort = vi.fn();
+      renderHome([instance], 1, { setSort });
+
+      const card = screen.getByRole("article", { name: "Headquarters" });
+      expect(card).toHaveTextContent("released");
+      expect(card).toHaveTextContent("default");
+      expect(card).toHaveTextContent("Last modified");
+      expect(within(card).getByRole("list", { name: "Permissions on Headquarters" })).toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: /mode/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("columnheader", { name: "Instance" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Filters" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+
+      const sort = screen.getByRole("group", { name: "Sort instances" });
+      expect(within(sort).getByRole("button", { name: /^Last modified/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      fireEvent.click(within(sort).getByRole("button", { name: /^Type/ }));
+      expect(setSort).toHaveBeenCalledWith({ by: "TYPE", direction: "ASC" });
+
+      fireEvent.click(screen.getByRole("heading", { name: "Headquarters" }));
+      expect(card).toHaveClass("instance-card-selected");
+      expect(screen.getByRole("complementary", { name: "Preview of Headquarters" })).toBeInTheDocument();
+      expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it("keeps the table beside the preview when the list column is a desktop width", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(640);
+    try {
+      renderHome();
+
+      expect(screen.getByRole("columnheader", { name: "Instance" })).toBeInTheDocument();
+      expect(screen.queryByRole("article", { name: "Headquarters" })).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: "Instance preview" })).toBeInTheDocument();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it("keeps the table when the list column is wide enough", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(1200);
+    try {
+      renderHome();
+
+      expect(
+        screen.getByRole("columnheader", { name: "Instance" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("article", { name: "Headquarters" }),
+      ).not.toBeInTheDocument();
+    } finally {
+      width.mockRestore();
     }
   });
 
@@ -470,7 +449,9 @@ describe("EditorHome", () => {
 
     const filters = screen.getByRole("complementary", { name: "Filters" });
     const label = within(filters).getByText("Building").closest("label") as HTMLElement;
-    expect(label).toHaveTextContent("https://example.org/types/Building");
+    const typeId = label.querySelector(".instance-filter-type-id");
+    expect(typeId).toHaveTextContent("https://example.org/types/Building");
+    expect(typeId).toHaveAttribute("title", "https://example.org/types/Building");
     expect(label.querySelector(".type-color-icon")).toHaveStyle({ color: "#4caf50" });
   });
 
@@ -520,7 +501,7 @@ describe("EditorHome", () => {
     expect(reloadInstances).toHaveBeenCalledTimes(3);
   });
 
-  it("flags an instance as favorite without opening its preview", () => {
+  it("flags an instance as favorite without leaving the list", () => {
     const toggleFavorite = vi.fn().mockResolvedValue(undefined);
     renderHome([instance], 1, { toggleFavorite });
 
@@ -529,24 +510,22 @@ describe("EditorHome", () => {
     );
 
     expect(toggleFavorite).toHaveBeenCalledWith("inst-1");
-    expect(
-      screen.queryByRole("complementary", { name: "Preview of Headquarters" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
   });
 
-  it("shows a favorite as pressed star - in the list and in the preview", () => {
+  it("shows a favorite as a pressed star", () => {
     const toggleFavorite = vi.fn().mockResolvedValue(undefined);
     renderHome([{ ...instance, favorite: true }], 1, { toggleFavorite });
-    fireEvent.click(screen.getByText("Headquarters"));
 
-    const stars = screen.getAllByRole("button", {
+    const star = screen.getByRole("button", {
       name: "Remove Headquarters from favorites",
     });
-    expect(stars).toHaveLength(2);
-    stars.forEach((star) => expect(star).toHaveAttribute("aria-pressed", "true"));
+    expect(star).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(stars[1]);
+    fireEvent.click(star);
     expect(toggleFavorite).toHaveBeenCalledWith("inst-1");
+    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
   });
 
   it("restricts the list to the favorites by the backend", () => {
@@ -584,34 +563,51 @@ describe("EditorHome", () => {
 
     const header = screen.getByRole("columnheader", { name: /Last modified/ });
     expect(header).toHaveAttribute("aria-sort", "descending");
-    expect(
-      screen.getByTitle("2026-01-01T10:00:00Z"),
-    ).toHaveAttribute("dateTime", "2026-01-01T10:00:00Z");
+    const stamp = screen.getByTitle("2026-01-01T10:00:00Z");
+    const when = new Date("2026-01-01T10:00:00Z");
+    expect(stamp).toHaveAttribute("dateTime", "2026-01-01T10:00:00Z");
+    expect(stamp.querySelector(".timestamp-date")).toHaveTextContent(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(when),
+    );
+    expect(stamp.querySelector(".timestamp-time")).toHaveTextContent(
+      new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(when),
+    );
   });
 
   it("sorts by the backend - ascending, descending, then by its default order", () => {
     const setSort = vi.fn();
     renderHome([instance], 1, { sort: null, setSort });
 
-    fireEvent.click(screen.getByRole("columnheader", { name: /Type/ }));
-    expect(setSort).toHaveBeenLastCalledWith({ by: "TYPE", direction: "ASC" });
-
-    fireEvent.click(screen.getByRole("columnheader", { name: /Instance Name/ }));
+    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
     expect(setSort).toHaveBeenLastCalledWith({ by: "NAME", direction: "ASC" });
   });
 
   it("toggles the direction and resets the sorting of the current column", () => {
     const setSort = vi.fn();
     renderHome([instance], 1, { sort: { by: "NAME", direction: "ASC" }, setSort });
-    fireEvent.click(screen.getByRole("columnheader", { name: /Instance Name/ }));
+    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
     expect(setSort).toHaveBeenLastCalledWith({ by: "NAME", direction: "DESC" });
   });
 
   it("resets the sorting after the descending order", () => {
     const setSort = vi.fn();
     renderHome([instance], 1, { sort: { by: "NAME", direction: "DESC" }, setSort });
-    fireEvent.click(screen.getByRole("columnheader", { name: /Instance Name/ }));
+    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
     expect(setSort).toHaveBeenLastCalledWith(null);
+  });
+
+  it("clears a partial selection without selecting the rest first", () => {
+    const annex: InstanceSummary = { ...instance, id: 2, instanceId: "inst-2", instanceName: "Annex" };
+    renderHome([instance, annex], 2);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
+    expect(screen.getByText("1 instance selected")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select Headquarters" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select Annex" })).not.toBeChecked();
   });
 
   describe("deleting the selection", () => {
@@ -787,16 +783,195 @@ describe("EditorHome", () => {
     });
   });
 
-  it("closes the preview", () => {
-    renderHome();
-    fireEvent.click(screen.getByText("Headquarters"));
+  describe("moving the selection to another space", () => {
+    const spaces: QuerySpace[] = [
+      { identifier: "private-1", isPrivate: true, canCreate: true, canWrite: true, canDelete: true },
+      { identifier: "shared", name: "Shared project", isPrivate: false, canCreate: true, canWrite: true, canDelete: false },
+      { identifier: "locked", name: "Locked", isPrivate: false, canCreate: false, canWrite: false, canDelete: false },
+    ];
+    const headquarters: InstanceSummary = {
+      ...instance,
+      releaseStatus: "in progress",
+      space: "private-1",
+    };
+    const annex: InstanceSummary = { ...headquarters, id: 2, instanceId: "inst-2", instanceName: "Annex" };
 
-    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    const openMoveDialog = () => {
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Annex" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move to space" }));
+      return screen.getByRole("dialog", { name: "Move to another space" });
+    };
 
-    expect(
-      screen.queryByRole("complementary", { name: "Preview of Headquarters" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    beforeEach(() => {
+      querySpaces.current = { data: spaces };
+      vi.mocked(moveInstance).mockReset().mockImplementation(async (_token, id, space) => ({
+        instanceId: id,
+        type: "Building",
+        instanceName: id,
+        space,
+        permissions: "View, Edit",
+        releaseStatus: "in progress",
+        fields: [],
+      }));
+    });
+
+    it("offers the spaces the user can create in and waits for confirmation", () => {
+      renderHome([headquarters, annex], 2);
+
+      const dialog = openMoveDialog();
+
+      expect(within(dialog).getByRole("radio", { name: "My private space" })).toBeInTheDocument();
+      expect(within(dialog).getByRole("radio", { name: "Shared project" })).toBeInTheDocument();
+      expect(within(dialog).queryByRole("radio", { name: "Locked" })).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Move" })).toBeDisabled();
+      expect(moveInstance).not.toHaveBeenCalled();
+    });
+
+    it("moves the selection and updates the space on the list", async () => {
+      const updateInstance = vi.fn();
+      renderHome([headquarters, annex], 2, { updateInstance });
+
+      const dialog = openMoveDialog();
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(moveInstance).toHaveBeenCalledTimes(2);
+      expect(moveInstance).toHaveBeenCalledWith("token", "inst-1", "shared");
+      expect(moveInstance).toHaveBeenCalledWith("token", "inst-2", "shared");
+      expect(updateInstance).toHaveBeenCalledWith("inst-1", { space: "shared" });
+      expect(updateInstance).toHaveBeenCalledWith("inst-2", { space: "shared" });
+      expect(screen.queryByRole("button", { name: "Move to space" })).not.toBeInTheDocument();
+    });
+
+    it("moves only the instances left on the list", async () => {
+      renderHome([headquarters, annex], 2);
+
+      const dialog = openMoveDialog();
+      fireEvent.click(within(dialog).getByText("Annex"));
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(moveInstance).toHaveBeenCalledTimes(1));
+      expect(moveInstance).toHaveBeenCalledWith("token", "inst-1", "shared");
+    });
+
+    it("leaves released instances where they are", async () => {
+      renderHome([headquarters, { ...annex, releaseStatus: "released" }], 2);
+
+      const dialog = openMoveDialog();
+      expect(dialog).toHaveTextContent(
+        "1 selected instance is released and can't be moved. Unrelease it before changing its space. Only the remaining ones are moved.",
+      );
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(moveInstance).toHaveBeenCalledTimes(1));
+      expect(moveInstance).toHaveBeenCalledWith("token", "inst-1", "shared");
+    });
+
+    it("leaves instances the user may not edit", async () => {
+      renderHome([headquarters, { ...annex, permissions: "View" }], 2);
+
+      const dialog = openMoveDialog();
+      expect(dialog).toHaveTextContent(
+        "1 selected instance can't be moved without the Edit permission. Only the remaining ones are moved.",
+      );
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(moveInstance).toHaveBeenCalledWith("token", "inst-1", "shared"));
+      expect(moveInstance).toHaveBeenCalledTimes(1);
+    });
+
+    it("skips an instance that is already in the chosen space", async () => {
+      renderHome([headquarters, { ...annex, space: "shared" }], 2);
+
+      const dialog = openMoveDialog();
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      expect(dialog).toHaveTextContent("1 selected instance is already in Shared project and stays there.");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(moveInstance).toHaveBeenCalledTimes(1));
+      expect(moveInstance).toHaveBeenCalledWith("token", "inst-1", "shared");
+    });
+
+    it("keeps an instance the backend rejected selected", async () => {
+      vi.mocked(moveInstance).mockImplementation(async (_token, id, space) => {
+        if (id === "inst-2") {
+          throw new Error("Not allowed to move the instance");
+        }
+        return {
+          instanceId: id,
+          type: "Building",
+          instanceName: id,
+          space,
+          permissions: "View, Edit",
+          releaseStatus: "in progress",
+          fields: [],
+        };
+      });
+      const updateInstance = vi.fn();
+      renderHome([headquarters, annex], 2, { updateInstance });
+
+      const dialog = openMoveDialog();
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "1 of 2 could not be moved: Not allowed to move the instance",
+      );
+      expect(updateInstance).toHaveBeenCalledWith("inst-1", { space: "shared" });
+      expect(within(dialog).getByText("Annex")).toBeInTheDocument();
+      expect(within(dialog).queryByText("Headquarters")).not.toBeInTheDocument();
+    });
+
+    it("drops an instance that leaves the active space filter", async () => {
+      const deleteInstances = vi.fn();
+      const updateInstance = vi.fn();
+      renderHome([headquarters, annex], 2, { spaceFilter: ["private-1"], deleteInstances, updateInstance });
+
+      const dialog = openMoveDialog();
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Shared project" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+
+      await waitFor(() => expect(deleteInstances).toHaveBeenCalledWith(["inst-1", "inst-2"]));
+      expect(updateInstance).not.toHaveBeenCalled();
+    });
+
+    it("says which instances stay behind when the others can still be moved", () => {
+      renderHome([headquarters, { ...annex, releaseStatus: "released" }, { ...annex, id: 3, instanceId: "inst-3", instanceName: "Store", permissions: "View" }], 3);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Annex" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Store" }));
+
+      expect(screen.getByRole("button", { name: "Move to space" })).toBeEnabled();
+      expect(screen.getByText("2 instances can't be moved: 1 released, 1 without the Edit permission. The others can.")).toBeInTheDocument();
+    });
+
+    it("stays disabled when every selected instance is released", () => {
+      renderHome([instance, { ...annex, releaseStatus: "released" }], 2);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Annex" }));
+
+      expect(screen.getByRole("button", { name: "Move to space" })).toBeDisabled();
+      expect(
+        screen.getByText("Unrelease the selected instances before changing their space."),
+      ).toBeInTheDocument();
+    });
+
+    it("stays disabled when the user can create in no space", () => {
+      querySpaces.current = { data: [spaces[2]] };
+      renderHome([headquarters], 1);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
+
+      expect(screen.getByRole("button", { name: "Move to space" })).toBeDisabled();
+      expect(screen.getByText("No spaces you can create in")).toBeInTheDocument();
+    });
   });
 
   it("reflects the list in the URL so it can be opened again as it is", () => {

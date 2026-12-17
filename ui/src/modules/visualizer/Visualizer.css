@@ -71,17 +71,19 @@
 /* Search and the size of the graph on the left ... */
 .viz-toolbar-start {
     display: flex;
-    flex: 1 1 360px;
+    flex: 1 1 auto;
     align-items: center;
     gap: 12px;
-    min-width: 0;
+    min-width: min(100%, calc(100cqi - 360px - 20px));
 }
 
+/* Same width as the editor and query list search: the toolbar is the full content width. */
 .viz-search {
     position: relative;
-    flex: 1 1 260px;
+    flex: 0 1 calc(100cqi - 360px - 20px);
+    width: calc(100cqi - 360px - 20px);
+    max-width: calc(100cqi - 360px - 20px);
     min-width: 0;
-    max-width: 560px;
 }
 
 /* ... the representation on the right (with the options of the hive plot next to it) */
@@ -865,6 +867,16 @@
 /* ---- Small screens: the settings fold away, the selection becomes a sheet ---- */
 
 @media (max-width: 768px) {
+    .viz-toolbar-start {
+        min-width: 0;
+    }
+
+    .viz-search {
+        flex-basis: 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
     .viz-home {
         height: auto;
         min-height: 0;

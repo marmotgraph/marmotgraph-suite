@@ -117,7 +117,7 @@ export function ItemListFilter({
  * A filter of the panel: its name with the number of options (and how many are selected), a way to clear it and a way
  * to fold it away - so a filter with many options doesn't push the others out of view.
  */
-/** A type as an option of a filter: its color, its name and below it the semantic name (the identifier) */
+/** A type as an option of a filter: its color, its name, and the identifier on the same line. */
 export function FilterTypeLabel({ url, name = url, color }: Readonly<{ url: string; name?: string; color?: string }>) {
   return (
     <span className="instance-filter-type">
@@ -128,8 +128,12 @@ export function FilterTypeLabel({ url, name = url, color }: Readonly<{ url: stri
         aria-hidden="true"
       />
       <span className="instance-filter-type-text">
-        <span>{name}</span>
-        {name !== url && <span className="instance-filter-type-id">{url}</span>}
+        <span className="instance-filter-type-name">{name}</span>
+        {name !== url && (
+          <span className="instance-filter-type-id" title={url}>
+            {url}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -234,7 +238,7 @@ export function InstanceFilterPanel({
     filters.spaces.length +
     filters.releaseStatuses.length;
 
-  // A type: its color, its name and below it the semantic name (the identifier) - the types of a space often share a name
+  // A type: its color, its name, and the identifier beside the name. Types of a space often share a name.
   const typesByUrl = new Map(availableTypes.map((t) => [t.url, t]));
   const renderType = (url: string) => {
     const type = typesByUrl.get(url);

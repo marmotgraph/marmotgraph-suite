@@ -1,6 +1,7 @@
 /* Sidebar Container */
 .sidebar-mg {
-    height: 100vh;
+    height: 100%;
+    min-height: 0;
     background-color: var(--mg-surface);
     border-right: 1px solid var(--mg-border);
     transition: width 0.3s ease;
@@ -10,6 +11,13 @@
 
 .sidebar-collapsed {
     width: 70px;
+}
+
+/* The portal and account menus are wider than the rail. overflow-y: hidden on
+   .sidebar-mg also clips them sideways, so an open menu must be allowed to
+   extend over the page. Labels are not rendered while collapsed. */
+.sidebar-mg.sidebar-collapsed {
+    overflow: visible;
 }
 
 .sidebar-expanded {
