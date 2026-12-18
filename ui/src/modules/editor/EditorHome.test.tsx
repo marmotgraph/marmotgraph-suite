@@ -383,12 +383,9 @@ describe("EditorHome", () => {
       expect(screen.queryByRole("complementary", { name: "Filters" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
 
-      const sort = screen.getByRole("group", { name: "Sort instances" });
-      expect(within(sort).getByRole("button", { name: /^Last modified/ })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      fireEvent.click(within(sort).getByRole("button", { name: /^Type/ }));
+      fireEvent.change(screen.getByRole("combobox", { name: "Sort instances" }), {
+        target: { value: "TYPE" },
+      });
       expect(setSort).toHaveBeenCalledWith({ by: "TYPE", direction: "ASC" });
 
       fireEvent.click(screen.getByRole("heading", { name: "Headquarters" }));
@@ -564,8 +561,9 @@ describe("EditorHome", () => {
   it("shows the last modification of the instances - most recent first by default", () => {
     renderHome();
 
-    const header = screen.getByRole("columnheader", { name: /Last modified/ });
-    expect(header).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("combobox", { name: "Sort instances" })).toHaveValue("LAST_MODIFICATION");
+    expect(screen.getByRole("button", { name: /Newest first/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Last modified" })).not.toHaveAttribute("aria-sort");
     const stamp = screen.getByTitle("2026-01-01T10:00:00Z");
     const when = new Date("2026-01-01T10:00:00Z");
     expect(stamp).toHaveAttribute("dateTime", "2026-01-01T10:00:00Z");
@@ -577,26 +575,30 @@ describe("EditorHome", () => {
     );
   });
 
-  it("sorts by the backend - ascending, descending, then by its default order", () => {
+  it("sorts by the chosen field, A to Z for a name", () => {
     const setSort = vi.fn();
     renderHome([instance], 1, { sort: null, setSort });
 
-    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort instances" }), {
+      target: { value: "NAME" },
+    });
     expect(setSort).toHaveBeenLastCalledWith({ by: "NAME", direction: "ASC" });
   });
 
-  it("toggles the direction and resets the sorting of the current column", () => {
+  it("reverses the current order", () => {
     const setSort = vi.fn();
     renderHome([instance], 1, { sort: { by: "NAME", direction: "ASC" }, setSort });
-    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
+    fireEvent.click(screen.getByRole("button", { name: /A to Z/ }));
     expect(setSort).toHaveBeenLastCalledWith({ by: "NAME", direction: "DESC" });
   });
 
-  it("resets the sorting after the descending order", () => {
+  it("starts a date at the newest", () => {
     const setSort = vi.fn();
-    renderHome([instance], 1, { sort: { by: "NAME", direction: "DESC" }, setSort });
-    fireEvent.click(screen.getByRole("columnheader", { name: "Instance" }));
-    expect(setSort).toHaveBeenLastCalledWith(null);
+    renderHome([instance], 1, { sort: { by: "NAME", direction: "ASC" }, setSort });
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort instances" }), {
+      target: { value: "LAST_MODIFICATION" },
+    });
+    expect(setSort).toHaveBeenLastCalledWith({ by: "LAST_MODIFICATION", direction: "DESC" });
   });
 
   it("clears a partial selection without selecting the rest first", () => {

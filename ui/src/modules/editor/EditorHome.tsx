@@ -15,7 +15,6 @@ import {
   faFilter,
   faPen,
   faRocket,
-  faSort,
   faSortDown,
   faSortUp,
   faStar as faStarSolid,
@@ -26,7 +25,7 @@ import {
 import { faStar as faStarRegular } from "@fortawesome/free-regular-svg-icons";
 import RawInstanceEditor from "../../components/RawInstanceEditor";
 import { useAuth } from "../../contexts/AuthContext";
-import { useInstances } from "../../contexts/InstancesContext";
+import { InstanceSort, useInstances } from "../../contexts/InstancesContext";
 import { useUnsavedInstances } from "../../contexts/UnsavedInstancesContext";
 import { SearchBar } from "../../components/SearchBar";
 import UnsavedInstancesPanel from "../../components/UnsavedInstancesPanel";
@@ -65,6 +64,67 @@ type InstanceFilters = {
   permissions: string[];
   releaseStatuses: string[];
 };
+
+const SORT_FIELDS: Array<{ by: InstanceSortBy; label: string }> = [
+  { by: "LAST_MODIFICATION", label: "Last modified" },
+  { by: "TYPE", label: "Type" },
+  { by: "NAME", label: "Instance name" },
+];
+
+function sortDirectionLabel(field: InstanceSortBy, direction: InstanceSort["direction"]) {
+  if (field === "LAST_MODIFICATION") {
+    return direction === "DESC" ? "Newest first" : "Oldest first";
+  }
+  return direction === "ASC" ? "A to Z" : "Z to A";
+}
+
+/** The field to sort by, and the direction of that order. Last modified, newest first, is the default. */
+function InstanceSortControl({
+  sort,
+  onField,
+  onToggleDirection,
+}: Readonly<{
+  sort: InstanceSort | null;
+  onField: (field: InstanceSortBy) => void;
+  onToggleDirection: () => void;
+}>) {
+  const field = sort?.by ?? "LAST_MODIFICATION";
+  const direction = sort?.direction ?? "DESC";
+  const label = sortDirectionLabel(field, direction);
+  const opposite = sortDirectionLabel(field, direction === "ASC" ? "DESC" : "ASC");
+  return (
+    <div className="instances-sort">
+      <label htmlFor="instance-sort-field">Sort</label>
+      <Form.Select
+        id="instance-sort-field"
+        size="sm"
+        aria-label="Sort instances"
+        value={field}
+        onChange={(event) => onField(event.target.value as InstanceSortBy)}
+      >
+        {SORT_FIELDS.map((option) => (
+          <option key={option.by} value={option.by}>
+            {option.label}
+          </option>
+        ))}
+      </Form.Select>
+      <Button
+        type="button"
+        variant="outline-secondary"
+        size="sm"
+        onClick={onToggleDirection}
+        aria-label={`${label}. Switch to ${opposite}`}
+      >
+        <FontAwesomeIcon
+          icon={direction === "ASC" ? faSortUp : faSortDown}
+          className={`instances-sort-icon instances-sort-icon--${direction === "ASC" ? "up" : "down"}`}
+          aria-hidden="true"
+        />
+        {label}
+      </Button>
+    </div>
+  );
+}
 
 export default function EditorHome() {
   const navigate = useNavigate();
@@ -222,15 +282,14 @@ export default function EditorHome() {
     });
   };
 
-  const handleSort = (field: InstanceSortBy) => {
-    // Cycle through: asc -> desc -> none (the default order of the backend: by name)
-    if (sort?.by !== field) {
-      setSort({ by: field, direction: "ASC" });
-    } else if (sort.direction === "ASC") {
-      setSort({ by: field, direction: "DESC" });
-    } else {
-      setSort(null);
-    }
+  const handleSortField = (field: InstanceSortBy) => {
+    // A date reads newest first. A name or a type reads A to Z.
+    setSort({ by: field, direction: field === "LAST_MODIFICATION" ? "DESC" : "ASC" });
+  };
+
+  const toggleSortDirection = () => {
+    const current = sort ?? { by: "LAST_MODIFICATION" as const, direction: "DESC" as const };
+    setSort({ by: current.by, direction: current.direction === "ASC" ? "DESC" : "ASC" });
   };
 
   const handleSelectInstance = (instanceId: string) => {
@@ -379,25 +438,6 @@ export default function EditorHome() {
     } finally {
       setDeleting(false);
     }
-  };
-
-  const getSortIcon = (field: InstanceSortBy) => {
-    if (sort?.by !== field) {
-      return <FontAwesomeIcon icon={faSort} className="ms-1 text-muted" />;
-    }
-    return (
-      <FontAwesomeIcon
-        icon={sort.direction === "ASC" ? faSortUp : faSortDown}
-        className="ms-1"
-      />
-    );
-  };
-
-  const getAriaSort = (field: InstanceSortBy) => {
-    if (sort?.by !== field) {
-      return undefined;
-    }
-    return sort.direction === "ASC" ? "ascending" : "descending";
   };
 
   const handleToggleFavorite = (instanceId: string) => {
@@ -658,9 +698,15 @@ export default function EditorHome() {
           </aside>
         )}
         <div className="instance-list-column">
-        <div className="instances-result-count text-muted small">
-          {!loading &&
-            `${total} result${total !== 1 ? "s" : ""}`}
+        <div className="instances-result-count">
+          <span className="instances-result-count-value text-muted small">
+            {!loading && `${total} result${total !== 1 ? "s" : ""}`}
+          </span>
+          <InstanceSortControl
+            sort={sort}
+            onField={handleSortField}
+            onToggleDirection={toggleSortDirection}
+          />
         </div>
         <div className="table-scroll-container" ref={scrollContainerRef}>
           {showCards && (
@@ -676,31 +722,6 @@ export default function EditorHome() {
                 onChange={handleSelectAll}
                 disabled={loading || instances.length === 0}
               />
-              <div
-                className="instance-card-sort"
-                role="group"
-                aria-label="Sort instances"
-              >
-                {(
-                  [
-                    ["TYPE", "Type"],
-                    ["NAME", "Name"],
-                    ["LAST_MODIFICATION", "Last modified"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <Button
-                    key={field}
-                    type="button"
-                    size="sm"
-                    variant={sort?.by === field ? "dark" : "outline-secondary"}
-                    aria-pressed={sort?.by === field}
-                    onClick={() => handleSort(field)}
-                  >
-                    {label}
-                    {getSortIcon(field)}
-                  </Button>
-                ))}
-              </div>
             </div>
           )}
           {showCards ? (
@@ -746,20 +767,8 @@ export default function EditorHome() {
                   </th>
                   {/* No visible header: next to the select-all checkbox any text or icon reads as what it selects */}
                   <th aria-label="Favorite" />
-                  <th
-                    onClick={() => handleSort("NAME")}
-                    aria-sort={getAriaSort("NAME")}
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                  >
-                    Instance {getSortIcon("NAME")}
-                  </th>
-                  <th
-                    onClick={() => handleSort("LAST_MODIFICATION")}
-                    aria-sort={getAriaSort("LAST_MODIFICATION")}
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                  >
-                    Last modified {getSortIcon("LAST_MODIFICATION")}
-                  </th>
+                  <th>Instance</th>
+                  <th>Last modified</th>
                   <th>Status</th>
                   <th>Permissions</th>
                 </tr>
