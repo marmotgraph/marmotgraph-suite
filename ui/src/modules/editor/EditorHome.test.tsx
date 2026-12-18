@@ -295,11 +295,14 @@ describe("EditorHome", () => {
     fireEvent.click(screen.getByText("Headquarters"));
     const preview = screen.getByRole("complementary", { name: "Preview of Headquarters" });
     expect(await within(preview).findByText("Zurich")).toBeInTheDocument();
-    expect(within(preview).getByRole("button", { name: "Read" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(preview).queryByRole("button", { name: "Read" })).not.toBeInTheDocument();
+    const raw = within(preview).getByRole("button", { name: "Raw" });
+    expect(raw).toHaveAttribute("aria-expanded", "false");
+    expect(within(preview).queryByText("raw json of inst-1")).not.toBeInTheDocument();
 
-    fireEvent.click(within(preview).getByRole("button", { name: "Raw" }));
+    fireEvent.click(raw);
     expect(within(preview).getByText("raw json of inst-1")).toBeInTheDocument();
-    expect(within(preview).queryByText("Zurich")).not.toBeInTheDocument();
+    expect(within(preview).getByText("Zurich")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Annex"));
     expect(screen.getByRole("complementary", { name: "Preview of Annex" })).toBeInTheDocument();

@@ -792,25 +792,24 @@
 }
 
 .instance-preview-space {
-    margin-bottom: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--mg-text-sm);
     color: var(--mg-text);
 }
 
-.instance-preview .instance-preview-fields:has(.raw-instance) {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0;
+/* Raw stays under the read fields, folded until it is opened. */
+.instance-preview-raw {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mg-border);
 }
 
-.instance-preview .raw-instance,
-.instance-preview .raw-instance-json,
-.instance-preview .cm-editor,
-.instance-preview .cm-scroller {
-    flex: 1 1 auto;
-    min-height: 0;
-    height: 100%;
+.instance-preview-raw .cm-editor,
+.instance-preview-raw .cm-scroller {
+    height: 220px;
 }
 
 .instance-card-selected,
@@ -901,18 +900,16 @@
     margin-right: 6px;
 }
 
-/* Read and raw in the preview, and the way to the instance page. */
+/* The space and the way to the instance page share one row. */
 .instance-preview-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
 }
 
-.instance-preview-modes {
-    display: flex;
-    gap: 4px;
+.instance-preview-actions .instance-permission-btn {
+    flex: none;
 }
 
 /* The mode the preview shows */
