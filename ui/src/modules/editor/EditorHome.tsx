@@ -1414,14 +1414,6 @@ function InstanceCardList({
   );
 }
 
-/** What the row's details show. Editing, reviewing and releasing need the instance page. */
-type PreviewMode = "read" | "raw";
-
-const previewModes: Array<{ mode: PreviewMode; label: string; icon: IconDefinition }> = [
-  { mode: "read", label: "Read", icon: faEye },
-  { mode: "raw", label: "Raw", icon: faCode },
-];
-
 function useInstanceFields(instanceId: string) {
   const { getAccessToken } = useAuth();
   const [detail, setDetail] = useState<InstanceDetail | undefined>();
@@ -1465,40 +1457,7 @@ function useInstanceFields(instanceId: string) {
   };
 }
 
-function RecordModeSwitch({
-  mode,
-  onMode,
-}: Readonly<{
-  mode: PreviewMode;
-  onMode: (mode: PreviewMode) => void;
-}>) {
-  return (
-    <div className="instance-preview-modes" role="group" aria-label="Instance view">
-      {previewModes.map((item) => (
-        <button
-          key={item.mode}
-          type="button"
-          className={`instance-permission-btn instance-permission-btn--labeled${
-            mode === item.mode ? " instance-permission-btn--active" : ""
-          }`}
-          aria-pressed={mode === item.mode}
-          onClick={() => onMode(item.mode)}
-        >
-          <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
-          {item.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function InstanceFieldsView({
-  instanceId,
-  mode,
-}: Readonly<{
-  instanceId: string;
-  mode: PreviewMode;
-}>) {
+function InstanceFieldsView({ instanceId }: Readonly<{ instanceId: string }>) {
   const navigate = useNavigate();
   const { fields, fieldsLoading, fieldsError, supportedFields, unsupportedFields } =
     useInstanceFields(instanceId);
@@ -1506,40 +1465,67 @@ function InstanceFieldsView({
 
   return (
     <div className="instance-preview-fields">
-      {mode === "raw" && (
-        <RawInstanceEditor
-          key={instanceId}
-          instanceId={instanceId}
-          canEdit={false}
-          onDraftChange={() => undefined}
-          onSaved={() => undefined}
-        />
-      )}
-      {mode === "read" && fieldsLoading && (
+      {fieldsLoading && (
         <div className="instance-preview-fields-status text-muted">
           <Spinner animation="border" size="sm" role="status" className="me-2" />
           Loading fields...
         </div>
       )}
-      {mode === "read" && !fieldsLoading && fieldsError && (
+      {!fieldsLoading && fieldsError && (
         <p className="instance-preview-fields-status text-muted mb-0">
           The fields could not be loaded.
         </p>
       )}
-      {mode === "read" && !fieldsLoading && !fieldsError && fields.length === 0 && (
+      {!fieldsLoading && !fieldsError && fields.length === 0 && (
         <p className="instance-preview-fields-status text-muted mb-0">
           This instance has no fields.
         </p>
       )}
-      {mode === "read" &&
-        !fieldsLoading &&
+      {!fieldsLoading &&
         !fieldsError &&
         supportedFields.map((field) => (
           <PreviewField key={field.identifier} field={field} onInstanceClick={openLinked} />
         ))}
-      {mode === "read" && !fieldsLoading && !fieldsError && unsupportedFields.length > 0 && (
+      {!fieldsLoading && !fieldsError && unsupportedFields.length > 0 && (
         <PreviewUnsupportedFields fields={unsupportedFields} onInstanceClick={openLinked} />
       )}
+      <PreviewRaw instanceId={instanceId} />
+    </div>
+  );
+}
+
+/** The raw document sits under the read fields and stays folded until it is opened. */
+function PreviewRaw({ instanceId }: Readonly<{ instanceId: string }>) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  return (
+    <div className="instance-preview-raw">
+      <button
+        type="button"
+        className="instance-preview-unsupported-toggle"
+        onClick={() => setIsExpanded((previous) => !previous)}
+        aria-expanded={isExpanded}
+      >
+        <FontAwesomeIcon icon={faCode} className="me-2" aria-hidden="true" />
+        Raw
+        <FontAwesomeIcon
+          icon={isExpanded ? faChevronUp : faChevronDown}
+          className="ms-2"
+          aria-hidden="true"
+        />
+      </button>
+      <Collapse in={isExpanded}>
+        <div>
+          {isExpanded && (
+            <RawInstanceEditor
+              key={instanceId}
+              instanceId={instanceId}
+              canEdit={false}
+              onDraftChange={() => undefined}
+              onSaved={() => undefined}
+            />
+          )}
+        </div>
+      </Collapse>
     </div>
   );
 }
@@ -1555,7 +1541,6 @@ function InstancePreview({
   onClose: () => void;
   onOpen: (instanceId: string, search: string) => void;
 }>) {
-  const [mode, setMode] = useState<PreviewMode>("read");
   const [copied, setCopied] = useState(false);
   const typeColor =
     instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
@@ -1608,23 +1593,22 @@ function InstancePreview({
             <FontAwesomeIcon icon={faCopy} />
           </button>
         </div>
-        <div className="instance-preview-space">
-          <span className="instance-preview-meta-label">Space</span>
-          {instance.space}
-        </div>
         <div className="instance-preview-actions">
-          <RecordModeSwitch mode={mode} onMode={setMode} />
+          <div className="instance-preview-space">
+            <span className="instance-preview-meta-label">Space</span>
+            <span className="instance-preview-space-name">{instance.space}</span>
+          </div>
           <button
             type="button"
             className="instance-permission-btn instance-permission-btn--labeled"
-            onClick={() => onOpen(instance.instanceId, mode === "raw" ? "?raw=1" : "")}
-            aria-label={mode === "raw" ? "Open instance in raw mode" : "Open instance"}
+            onClick={() => onOpen(instance.instanceId, "")}
+            aria-label="Open instance"
           >
-            {mode === "raw" ? "Open raw" : "Open instance"}
+            Open instance
           </button>
         </div>
       </div>
-      <InstanceFieldsView instanceId={instance.instanceId} mode={mode} />
+      <InstanceFieldsView instanceId={instance.instanceId} />
     </>
   );
 }
