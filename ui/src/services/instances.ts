@@ -75,7 +75,10 @@ export interface FieldAlternative {
 /** A single instance as shown in its detail view. */
 export interface InstanceDetail {
   instanceId: string;
+  /** The name of the type */
   type: string;
+  /** The identifier of the type - not available for new instances */
+  typeIdentifier?: string;
   typeDescription?: string;
   typeColor?: string;
   instanceName: string;
@@ -394,18 +397,47 @@ export function fetchIncomingLinks(
   accessToken: string,
   instanceId: string,
   marker?: string,
+  { property, size = INCOMING_LINKS_PAGE_SIZE }: { property?: string; size?: number } = {},
 ): Promise<IncomingLinks[]> {
   const params = new URLSearchParams({
-    size: String(INCOMING_LINKS_PAGE_SIZE),
+    size: String(size),
   });
   if (marker) {
     params.set("marker", marker);
+  }
+  if (property) {
+    params.set("property", property);
   }
   return getJson(
     `/api/instances/${encodeURIComponent(instanceId)}/incomingLinks?${params}`,
     "the incoming links",
     accessToken,
   );
+}
+
+/** The most pages loaded per group of incoming links when loading all of them */
+const ALL_INCOMING_LINKS_MAX_PAGES = 50;
+const ALL_INCOMING_LINKS_PAGE_SIZE = 100;
+
+/** Fetches all instances linking to the given one by the property - grouped by their type. */
+export async function fetchAllIncomingLinks(
+  accessToken: string,
+  instanceId: string,
+  property: string,
+): Promise<IncomingLinks | undefined> {
+  const options = { property, size: ALL_INCOMING_LINKS_PAGE_SIZE };
+  let groups = await fetchIncomingLinks(accessToken, instanceId, undefined, options);
+  for (let page = 1; page < ALL_INCOMING_LINKS_MAX_PAGES; page++) {
+    const next = groups
+      .find((group) => group.property === property)
+      ?.types.find((type) => type.nextMarker && (type.total === undefined || type.links.length < type.total));
+    if (!next?.nextMarker) {
+      break;
+    }
+    const nextPage = await fetchIncomingLinks(accessToken, instanceId, next.nextMarker, options);
+    groups = appendIncomingLinks(groups, property, next.typeIdentifier, nextPage);
+  }
+  return groups.find((group) => group.property === property);
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   faChevronRight,
   faChevronUp,
   faCircle,
+  faLock,
 } from "@fortawesome/free-solid-svg-icons";
 import { LinkedInstance } from "../modules/editor/editorMockData";
 import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
@@ -30,6 +31,12 @@ type InstanceTransferListProps = {
   onAvailableSearchChange?: (search: string) => void;
   /** The further pages of the available instances - loaded once the end of the list is scrolled into view */
   availablePaging?: InstanceListPaging;
+  /** Whether the order of the selected instances matters - they can be moved up and down then (true by default) */
+  ordered?: boolean;
+  /** Whether the instance can't be moved between the lists (e.g. since it can't be edited) - it is shown disabled */
+  isLocked?: (instance: LinkedInstance) => boolean;
+  /** Tells why a locked instance can't be moved */
+  lockedHint?: string;
 };
 
 /** The further pages of a list of instances (see {@link useInstanceListPaging}) */
@@ -156,11 +163,14 @@ export function TransferListItemLabel({
   checkboxId,
   orderIndex,
   showOrderIndex,
+  lockedHint,
 }: Readonly<{
   instance: LinkedInstance;
   checkboxId: string;
   orderIndex?: number;
   showOrderIndex?: boolean;
+  /** Tells why the instance can't be moved - only given for a locked one */
+  lockedHint?: string;
 }>) {
   const typeColor = instance.typeColor || typeColors[instance.type] || "var(--mg-type-fallback)";
 
@@ -191,6 +201,12 @@ export function TransferListItemLabel({
         {instance.type} · {instance.instanceId}
         {instance.space ? ` · ${instance.space}` : ""}
       </span>
+      {lockedHint !== undefined && (
+        <span className="instance-transfer-list-item-locked">
+          <FontAwesomeIcon icon={faLock} aria-hidden="true" />
+          {lockedHint}
+        </span>
+      )}
     </span>
   );
 }
@@ -210,6 +226,9 @@ function TransferListColumn({
   belowSearchContent,
   searchedByOwner = false,
   paging,
+  isLocked,
+  lockedHint = "Can't be changed",
+  onMove,
 }: Readonly<{
   columnId: string;
   title: string;
@@ -226,8 +245,13 @@ function TransferListColumn({
   /** If the instances are already filtered by the search term */
   searchedByOwner?: boolean;
   paging?: InstanceListPaging;
+  isLocked?: (instance: LinkedInstance) => boolean;
+  lockedHint?: string;
+  /** Moves the instance to the other list (on a double click) */
+  onMove: (instanceId: string) => void;
 }>) {
   const { rootRef, sentinelRef } = useInstanceListPaging(paging);
+  const locked = (instance: LinkedInstance) => Boolean(isLocked?.(instance));
   const filteredInstances = useMemo(
     () => (searchedByOwner ? instances : instances.filter((instance) => matchesSearch(instance, search))),
     [instances, search, searchedByOwner],
@@ -248,8 +272,10 @@ function TransferListColumn({
       (groupByType
         ? groupedInstances.flatMap(([, typeInstances]) => typeInstances)
         : filteredInstances
-      ).map((instance) => instance.instanceId),
-    [filteredInstances, groupByType, groupedInstances],
+      )
+        .filter((instance) => !isLocked?.(instance))
+        .map((instance) => instance.instanceId),
+    [filteredInstances, groupByType, groupedInstances, isLocked],
   );
   const anchorIdRef = useRef<string | null>(null);
   const handleToggle = (instanceId: string, shiftKey: boolean) => {
@@ -258,7 +284,11 @@ function TransferListColumn({
       : -1;
     const index = orderedIds.indexOf(instanceId);
 
-    if (shiftKey && anchorIndex >= 0 && index >= 0) {
+    if (index < 0) {
+      // A locked instance can't be highlighted
+      return;
+    }
+    if (shiftKey && anchorIndex >= 0) {
       onToggleGroup(
         orderedIds.slice(
           Math.min(anchorIndex, index),
@@ -274,9 +304,10 @@ function TransferListColumn({
   // The rows are toggled by their own click handler - browsers don't reliably toggle a checkbox when its label is
   // shift-clicked (the click is taken for extending the text selection instead)
   const rowProps = (instanceId: string) => ({
+    title: columnId === "available" ? "Double-click to select" : "Double-click to deselect",
     onMouseDown: (event: React.MouseEvent) => {
-      if (event.shiftKey) {
-        // Avoid selecting the text of the rows in between
+      if (event.shiftKey || event.detail > 1) {
+        // Avoid selecting the text of the rows in between (or the word double-clicked)
         event.preventDefault();
       }
     },
@@ -287,6 +318,11 @@ function TransferListColumn({
         event.preventDefault();
       }
       handleToggle(instanceId, event.shiftKey);
+    },
+    // Moves the instance to the other list - the clicks before have toggled its highlight twice, so it is as it was
+    onDoubleClick: (event: React.MouseEvent) => {
+      event.preventDefault();
+      onMove(instanceId);
     },
   });
   const headingId = `${columnId}-heading`;
@@ -348,12 +384,12 @@ function TransferListColumn({
           </ListGroup.Item>
         ) : groupByType ? (
           groupedInstances.map(([type, typeInstances]) => {
-            const typeInstanceIds = typeInstances.map(
-              (instance) => instance.instanceId,
-            );
-            const allTypeSelected = typeInstanceIds.every((instanceId) =>
-              highlightedIds.has(instanceId),
-            );
+            const typeInstanceIds = typeInstances
+              .filter((instance) => !locked(instance))
+              .map((instance) => instance.instanceId);
+            const allTypeSelected =
+              typeInstanceIds.length > 0 &&
+              typeInstanceIds.every((instanceId) => highlightedIds.has(instanceId));
             const groupCheckboxId = `transfer-group-${columnId}-${type}`;
             const groupLabelId = `transfer-group-label-${columnId}-${type}`;
 
@@ -368,6 +404,7 @@ function TransferListColumn({
                     type="checkbox"
                     id={groupCheckboxId}
                     checked={allTypeSelected}
+                    disabled={typeInstanceIds.length === 0}
                     onChange={() =>
                       onToggleGroup(typeInstanceIds, !allTypeSelected)
                     }
@@ -401,19 +438,21 @@ function TransferListColumn({
                           instance.isDraft
                             ? " instance-transfer-list-item--draft"
                             : ""
-                        }`}
-                        {...rowProps(instance.instanceId)}
+                        }${locked(instance) ? " instance-transfer-list-item--locked" : ""}`}
+                        {...(locked(instance) ? {} : rowProps(instance.instanceId))}
                       >
                         <Form.Check
                           type="checkbox"
                           id={checkboxId}
                           checked={isHighlighted}
                           readOnly
+                          disabled={locked(instance)}
                           aria-describedby={`${checkboxId}-meta`}
                           label={
                             <TransferListItemLabel
                               instance={instance}
                               checkboxId={checkboxId}
+                              lockedHint={locked(instance) ? lockedHint : undefined}
                             />
                           }
                         />
@@ -440,14 +479,15 @@ function TransferListColumn({
                     : ""
                 }${
                   instance.isDraft ? " instance-transfer-list-item--draft" : ""
-                }`}
-                {...rowProps(instance.instanceId)}
+                }${locked(instance) ? " instance-transfer-list-item--locked" : ""}`}
+                {...(locked(instance) ? {} : rowProps(instance.instanceId))}
               >
                 <Form.Check
                   type="checkbox"
                   id={checkboxId}
                   checked={isHighlighted}
                   readOnly
+                  disabled={locked(instance)}
                   aria-describedby={`${checkboxId}-meta`}
                   label={
                     <TransferListItemLabel
@@ -455,6 +495,7 @@ function TransferListColumn({
                       checkboxId={checkboxId}
                       orderIndex={orderIndex}
                       showOrderIndex={showOrderIndex}
+                      lockedHint={locked(instance) ? lockedHint : undefined}
                     />
                   }
                 />
@@ -477,6 +518,9 @@ export default function InstanceTransferList({
   availableSearch: controlledAvailableSearch,
   onAvailableSearchChange,
   availablePaging,
+  ordered = true,
+  isLocked,
+  lockedHint,
 }: Readonly<InstanceTransferListProps>) {
   const [localAvailableSearch, setLocalAvailableSearch] = useState("");
   const availableSearchedByOwner = controlledAvailableSearch !== undefined;
@@ -519,16 +563,18 @@ export default function InstanceTransferList({
     () =>
       availableList
         .filter((instance) => availableSearchedByOwner || matchesSearch(instance, availableSearch))
+        .filter((instance) => !isLocked?.(instance))
         .map((instance) => instance.instanceId),
-    [availableList, availableSearch, availableSearchedByOwner],
+    [availableList, availableSearch, availableSearchedByOwner, isLocked],
   );
 
   const visibleSelectedIds = useMemo(
     () =>
       selectedList
         .filter((instance) => matchesSearch(instance, selectedSearch))
+        .filter((instance) => !isLocked?.(instance))
         .map((instance) => instance.instanceId),
-    [selectedList, selectedSearch],
+    [selectedList, selectedSearch, isLocked],
   );
 
   const highlightedAvailableCount = [...availableHighlighted].filter((id) =>
@@ -641,6 +687,27 @@ export default function InstanceTransferList({
     }
   };
 
+  /** Moves a single instance to the other list - it isn't highlighted there */
+  const moveOne = (instanceId: string, add: boolean) => {
+    if (add) {
+      if (!selectedIds.includes(instanceId)) {
+        onSelectedIdsChange([...selectedIds, instanceId]);
+      }
+    } else {
+      onSelectedIdsChange(selectedIds.filter((id) => id !== instanceId));
+    }
+    const unhighlight = (previous: Set<string>) => {
+      if (!previous.has(instanceId)) {
+        return previous;
+      }
+      const next = new Set(previous);
+      next.delete(instanceId);
+      return next;
+    };
+    setAvailableHighlighted(unhighlight);
+    setSelectedHighlighted(unhighlight);
+  };
+
   const moveAll = (visibleIds: string[], add: boolean) => {
     if (visibleIds.length === 0) {
       return;
@@ -679,6 +746,9 @@ export default function InstanceTransferList({
           belowSearchContent={availableFilters}
           searchedByOwner={availableSearchedByOwner}
           paging={availablePaging}
+          isLocked={isLocked}
+          lockedHint={lockedHint}
+          onMove={(instanceId) => moveOne(instanceId, true)}
           onToggleHighlight={(instanceId) =>
             toggleHighlight(setAvailableHighlighted, instanceId)
           }
@@ -766,6 +836,8 @@ export default function InstanceTransferList({
             </Button>
           </div>
 
+          {ordered && (
+          <>
           <div
             className="instance-transfer-list-action-divider"
             aria-hidden="true"
@@ -795,6 +867,8 @@ export default function InstanceTransferList({
               Move down
             </Button>
           </div>
+          </>
+          )}
         </div>
       </Col>
 
@@ -814,7 +888,10 @@ export default function InstanceTransferList({
             toggleGroupHighlight(setSelectedHighlighted, instanceIds, select)
           }
           groupByType={false}
-          showOrderIndex
+          showOrderIndex={ordered}
+          isLocked={isLocked}
+          lockedHint={lockedHint}
+          onMove={(instanceId) => moveOne(instanceId, false)}
         />
       </Col>
     </Row>

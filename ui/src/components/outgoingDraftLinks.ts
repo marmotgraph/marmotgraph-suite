@@ -100,9 +100,10 @@ export function resolveLinkFromDraft(link: LinkedInstance, getDraft: GetDraft): 
 }
 
 /**
- * The outgoing links as known on the client: the backend only knows the stored instances, so a link to an instance that
- * is not saved yet is missing (as long as the link isn't saved either) or unresolved (once it is). Such links are taken
- * from the link fields and the unsaved drafts instead - flagged as new while the linked instance is not saved.
+ * The outgoing links as known on the client: the backend only knows the stored links, so the unsaved changes of the
+ * link fields are missing - the links added in the form (or to an instance not saved yet, which the backend can't
+ * resolve either) and those removed from it. The links follow the form instead - flagged as new while the linked
+ * instance is not saved. Links unknown on the client (unresolved ones) are kept as they are.
  */
 export function outgoingLinksWithDrafts(
   directLinks: LinkedInstance[],
@@ -111,37 +112,49 @@ export function outgoingLinksWithDrafts(
 ): LinkedInstance[] {
   /** The instances linked in the form - by their id (an unresolved one tells nothing about its target) */
   const formInstances = new Map<string, LinkedInstance>();
-  linkFields.forEach((field) =>
+  /** The ids of the instances linked in the form - by the label of the field (as the links are labeled) */
+  const formIdsByField = new Map<string, Set<string>>();
+  linkFields.filter(isLinkField).forEach((field) => {
+    const ids = formIdsByField.get(field.label.trim()) ?? new Set<string>();
+    formIdsByField.set(field.label.trim(), ids);
     linkedInstancesOf(field.value)
       .filter((instance) => instance.linkStatus !== "unresolved")
-      .forEach((instance) => formInstances.set(instance.instanceId, instance)),
-  );
-
-  const links = directLinks.map((link) => {
-    if (link.linkStatus !== "unresolved") {
-      return withDraftChanges(link, getDraft(link.instanceId));
-    }
-    const id = findKnown(link.instanceId, (candidate) =>
-      getDraft(candidate) || formInstances.has(candidate) ? candidate : undefined,
-    );
-    return (id && clientLink(id, link.fieldLabel, getDraft(id), formInstances.get(id))) || link;
+      .forEach((instance) => {
+        formInstances.set(instance.instanceId, instance);
+        ids.add(instance.instanceId);
+      });
   });
 
-  // The new instances linked in the form but not stored with the instance yet
+  const links = directLinks
+    // Removed in the form (it is not saved yet)
+    .filter((link) => {
+      const formIds = formIdsByField.get((link.fieldLabel ?? "").trim());
+      return !formIds || (link.linkStatus ?? "resolved") !== "resolved" || formIds.has(link.instanceId);
+    })
+    .map((link) => {
+      if (link.linkStatus !== "unresolved") {
+        return withDraftChanges(link, getDraft(link.instanceId));
+      }
+      const id = findKnown(link.instanceId, (candidate) =>
+        getDraft(candidate) || formInstances.has(candidate) ? candidate : undefined,
+      );
+      return (id && clientLink(id, link.fieldLabel, getDraft(id), formInstances.get(id))) || link;
+    });
+
+  // The instances linked in the form but not stored with the instance yet
   linkFields.filter(isLinkField).forEach((field) => {
     const fieldLabel = field.label.trim();
-    linkedInstancesOf(field.value).forEach((instance) => {
-      const draft = getDraft(instance.instanceId);
-      if (!draft?.isNew) {
-        return;
-      }
-      const listed = links.some(
-        (link) => link.instanceId === instance.instanceId && (link.fieldLabel ?? "").trim() === fieldLabel,
-      );
-      if (!listed) {
-        links.push(clientLink(instance.instanceId, field.label, draft, instance)!);
-      }
-    });
+    linkedInstancesOf(field.value)
+      .filter((instance) => instance.linkStatus !== "unresolved")
+      .forEach((instance) => {
+        const listed = links.some(
+          (link) => link.instanceId === instance.instanceId && (link.fieldLabel ?? "").trim() === fieldLabel,
+        );
+        if (!listed) {
+          const draft = getDraft(instance.instanceId);
+          links.push(withDraftChanges(clientLink(instance.instanceId, field.label, draft, instance)!, draft));
+        }
+      });
   });
   return links;
 }

@@ -163,7 +163,7 @@ export default function RawInstanceEditor({
           onClick={handleReset}
           disabled={!isDirty || saving}
         >
-          Cancel
+          Discard changes
         </Button>
         <Button
           variant="dark"

@@ -187,10 +187,11 @@ public class Instances {
      * contributed tells whether the current user has contributed to the instance, favorite whether they flagged it as
      * favorite (see {@link #addFavorite}). The identifiers are the values of
      * the {@link FieldCache#IDENTIFIER} - they are no field (they can only be added, see {@link #update}). The
-     * alternatives are the values contributed to the fields - by the identifier of the field.
+     * alternatives are the values contributed to the fields - by the identifier of the field. The type is the name of
+     * the type, the typeIdentifier its full name.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record InstanceDetail(String instanceId, String type, String typeDescription, String typeColor, String instanceName,
+    public record InstanceDetail(String instanceId, String type, String typeIdentifier, String typeDescription, String typeColor, String instanceName,
                                  String space, String permissions, String releaseStatus, boolean contributed, boolean favorite, List<Field> fields,
                                  List<String> identifiers, List<LinkedInstance> directLinks, List<Validation> validation,
                                  Map<String, List<Alternative>> alternatives) {
@@ -366,7 +367,7 @@ public class Instances {
         TypeDefinition type = typeName != null ? typeCache.get(client, List.of(typeName)).get(typeName) : null;
         ReleaseStatus releaseStatus = client.instances().releaseStatus(id, ReleaseTreeScope.TOP_INSTANCE_ONLY);
         List<Field> fields = fields(client, instance, typeName);
-        return new InstanceDetail(instanceId, typeLabel(typeName, type), type != null ? type.description() : null, type != null ? type.color() : null,
+        return new InstanceDetail(instanceId, typeLabel(typeName, type), typeName, type != null ? type.description() : null, type != null ? type.color() : null,
                 instanceName(instance, type, instanceId), instance.getSpace(), permissions(instance.getPermissions()),
                 releaseStatus(releaseStatus), Boolean.TRUE.equals(instance.hasContributed()), Boolean.TRUE.equals(instance.isFavorite()), fields,
                 identifiers(instance.get(FieldCache.IDENTIFIER)), directLinks(fields),
@@ -845,12 +846,15 @@ public class Instances {
      * the core). Every group is paginated on its own: if a marker (the nextMarker of a group) is given, only the
      * following page of this group is returned.
      *
-     * @param id the uuid of the instance as known by the core
+     * @param id       the uuid of the instance as known by the core
+     * @param property restricts the links to those by the given property (if given)
      */
     @GetMapping("/{id}/incomingLinks")
     public List<IncomingLinks> incomingLinks(@AuthenticatedClient MarmotGraphClient client, @PathVariable UUID id,
-                                             @RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String marker) {
-        Map<String, Map<String, Page<LinkingInstance>>> byProperty = client.instances().incomingLinks(id, null, null, Stage.IN_PROGRESS,
+                                             @RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String marker,
+                                             @RequestParam(required = false) String property) {
+        Map<String, Map<String, Page<LinkingInstance>>> byProperty = client.instances().incomingLinks(id,
+                property != null && !property.isBlank() ? property : null, null, Stage.IN_PROGRESS,
                 marker != null && !marker.isBlank() ? marker : null, size, true);
         if (byProperty.isEmpty()) {
             return List.of();
@@ -860,7 +864,7 @@ public class Instances {
         Map<String, List<FieldDefinition>> fields = fieldCache.get(client, typeNames);
 
         List<IncomingLinks> result = new ArrayList<>(byProperty.size());
-        byProperty.forEach((property, byType) -> {
+        byProperty.forEach((linkProperty, byType) -> {
             List<IncomingLinksOfType> groups = new ArrayList<>();
             byType.forEach((typeName, page) -> {
                 TypeDefinition type = types.get(typeName);
@@ -868,7 +872,7 @@ public class Instances {
                 groups.add(new IncomingLinksOfType(typeName, typeLabel(typeName, type), type != null ? type.color() : null, links,
                         page.total(), page.nextMarker()));
             });
-            result.add(new IncomingLinks(property, incomingLinksLabel(property, groups, fields), groups));
+            result.add(new IncomingLinks(linkProperty, incomingLinksLabel(linkProperty, groups, fields), groups));
         });
         return result;
     }

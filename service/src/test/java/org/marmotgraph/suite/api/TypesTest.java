@@ -28,6 +28,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -150,6 +151,44 @@ class TypesTest {
                 .andExpect(jsonPath("$[1].targetTypes[0]").value("https://example.org/types/Rack"))
                 .andExpect(jsonPath("$[2].value.length()").value(0))
                 .andExpect(jsonPath("$[2].readOnly").value(true));
+    }
+
+    @Test
+    void incomingLinksAreTheEditableLinkFieldsTargetingTheType() throws Exception {
+        String rack = "https://example.org/types/Rack";
+        String device = "https://example.org/types/Device";
+        String cable = "https://example.org/types/Cable";
+        String room = "https://example.org/types/Room";
+        when(cache.list(userClient, AuthenticatedClientResolver.userKey("theToken"))).thenReturn(List.of(
+                new TypeDefinition(device, "Device", null, "#ff9800", null),
+                new TypeDefinition(cable, null, null, null, null),
+                new TypeDefinition(room, "Room", null, null, null)));
+        when(fieldCache.get(userClient, List.of(device, cable, room))).thenReturn(Map.of(
+                device, List.of(
+                        new FieldDefinition("https://example.org/rack", "Rack", FieldKind.LINK, 1, false, false, null, List.of(rack), "Holds", false),
+                        new FieldDefinition("https://example.org/spare", "Spare", FieldKind.LINKS, 2, false, true, null, List.of(rack), null, false)),
+                cable, List.of(
+                        new FieldDefinition("https://example.org/rack", "Rack", FieldKind.LINKS, 1, false, false, null, List.of(rack, device), null, false),
+                        new FieldDefinition("https://example.org/connects", "Connects", FieldKind.LINKS, 2, false, false, null, List.of(rack), null, false)),
+                room, List.of(
+                        new FieldDefinition("https://example.org/contains", "Contains", FieldKind.LINKS, 1, false, false, null, List.of(device), null, false))));
+
+        mockMvc.perform(get("/types/incomingLinks").param("type", rack).header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].property").value("https://example.org/connects"))
+                .andExpect(jsonPath("$[0].label").value("Connects"))
+                .andExpect(jsonPath("$[0].sourceTypes.length()").value(1))
+                .andExpect(jsonPath("$[0].sourceTypes[0].name").value("Cable"))
+                .andExpect(jsonPath("$[1].property").value("https://example.org/rack"))
+                .andExpect(jsonPath("$[1].label").value("Holds"))
+                .andExpect(jsonPath("$[1].sourceTypes.length()").value(2))
+                .andExpect(jsonPath("$[1].sourceTypes[0].identifier").value(device))
+                .andExpect(jsonPath("$[1].sourceTypes[0].color").value("#ff9800"))
+                .andExpect(jsonPath("$[1].sourceTypes[0].fieldLabel").value("Rack"))
+                .andExpect(jsonPath("$[1].sourceTypes[0].multiple").value(false))
+                .andExpect(jsonPath("$[1].sourceTypes[1].identifier").value(cable))
+                .andExpect(jsonPath("$[1].sourceTypes[1].multiple").value(true));
     }
 
 }

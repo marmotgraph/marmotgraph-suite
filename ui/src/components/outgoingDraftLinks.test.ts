@@ -112,6 +112,49 @@ describe("outgoingLinksWithDrafts", () => {
     expect(links).toEqual([stored, unknown]);
   });
 
+  it("adds a saved instance linked in the form but not saved with the instance yet", () => {
+    const added: LinkedInstance = { instanceId: "stored-2", instanceName: "Rack 2", type: "Rack", typeColor: "#abcdef", space: "common" };
+    const links = outgoingLinksWithDrafts(
+      [stored],
+      [
+        { label: "Authors", kind: "LINKS", value: [stored] },
+        { label: "Rack", kind: "LINK", value: added },
+      ],
+      drafts(),
+    );
+    expect(links).toHaveLength(2);
+    expect(links[1]).toMatchObject({
+      instanceId: "stored-2",
+      instanceName: "Rack 2",
+      type: "Rack",
+      typeColor: "#abcdef",
+      fieldLabel: "Rack",
+      linkStatus: "resolved",
+    });
+    expect(links[1].isNew).toBeUndefined();
+  });
+
+  it("shows the unsaved changes of a saved instance linked in the form", () => {
+    const added: LinkedInstance = { instanceId: "stored-2", instanceName: "Rack 2", type: "Rack", space: "common" };
+    const edited: UnsavedInstanceDraft = { instanceId: "stored-2", instanceName: "Rack 2b", type: "Rack", fieldValues: {}, updatedAt: 1 };
+    const [link] = outgoingLinksWithDrafts([], [{ label: "Rack", kind: "LINK", value: added }], drafts(edited));
+    expect(link).toMatchObject({ instanceName: "Rack 2b", isDraft: true, isNew: false });
+  });
+
+  it("leaves out the links removed in the form", () => {
+    const other: LinkedInstance = { ...stored, instanceId: "stored-3", instanceName: "Max Moe" };
+    const links = outgoingLinksWithDrafts(
+      [stored, other],
+      [{ label: "Authors", kind: "LINKS", value: [other] }],
+      drafts(),
+    );
+    expect(links.map((link) => link.instanceId)).toEqual(["stored-3"]);
+  });
+
+  it("keeps the links of fields which are not in the form", () => {
+    expect(outgoingLinksWithDrafts([stored], [{ label: "Rack", kind: "LINK", value: null }], drafts())).toEqual([stored]);
+  });
+
   it("ignores unresolved values of the form - the draft names the link", () => {
     const links = outgoingLinksWithDrafts(
       [unresolved(NEW_ID)],

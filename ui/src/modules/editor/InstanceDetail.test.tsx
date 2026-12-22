@@ -1371,7 +1371,7 @@ describe("InstanceDetail", () => {
     renderDetail("?edit=1");
 
     const save = await screen.findByRole("button", { name: "Save" });
-    const cancel = screen.getByRole("button", { name: "Cancel" });
+    const cancel = screen.getByRole("button", { name: "Discard changes" });
     const remove = screen.getByRole("button", { name: "Delete instance" });
     expect(remove.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

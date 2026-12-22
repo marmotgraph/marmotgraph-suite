@@ -100,8 +100,8 @@ describe("UnsavedInstancesPanel", () => {
     renderPanel();
 
     await openRail();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel changes for Headquarters" }));
-    const dialog = await screen.findByRole("dialog", { name: "Cancel unsaved changes?" });
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes for Headquarters" }));
+    const dialog = await screen.findByRole("dialog", { name: "Discard unsaved changes?" });
     expect(dialog).toHaveTextContent("Headquarters");
     expect(dialog).toHaveTextContent("Name");
     expect(dialog).toHaveTextContent("Headquarters → HQ");
@@ -109,11 +109,11 @@ describe("UnsavedInstancesPanel", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
     expect(screen.getByRole("button", { name: "Save Headquarters" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel changes for Headquarters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes for Headquarters" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog", { name: "Cancel unsaved changes?" })).getByRole(
+      within(await screen.findByRole("dialog", { name: "Discard unsaved changes?" })).getByRole(
         "button",
-        { name: "Cancel changes" },
+        { name: "Discard changes" },
       ),
     );
 
@@ -184,7 +184,7 @@ describe("UnsavedInstancesPanel", () => {
 
     await openRail();
     expect(screen.queryByRole("button", { name: /^Save (all|selected)/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Cancel (all|selected)/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Discard (all|selected)/ })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Select Headquarters" })).not.toBeChecked();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
@@ -243,7 +243,7 @@ describe("UnsavedInstancesPanel", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
     expect(screen.getByRole("checkbox", { name: "Select Headquarters" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Select Warehouse" })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Cancel all (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Discard all changes (2)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save all (2)" }));
     const dialog = await screen.findByRole("dialog", { name: "Save all changes?" });
     expect(dialog).toHaveTextContent("2 instances");
@@ -280,19 +280,19 @@ describe("UnsavedInstancesPanel", () => {
 
     await openRail();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Headquarters" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel selected (1)" }));
-    const dialog = await screen.findByRole("dialog", { name: "Cancel selected changes?" });
+    fireEvent.click(screen.getByRole("button", { name: "Discard selected changes (1)" }));
+    const dialog = await screen.findByRole("dialog", { name: "Discard selected changes?" });
     expect(dialog).toHaveTextContent("The instances are not deleted.");
     expect(dialog).toHaveTextContent("Headquarters → HQ");
     expect(dialog).not.toHaveTextContent("Warehouse → WH");
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
     expect(screen.getByRole("button", { name: "Save Headquarters" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel selected (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard selected changes (1)" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog", { name: "Cancel selected changes?" })).getByRole(
+      within(await screen.findByRole("dialog", { name: "Discard selected changes?" })).getByRole(
         "button",
-        { name: "Cancel selected" },
+        { name: "Discard selected changes" },
       ),
     );
 

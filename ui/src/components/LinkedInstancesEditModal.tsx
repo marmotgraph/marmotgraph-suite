@@ -37,6 +37,18 @@ type LinkedInstancesEditModalProps = {
   currentInstanceId?: string;
   parentSpace?: string;
   onApply: (linkedInstances: LinkedInstance[]) => void;
+  /** Replaces the title naming the field */
+  title?: string;
+  /** Replaces the explanation of what to do */
+  help?: string;
+  /** The label of the confirming button - "Apply" if not given */
+  applyLabel?: string;
+  /** Whether the order of the linked instances matters (true by default) */
+  ordered?: boolean;
+  /** Whether the instance can't be linked or unlinked (e.g. since it can't be edited) - it is shown disabled */
+  isLocked?: (instance: LinkedInstance) => boolean;
+  /** Tells why a locked instance can't be linked or unlinked */
+  lockedHint?: string;
 };
 
 /** How long the search waits for further typing before it asks the server */
@@ -74,6 +86,12 @@ export default function LinkedInstancesEditModal({
   currentInstanceId,
   parentSpace = "",
   onApply,
+  title,
+  help,
+  applyLabel = "Apply",
+  ordered = true,
+  isLocked,
+  lockedHint,
 }: LinkedInstancesEditModalProps) {
   const { getAccessToken } = useAuth();
   const { getDraft, upsertDraft, removeDraft } = useUnsavedInstances();
@@ -461,7 +479,7 @@ export default function LinkedInstancesEditModal({
     >
       <Modal.Header closeButton>
         <Modal.Title>
-          {single ? (
+          {title ?? (single ? (
             `Select ${fieldLabel}`
           ) : (
             <>
@@ -470,15 +488,15 @@ export default function LinkedInstancesEditModal({
                 ({selectedIds.length} selected)
               </span>
             </>
-          )}
+          ))}
         </Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
         <p className="text-muted linked-instances-edit-modal-help">
-          {single
+          {help ?? (single
             ? "Select the instance to link, or create a new one."
-            : "Move instances from the available list on the left into the selected list on the right, or create new instances to link."}
+            : "Move instances from the available list on the left into the selected list on the right, or create new instances to link.")}
         </p>
 
         <LinkedInstancesCreatePanel
@@ -510,6 +528,9 @@ export default function LinkedInstancesEditModal({
             availableSearch={search}
             onAvailableSearchChange={setSearch}
             availablePaging={paging}
+            ordered={ordered}
+            isLocked={isLocked}
+            lockedHint={lockedHint}
           />
         )}
       </Modal.Body>
@@ -528,7 +549,7 @@ export default function LinkedInstancesEditModal({
           Cancel
         </Button>
         <Button type="button" variant="dark" onClick={handleApply}>
-          Apply
+          {applyLabel}
         </Button>
       </Modal.Footer>
     </Modal>

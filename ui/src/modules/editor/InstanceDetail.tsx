@@ -23,6 +23,7 @@ import {
   getChangedInstanceFieldKeys,
   getChangedInstanceFieldLabels,
   InstanceFieldValues,
+  LinkedInstance,
 } from "./editorMockData";
 import { useAuth } from "../../contexts/AuthContext";
 import { useInstances } from "../../contexts/InstancesContext";
@@ -56,6 +57,7 @@ import InstanceIdentifiers from "../../components/InstanceIdentifiers";
 import InstanceLinksPanel, {
 } from "../../components/InstanceLinksPanel";
 import IncomingLinksPanel from "../../components/IncomingLinksPanel";
+import ManageIncomingLinks from "../../components/ManageIncomingLinks";
 import InstanceLinkConnectors from "../../components/InstanceLinkConnectors";
 import { outgoingLinksWithDrafts, withClientLinks } from "../../components/outgoingDraftLinks";
 import {
@@ -692,6 +694,22 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     [currentFieldValues, fields, getDraft, instance?.directLinks],
   );
 
+  const linkTypeIdentifier = isNewInstance ? newInstanceType : instance?.typeIdentifier;
+
+  /** The open instance as other instances link to it - flagged as new while it is not saved */
+  const linkTarget = useMemo<LinkedInstance | undefined>(
+    () =>
+      instance && {
+        instanceId,
+        instanceName: instanceName ?? instance.instanceName,
+        type: instance.type,
+        typeColor: instance.typeColor,
+        space: savedSpace,
+        ...(isNewInstance ? { isDraft: true, isNew: true } : {}),
+      },
+    [instance, instanceId, instanceName, isNewInstance, savedSpace],
+  );
+
   const rawDraft = getDraft(instanceId)?.rawJson;
   const validationResults =
     !isNewInstance && instance?.validation && instance.validation.length > 0
@@ -1162,6 +1180,15 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
             isLoadingMore={isLoadingMoreIncomingLinks}
             collapsed={collapsedSides.incoming}
             onToggleCollapsed={() => toggleSide("incoming")}
+            footer={
+              isEditMode && linkTarget ? (
+                <ManageIncomingLinks
+                  typeIdentifier={linkTypeIdentifier}
+                  target={linkTarget}
+                  parentSpace={selectedSpace}
+                />
+              ) : undefined
+            }
           />
         </aside>
 
@@ -1456,7 +1483,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
                             onClick={handleReset}
                             disabled={(changedFieldKeys.size === 0 && !spaceChanged) || saving}
                           >
-                            Cancel
+                            Discard changes
                           </Button>
                           <Button
                             type="button"

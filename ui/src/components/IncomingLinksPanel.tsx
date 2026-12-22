@@ -30,6 +30,8 @@ interface IncomingLinksPanelProps {
   collapsed?: boolean;
   /** Collapses or expands the panel - the panel can't be collapsed without it */
   onToggleCollapsed?: () => void;
+  /** Shown below the links - e.g. to add links */
+  footer?: React.ReactNode;
 }
 
 /** The number of loaded instances of a type (of all of them if there are more). */
@@ -155,6 +157,7 @@ export default function IncomingLinksPanel({
   isLoadingMore,
   collapsed,
   onToggleCollapsed,
+  footer,
 }: Readonly<IncomingLinksPanelProps>) {
   const title = "Incoming Links";
   let emptyMessage: React.ReactNode = undefined;
@@ -182,6 +185,7 @@ export default function IncomingLinksPanel({
       side="incoming"
       collapsed={collapsed}
       onToggleCollapsed={onToggleCollapsed}
+      footer={footer}
     >
       {incomingLinks.map((group) => (
         <FieldGroup

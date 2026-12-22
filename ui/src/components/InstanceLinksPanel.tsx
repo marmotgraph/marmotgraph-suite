@@ -356,6 +356,7 @@ export function LinksPanelFrame({
   side,
   collapsed = false,
   onToggleCollapsed,
+  footer,
   children,
 }: Readonly<{
   title: string;
@@ -370,6 +371,8 @@ export function LinksPanelFrame({
   collapsed?: boolean;
   /** Collapses or expands the panel on the side-by-side layout - without it (and the side), the panel can't be collapsed there */
   onToggleCollapsed?: () => void;
+  /** Shown below the links (or the message there are none) - e.g. to add links */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }>) {
   const narrow = useNarrowLayout();
@@ -463,6 +466,7 @@ export function LinksPanelFrame({
         ) : (
           <div className="links-list">{children}</div>
         ))}
+      {showBody && footer}
     </div>
   );
 }

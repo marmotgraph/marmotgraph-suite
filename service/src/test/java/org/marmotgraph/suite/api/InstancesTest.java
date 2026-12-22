@@ -766,6 +766,17 @@ class InstancesTest {
     }
 
     @Test
+    void incomingLinksCanBeRestrictedToAProperty() throws Exception {
+        when(instancesResource.incomingLinks(RELEASED_ID, "https://example.org/rack", null, Stage.IN_PROGRESS, null, 100, true)).thenReturn(Map.of());
+
+        mockMvc.perform(get("/instances/" + RELEASED_ID + "/incomingLinks").param("size", "100").param("property", "https://example.org/rack")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer theToken"))
+                .andExpect(status().isOk());
+
+        verify(instancesResource).incomingLinks(RELEASED_ID, "https://example.org/rack", null, Stage.IN_PROGRESS, null, 100, true);
+    }
+
+    @Test
     void getRawProvidesTheDocumentOfTheCoreWithoutInternalProperties() throws Exception {
         when(instancesResource.get(any(UUID.class), any(), any())).thenReturn(
                 instance(RELEASED_ID, DEVICE, Map.of(NAME, "Server-Rack-A1", "https://example.org/unknown", List.of(Map.of("@value", 42)))));

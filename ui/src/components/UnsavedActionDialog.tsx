@@ -17,12 +17,12 @@ export type UnsavedActionScope = "one" | "selected" | "all";
 
 const TITLES: Record<UnsavedAction, Record<UnsavedActionScope, string>> = {
   save: { all: "Save all changes?", selected: "Save selected changes?", one: "Save these changes?" },
-  cancel: { all: "Cancel all unsaved changes?", selected: "Cancel selected changes?", one: "Cancel unsaved changes?" },
+  cancel: { all: "Discard all unsaved changes?", selected: "Discard selected changes?", one: "Discard unsaved changes?" },
 };
 
 const CONFIRM_LABELS: Record<UnsavedAction, Record<UnsavedActionScope, string>> = {
   save: { all: "Save all", selected: "Save selected", one: "Save" },
-  cancel: { all: "Cancel all", selected: "Cancel selected", one: "Cancel changes" },
+  cancel: { all: "Discard all changes", selected: "Discard selected changes", one: "Discard changes" },
 };
 
 /** The scope of the instances chosen - all of them, a selection of several, or a single one */
@@ -299,12 +299,12 @@ function draftNotices(
       message:
         action === "save"
           ? "Open this instance to save it. Its type is missing."
-          : "This instance has not been stored yet. Cancel removes the draft.",
+          : "This instance has not been stored yet. Discarding removes the draft.",
       blocksSave: action === "save",
     });
   } else if (draft.isNew && action === "cancel") {
     notices.push({
-      message: "This instance has not been stored yet. Cancel removes the draft.",
+      message: "This instance has not been stored yet. Discarding removes the draft.",
       blocksSave: false,
     });
   }

@@ -286,3 +286,32 @@
     box-shadow: inset 0 0 0 2px #343a40;
   }
 }
+
+/* An instance which can't be moved between the lists (e.g. it can't be edited) */
+.instance-transfer-list-item--locked {
+  cursor: default;
+  background-color: var(--mg-surface-subtle);
+}
+
+.instance-transfer-list-item--locked .instance-transfer-list-item-name {
+  color: var(--mg-text-muted);
+}
+
+.instance-transfer-list-item--locked .form-check-input:disabled,
+.instance-transfer-list-item--locked .form-check-input:disabled ~ .form-check-label {
+  opacity: 1;
+  cursor: default;
+}
+
+.instance-transfer-list-item--locked .form-check-input:disabled {
+  opacity: 0.5;
+}
+
+.instance-transfer-list-item-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.15rem;
+  font-size: var(--mg-text-xs);
+  color: var(--mg-text-muted);
+}

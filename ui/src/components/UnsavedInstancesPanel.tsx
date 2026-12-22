@@ -240,7 +240,7 @@ export default function UnsavedInstancesPanel({
   const selectedDrafts = drafts.filter((draft) => selectedIds.has(draft.instanceId));
   const bulkScope = allSelected ? "all" : "selected";
   const saveLabel = `Save ${bulkScope} (${selectedCount})`;
-  const cancelLabel = `Cancel ${bulkScope} (${selectedCount})`;
+  const cancelLabel = `Discard ${bulkScope} changes (${selectedCount})`;
   const openAction = (
     action: PendingAction["action"],
     instanceIds: string[],
@@ -463,8 +463,8 @@ export default function UnsavedInstancesPanel({
                               className="unsaved-instances-panel-discard-btn"
                               onClick={() => openAction("cancel", [draft.instanceId], "one")}
                               disabled={saving}
-                              aria-label={`Cancel changes for ${draft.instanceName}`}
-                              title="Cancel changes"
+                              aria-label={`Discard changes for ${draft.instanceName}`}
+                              title="Discard changes"
                             >
                               <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
                             </Button>
