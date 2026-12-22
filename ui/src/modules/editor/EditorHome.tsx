@@ -734,6 +734,7 @@ export default function EditorHome() {
               detailsCollapsed={isMobile}
               previewInstanceId={previewInstance?.instanceId}
               onOpen={setPreviewInstanceId}
+              onOpenInstance={isMobile ? undefined : openInstance}
               onToggleSelected={handleSelectInstance}
               onToggleFavorite={handleToggleFavorite}
               onToggleDetails={(instanceId) =>
@@ -1230,6 +1231,7 @@ function InstanceCardList({
   detailsCollapsed,
   previewInstanceId,
   onOpen,
+  onOpenInstance,
   onToggleSelected,
   onToggleFavorite,
   onToggleDetails,
@@ -1244,6 +1246,8 @@ function InstanceCardList({
   detailsCollapsed: boolean;
   previewInstanceId?: string;
   onOpen: (instanceId: string) => void;
+  /** A desktop card opens the instance page on a double-click. A phone has no double-click. */
+  onOpenInstance?: (instanceId: string) => void;
   onToggleSelected: (instanceId: string) => void;
   onToggleFavorite: (instanceId: string) => void;
   onToggleDetails: (instanceId: string) => void;
@@ -1282,6 +1286,20 @@ function InstanceCardList({
               }
               onOpen(instance.instanceId);
             }}
+            onDoubleClick={
+              onOpenInstance
+                ? (event) => {
+                    if (
+                      (event.target as HTMLElement).closest(
+                        'input[type="checkbox"], button, [role="button"]',
+                      )
+                    ) {
+                      return;
+                    }
+                    onOpenInstance(instance.instanceId);
+                  }
+                : undefined
+            }
             onKeyDown={(event) => {
               if (event.target === event.currentTarget && event.key === "Enter") {
                 event.preventDefault();

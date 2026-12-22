@@ -357,6 +357,10 @@ describe("EditorHome", () => {
       expect(screen.getByRole("complementary", { name: "Preview of Headquarters" })).toBeInTheDocument();
       expect(screen.getByTestId("location")).toHaveTextContent("/editor");
       expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
+
+      fireEvent.doubleClick(card);
+      expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+      expect(screen.queryByText("instance detail")).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
@@ -392,6 +396,10 @@ describe("EditorHome", () => {
       expect(card).toHaveClass("instance-card-selected");
       expect(screen.getByRole("complementary", { name: "Preview of Headquarters" })).toBeInTheDocument();
       expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+
+      fireEvent.doubleClick(card);
+      expect(screen.getByTestId("location")).toHaveTextContent("/editor/instances/inst-1");
+      expect(screen.getByText("instance detail")).toBeInTheDocument();
     } finally {
       width.mockRestore();
     }
