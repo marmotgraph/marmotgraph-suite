@@ -35,3 +35,26 @@
 .json-field--readonly .cm-cursor {
   display: none !important;
 }
+
+.json-field-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.json-field-remove.edit-icon-btn {
+  min-height: 32px;
+  padding: 6px 8px !important;
+  color: var(--mg-text-muted);
+  text-decoration: none;
+}
+
+.json-field-remove.edit-icon-btn:hover {
+  background-color: var(--mg-neutral-hover);
+  color: var(--mg-text) !important;
+}
+
+.json-field-remove.edit-icon-btn:focus-visible {
+  outline: 2px solid var(--mg-focus);
+  outline-offset: 1px;
+}

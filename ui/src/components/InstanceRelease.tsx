@@ -314,7 +314,12 @@ export default function InstanceRelease({
         />
       )}
 
-      <div className="d-flex align-items-center gap-3 mt-4">
+      <div className="d-flex flex-wrap align-items-center justify-content-end gap-3 mt-4">
+        <span className="text-muted small">
+          {hasPending
+            ? `${stats.toRelease} to release · ${stats.toUnrelease} to unrelease`
+            : "No pending changes"}
+        </span>
         <Button
           variant="dark"
           onClick={handleProceed}
@@ -327,11 +332,6 @@ export default function InstanceRelease({
           )}
           Proceed
         </Button>
-        <span className="text-muted small">
-          {hasPending
-            ? `${stats.toRelease} to release · ${stats.toUnrelease} to unrelease`
-            : "No pending changes"}
-        </span>
       </div>
     </div>
   );

@@ -45,6 +45,7 @@ import {
   InstanceSortBy,
   moveInstance,
 } from "../../services/instances";
+import { unsupportedFieldsWithValue } from "../../services/unsupportedFields";
 import BulkMoveDialog, { moveBlockedSummary, moveDisabledReason } from "./BulkMoveDialog";
 import { QuerySpace } from "../../services/queries";
 import { useQuerySpaces } from "../query-builder/useQueryBuilderData";
@@ -1460,9 +1461,7 @@ function useInstanceFields(instanceId: string) {
     fieldsLoading,
     fieldsError,
     supportedFields: fields.filter((field) => field.kind !== "UNSUPPORTED"),
-    unsupportedFields: fields
-      .filter((field) => field.kind === "UNSUPPORTED")
-      .sort((a, b) => a.label.localeCompare(b.label)),
+    unsupportedFields: unsupportedFieldsWithValue(fields),
   };
 }
 

@@ -5,3 +5,8 @@
 .raw-instance-json {
   font-size: var(--mg-text-sm);
 }
+
+/* Discard and Save sit on the right, as in the form */
+.raw-instance-actions {
+  justify-content: flex-end;
+}

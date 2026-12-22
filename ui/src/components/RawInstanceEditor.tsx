@@ -155,7 +155,7 @@ export default function RawInstanceEditor({
         </Alert>
       )}
       <div
-        className={`instance-form-actions-commit mt-4${!isDirty ? " instance-form-actions-commit--unchanged" : ""}`}
+        className={`instance-form-actions-commit raw-instance-actions mt-4${!isDirty ? " instance-form-actions-commit--unchanged" : ""}`}
         title={!isDirty ? "Nothing to change" : undefined}
       >
         <Button

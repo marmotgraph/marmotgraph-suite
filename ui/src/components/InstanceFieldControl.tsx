@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Form } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import CodeMirror from "@uiw/react-codemirror";
 import LinkedInstancesField from "./LinkedInstancesField";
 import MultipleTextField from "./MultipleTextField";
@@ -139,7 +141,7 @@ function toJsonText(value: unknown): string {
   return value === null || value === undefined ? "" : JSON.stringify(value, null, 2);
 }
 
-/** Fields of unknown shape - edited as raw JSON (an empty text clears the value). */
+/** Fields of unknown shape - edited as raw JSON (an empty text or "Remove value" clears the value). */
 function UnsupportedField({ value, onChange, isEditMode }: Readonly<ValueControlProps>) {
   const [text, setText] = useState(() => toJsonText(value));
   const [emittedValue, setEmittedValue] = useState(value);
@@ -197,6 +199,21 @@ function UnsupportedField({ value, onChange, isEditMode }: Readonly<ValueControl
       <Form.Control.Feedback type="invalid">
         Invalid JSON - the last valid value is kept.
       </Form.Control.Feedback>
+      {(text.trim() !== "" || (value !== null && value !== undefined)) && (
+        <div className="json-field-actions">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="edit-icon-btn json-field-remove"
+            onClick={() => handleChange("")}
+            title="Set the value to null"
+          >
+            <FontAwesomeIcon icon={faTrashCan} className="me-1" />
+            Remove value
+          </Button>
+        </div>
+      )}
     </>
   );
 }

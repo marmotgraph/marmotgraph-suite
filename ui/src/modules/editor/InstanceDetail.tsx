@@ -47,6 +47,7 @@ import {
   setFavorite,
   updateInstance,
 } from "../../services/instances";
+import { unsupportedFieldsWithValue } from "../../services/unsupportedFields";
 import { fetchTypeFields, fetchTypes, typeLabel } from "../../services/types";
 import { Breadcrumbs, BreadcrumbItem as BreadcrumbTrailItem } from "../../components/Breadcrumbs";
 import { FieldAlternativesControls, useFieldAlternatives } from "../../components/InstanceAlternatives";
@@ -580,12 +581,10 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     () => fields.filter((field) => field.kind !== "UNSUPPORTED"),
     [fields],
   );
+  // Those without a value are left out
   const unsupportedFields = useMemo(
-    () =>
-      fields
-        .filter((field) => field.kind === "UNSUPPORTED")
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [fields],
+    () => unsupportedFieldsWithValue(fields, currentFieldValues),
+    [fields, currentFieldValues],
   );
 
   /** The errors of the last validation by the identifier of the field they concern */
