@@ -267,29 +267,34 @@
   }
 }
 
-.unsaved-action-dialog .modal-content {
+.unsaved-action-dialog .modal-content,
+.leave-confirmation-dialog .modal-content {
   border: 1px solid var(--mg-border);
   border-radius: var(--mg-radius-panel);
   overflow: hidden;
 }
 
-.unsaved-action-dialog .modal-header {
+.unsaved-action-dialog .modal-header,
+.leave-confirmation-dialog .modal-header {
   padding: 16px 20px;
   border-bottom: 1px solid var(--mg-border-subtle);
 }
 
-.unsaved-action-dialog .modal-title {
+.unsaved-action-dialog .modal-title,
+.leave-confirmation-dialog .modal-title {
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--mg-text);
 }
 
-.unsaved-action-dialog .modal-body {
+.unsaved-action-dialog .modal-body,
+.leave-confirmation-dialog .modal-body {
   padding: 16px 20px;
   background-color: var(--mg-surface-subtle);
 }
 
-.unsaved-action-dialog .modal-footer {
+.unsaved-action-dialog .modal-footer,
+.leave-confirmation-dialog .modal-footer {
   padding: 12px 20px;
   border-top: 1px solid var(--mg-border-subtle);
   background-color: var(--mg-surface);

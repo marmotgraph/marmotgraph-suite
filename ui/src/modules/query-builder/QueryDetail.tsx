@@ -13,6 +13,7 @@ import {
   faTrashAlt,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLeaveGuard } from "../../contexts/LeaveConfirmationContext";
 import ProblemMessage, { illustrationForStatus } from "../../components/ProblemMessage";
 import { HttpError, isNotFoundStatus } from "../../services/http";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -195,14 +196,34 @@ export function QueryDetail() {
   const currentText = useMemo(() => (specification ? JSON.stringify(specification, null, 2) : ""), [specification]);
   const hasChanges = !!model && (baseline === undefined ? !isQueryEmpty(model) : currentText !== baseline);
 
-  useEffect(() => {
-    if (!hasChanges) {
-      return;
-    }
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [hasChanges]);
+  /** Set while the page navigates away itself (after storing or deleting) - the change of the state isn't rendered yet */
+  const leaving = useRef(false);
+  const navigateAway = (to: string, options?: { replace?: boolean }) => {
+    leaving.current = true;
+    navigate(to, options);
+    leaving.current = false;
+  };
+  const queryName = model?.label.trim();
+  useLeaveGuard(
+    hasChanges
+      ? {
+          leaves: (current, next) =>
+            !leaving.current && (next.pathname !== current.pathname || next.search !== current.search),
+          title: "Leave with unsaved changes?",
+          message: (
+            <>
+              <p className="unsaved-action-summary">
+                {baseline === undefined
+                  ? `${queryName ? `The query "${queryName}"` : "The new query"} is not saved yet.`
+                  : `${queryName ? `The query "${queryName}"` : "The query"} has unsaved changes.`}
+              </p>
+              <p className="unsaved-action-intro mb-0">They are lost if you leave the query.</p>
+            </>
+          ),
+          leaveLabel: "Discard and leave",
+        }
+      : undefined,
+  );
 
   const space = findSpace(spaces, stored?.space);
   const isStored = !!stored;
@@ -261,7 +282,7 @@ export function QueryDetail() {
     justStored.current = id;
     apply(loaded, document, specificationText(loaded));
     setDialog(undefined);
-    navigate(`/queries/${id}`, { replace: !isStored });
+    navigateAway(`/queries/${id}`, { replace: !isStored });
   };
 
   const handleSave = () => {
@@ -293,8 +314,7 @@ export function QueryDetail() {
   const handleDelete = async () => {
     const token = await getAccessToken();
     await deleteQuery(token, queryId);
-    setBaseline(currentText);
-    navigate("/queries");
+    navigateAway("/queries");
   };
 
   const copyId = () => {

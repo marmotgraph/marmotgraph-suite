@@ -5,6 +5,8 @@ import "./App.css";
 import Layout from "./views/Layout";
 import NotFound from "./views/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
+import LeaveEditorGuard from "./components/LeaveEditorGuard";
+import { LeaveConfirmationProvider } from "./contexts/LeaveConfirmationContext";
 import { InstancesProvider } from "./contexts/InstancesContext";
 import { UnsavedInstancesProvider } from "./contexts/UnsavedInstancesContext";
 import { ToolsProvider } from "./contexts/ToolsContext";
@@ -28,11 +30,13 @@ import ToolsHome from "./modules/tools/ToolsHome";
 
 function App() {
   return (
+    <LeaveConfirmationProvider>
     <InstancesProvider>
       <UnsavedInstancesProvider>
         <ToolsProvider>
         <ConfigurationModeProvider>
         <MaintenanceStatusProvider>
+        <LeaveEditorGuard />
         <Layout>
         <ErrorBoundary>
         <Routes>
@@ -60,6 +64,7 @@ function App() {
         </ToolsProvider>
       </UnsavedInstancesProvider>
     </InstancesProvider>
+    </LeaveConfirmationProvider>
   );
 }
 
