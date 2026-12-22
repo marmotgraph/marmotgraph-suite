@@ -15,6 +15,7 @@ import {
   linkedInstanceStatusDescription,
 } from "../modules/editor/editorMockData";
 import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
+import { resolveLinkFromDraft } from "./outgoingDraftLinks";
 import LinkedInstancesEditModal from "./LinkedInstancesEditModal";
 import LinkedInstancesModal from "./LinkedInstancesModal";
 import "./LinkedInstancesField.css";
@@ -62,7 +63,12 @@ export default function LinkedInstancesField({
   const [showViewModal, setShowViewModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const displayInstances = useMemo(
-    () => enrichLinkedInstancesWithDrafts(linkedInstances, getDraft),
+    // Links to unsaved instances are unknown to the backend - they are shown by their draft
+    () =>
+      enrichLinkedInstancesWithDrafts(
+        linkedInstances.map((instance) => resolveLinkFromDraft(instance, getDraft)),
+        getDraft,
+      ),
     [getDraft, linkedInstances],
   );
   // While editing, the tags are plain information - the instances are managed in the dialog

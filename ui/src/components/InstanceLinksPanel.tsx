@@ -23,6 +23,7 @@ import RevLinkIcon from "../assets/icons/RevLink.svg";
 import RevDirLinkIcon from "../assets/icons/RevDirLink.svg";
 import NoLinksIcon from "../assets/icons/NoLinks.svg";
 import LinksModal from "./LinksModal";
+import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
 import "./InstanceLinksPanel.css";
 import { typeColors } from "../modules/editor/typeColors";
 
@@ -534,6 +535,8 @@ export function LinkItem({
     | "linkStatus"
     | "hasDirectLinks"
     | "hasReverseLinks"
+    | "isDraft"
+    | "isNew"
   >;
   onLinkClick: (instanceId: string) => void;
   /** Which side of the open instance this card sits on, so a connector can be drawn */
@@ -593,6 +596,10 @@ export function LinkItem({
             />
           )}
           {linkedInstanceDisplayName(link)}
+          <LinkedInstanceDraftBadge
+            instance={link}
+            className="linked-instance-draft-badge--inline"
+          />
         </div>
         <div className="link-meta">
           <span className="link-id">

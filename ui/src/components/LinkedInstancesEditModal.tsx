@@ -271,6 +271,7 @@ export default function LinkedInstancesEditModal({
           instanceId: instance.instanceId,
           instanceName: instance.instanceName,
           type: instance.type,
+          typeColor: instance.typeColor,
           // The name is the value of the label field of the type - so it is stored with the instance
           fieldValues: labelProperty
             ? { ...emptyInstanceFieldValues, [labelProperty]: instance.instanceName }
@@ -299,10 +300,16 @@ export default function LinkedInstancesEditModal({
   }, [linkedInstances, removeDraft]);
 
   const handleCreateInstances = useCallback(
-    (instances: LinkedInstance[]) => {
-      if (instances.length === 0) {
+    (created: LinkedInstance[]) => {
+      if (created.length === 0) {
         return;
       }
+      // Shown in the color of their type - as the stored instances are
+      const instances = created.map((instance) => {
+        const typeIdentifier = typeIdentifiersByLabel.get(instance.type);
+        const color = types.find((type) => type.identifier === typeIdentifier)?.color;
+        return color ? { ...instance, typeColor: color } : instance;
+      });
 
       // A single link can only ever use one new instance - it replaces the one created before
       const replacedIds = single ? new Set(sessionCreatedIdsRef.current) : new Set<string>();
@@ -331,7 +338,7 @@ export default function LinkedInstancesEditModal({
           .filter((instanceId) => single || !previous.includes(instanceId)),
       ]);
     },
-    [discardSessionCreatedInstances, registerCreatedInstances, single],
+    [discardSessionCreatedInstances, registerCreatedInstances, single, typeIdentifiersByLabel, types],
   );
 
   const handleTypeToggle = (type: string) => {

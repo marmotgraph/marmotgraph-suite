@@ -17,6 +17,7 @@ import {
   linkedInstanceStatusDescription,
 } from "../modules/editor/editorMockData";
 import LinkedInstanceDraftBadge from "./LinkedInstanceDraftBadge";
+import { resolveLinkFromDraft } from "./outgoingDraftLinks";
 import { SearchBar } from "./SearchBar";
 import { typeColors } from "../modules/editor/typeColors";
 import { FilterPill } from "./FilterPill";
@@ -43,7 +44,11 @@ export default function LinkedInstancesModal({
 }: LinkedInstancesModalProps) {
   const { getDraft } = useUnsavedInstances();
   const displayInstances = useMemo(
-    () => enrichLinkedInstancesWithDrafts(linkedInstances, getDraft),
+    () =>
+      enrichLinkedInstancesWithDrafts(
+        linkedInstances.map((instance) => resolveLinkFromDraft(instance, getDraft)),
+        getDraft,
+      ),
     [getDraft, linkedInstances],
   );
   const [searchInput, setSearchInput] = useState("");

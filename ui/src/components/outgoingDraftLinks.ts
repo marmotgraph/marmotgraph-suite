@@ -1,0 +1,165 @@
+import { UnsavedInstanceDraft } from "../contexts/UnsavedInstancesContext";
+import { InstanceFieldValues, LinkedInstance } from "../modules/editor/editorMockData";
+import { InstanceDetail, InstanceField } from "../services/instances";
+
+/** A link field of the open instance with its current (possibly unsaved) value. */
+export type OutgoingLinkField = Pick<InstanceField, "label" | "kind"> & { value: unknown };
+
+type GetDraft = (instanceId: string) => UnsavedInstanceDraft | undefined;
+
+function isLinkField(field: Pick<InstanceField, "kind">) {
+  return field.kind === "LINK" || field.kind === "LINKS";
+}
+
+/** The id an unresolved link may point to: the identifier itself, or its last segment (if it is an IRI). */
+function candidateIds(identifier: string): string[] {
+  const lastSegment = identifier.split(/[/#]/).pop();
+  return lastSegment && lastSegment !== identifier ? [identifier, lastSegment] : [identifier];
+}
+
+function linkedInstancesOf(value: unknown): LinkedInstance[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return values.filter(
+    (v): v is LinkedInstance =>
+      typeof v === "object" && v !== null && typeof (v as LinkedInstance).instanceId === "string",
+  );
+}
+
+/** The instance the client knows for an unresolved link - the first one found for its identifier */
+function findKnown<T>(identifier: string, lookup: (id: string) => T | undefined): T | undefined {
+  for (const id of candidateIds(identifier)) {
+    const known = lookup(id);
+    if (known) {
+      return known;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The link to an instance only known on the client (by its unsaved draft and / or as linked in the form) - undefined
+ * if it is neither. It is flagged as new while the instance is not saved.
+ */
+function clientLink(
+  instanceId: string,
+  fieldLabel: string | undefined,
+  draft: UnsavedInstanceDraft | undefined,
+  known: LinkedInstance | undefined,
+): LinkedInstance | undefined {
+  if (!draft && !known) {
+    return undefined;
+  }
+  const isNew = Boolean(draft?.isNew);
+  return {
+    instanceId,
+    // The draft follows the label as it is edited
+    instanceName: draft?.instanceName || known?.instanceName || instanceId,
+    type: draft?.type || known?.type || "",
+    typeColor: draft?.typeColor || known?.typeColor,
+    space: draft?.space || known?.space || "",
+    ...(fieldLabel !== undefined ? { fieldLabel } : {}),
+    hasDirectLinks: known?.hasDirectLinks,
+    // It is linked by the open instance
+    hasReverseLinks: true,
+    linkStatus: "resolved",
+    ...(isNew ? { isDraft: true, isNew: true } : {}),
+  };
+}
+
+/**
+ * Resolves a link the backend doesn't know the target of if it points to an unsaved instance - so it is shown by its
+ * name (flagged as new) instead of as an unknown connection. Other links are returned as they are.
+ */
+export function resolveLinkFromDraft(link: LinkedInstance, getDraft: GetDraft): LinkedInstance {
+  if (link.linkStatus !== "unresolved") {
+    return link;
+  }
+  const id = candidateIds(link.instanceId).find((candidate) => getDraft(candidate));
+  return (id && clientLink(id, link.fieldLabel, getDraft(id), undefined)) || link;
+}
+
+/**
+ * The outgoing links as known on the client: the backend only knows the stored instances, so a link to an instance that
+ * is not saved yet is missing (as long as the link isn't saved either) or unresolved (once it is). Such links are taken
+ * from the link fields and the unsaved drafts instead - flagged as new while the linked instance is not saved.
+ */
+export function outgoingLinksWithDrafts(
+  directLinks: LinkedInstance[],
+  linkFields: OutgoingLinkField[],
+  getDraft: GetDraft,
+): LinkedInstance[] {
+  /** The instances linked in the form - by their id (an unresolved one tells nothing about its target) */
+  const formInstances = new Map<string, LinkedInstance>();
+  linkFields.forEach((field) =>
+    linkedInstancesOf(field.value)
+      .filter((instance) => instance.linkStatus !== "unresolved")
+      .forEach((instance) => formInstances.set(instance.instanceId, instance)),
+  );
+
+  const links = directLinks.map((link) => {
+    if (link.linkStatus !== "unresolved") {
+      return link;
+    }
+    const id = findKnown(link.instanceId, (candidate) =>
+      getDraft(candidate) || formInstances.has(candidate) ? candidate : undefined,
+    );
+    return (id && clientLink(id, link.fieldLabel, getDraft(id), formInstances.get(id))) || link;
+  });
+
+  // The new instances linked in the form but not stored with the instance yet
+  linkFields.filter(isLinkField).forEach((field) => {
+    const fieldLabel = field.label.trim();
+    linkedInstancesOf(field.value).forEach((instance) => {
+      const draft = getDraft(instance.instanceId);
+      if (!draft?.isNew) {
+        return;
+      }
+      const listed = links.some(
+        (link) => link.instanceId === instance.instanceId && (link.fieldLabel ?? "").trim() === fieldLabel,
+      );
+      if (!listed) {
+        links.push(clientLink(instance.instanceId, field.label, draft, instance)!);
+      }
+    });
+  });
+  return links;
+}
+
+/**
+ * The instance as stored - with the links to instances not saved yet taken from the values that were saved: the backend
+ * can't resolve them, so they would be shown as unknown connections otherwise. The draft decides whether they are new.
+ */
+export function withClientLinks(stored: InstanceDetail, savedValues: InstanceFieldValues): InstanceDetail {
+  if (!stored.fields) {
+    return stored;
+  }
+  let patched = false;
+  const fields = stored.fields.map((field) => {
+    if (!isLinkField(field)) {
+      return field;
+    }
+    const saved = new Map(
+      linkedInstancesOf(savedValues[field.identifier])
+        .filter((instance) => instance.linkStatus !== "unresolved")
+        .map((instance) => [instance.instanceId, instance]),
+    );
+    const resolve = (link: LinkedInstance) => {
+      if (link.linkStatus !== "unresolved") {
+        return link;
+      }
+      const known = findKnown(link.instanceId, (id) => saved.get(id));
+      if (!known) {
+        return link;
+      }
+      patched = true;
+      const { isDraft: _isDraft, isNew: _isNew, ...resolved } = known;
+      return { ...resolved, linkStatus: "resolved" as const };
+    };
+    if (Array.isArray(field.value)) {
+      return { ...field, value: linkedInstancesOf(field.value).map(resolve) };
+    }
+    const [single] = linkedInstancesOf(field.value);
+    return single ? { ...field, value: resolve(single) } : field;
+  });
+  return patched ? { ...stored, fields } : stored;
+}

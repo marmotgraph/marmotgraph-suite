@@ -16,6 +16,8 @@ export type UnsavedInstanceDraft = {
   instanceId: string;
   instanceName: string;
   type: string;
+  /** The color of the type - so links to the instance can be shown in it before it is saved */
+  typeColor?: string;
   fieldValues: InstanceFieldValues;
   updatedAt: number;
   isNew?: boolean;

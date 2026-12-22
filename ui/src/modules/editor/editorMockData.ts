@@ -206,6 +206,9 @@ export function normalizeLinkedInstanceForStorage(
     type: instance.type,
     space: instance.space,
   };
+  if (instance.typeColor) {
+    normalized.typeColor = instance.typeColor;
+  }
   const draftMetadata = getStoredDraftMetadata(instance);
 
   if (draftMetadata.isDraft) {

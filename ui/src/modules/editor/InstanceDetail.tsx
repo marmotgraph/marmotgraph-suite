@@ -57,6 +57,7 @@ import InstanceLinksPanel, {
 } from "../../components/InstanceLinksPanel";
 import IncomingLinksPanel from "../../components/IncomingLinksPanel";
 import InstanceLinkConnectors from "../../components/InstanceLinkConnectors";
+import { outgoingLinksWithDrafts, withClientLinks } from "../../components/outgoingDraftLinks";
 import UnsavedActionDialog, { orderDraftsForSave } from "../../components/UnsavedActionDialog";
 import { isCreatedInstance, persistUnsavedDraft } from "../../components/persistUnsavedDraft";
 import UnsavedInstancesPanel from "../../components/UnsavedInstancesPanel";
@@ -644,6 +645,19 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     [changedFieldLabels, spaceChanged],
   );
 
+  // Links to instances not saved yet are listed as well - flagged as new
+  const outgoingLinks = useMemo(
+    () =>
+      outgoingLinksWithDrafts(
+        instance?.directLinks ?? [],
+        fields
+          .filter((field) => field.kind === "LINK" || field.kind === "LINKS")
+          .map((field) => ({ ...field, value: currentFieldValues[field.identifier] })),
+        getDraft,
+      ),
+    [currentFieldValues, fields, getDraft, instance?.directLinks],
+  );
+
   const rawDraft = getDraft(instanceId)?.rawJson;
   const validationResults =
     !isNewInstance && instance?.validation && instance.validation.length > 0
@@ -675,6 +689,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
         instanceId,
         instanceName: instanceName ?? instance.instanceName,
         type: instance.type,
+        typeColor: instance.typeColor,
         fieldValues: currentFieldValues,
         baseline,
         updatedAt: Date.now(),
@@ -777,6 +792,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
       instanceId,
       instanceName: instanceName ?? instance.instanceName,
       type: instance.type,
+      typeColor: instance.typeColor,
       fieldValues: savedFieldValues,
       updatedAt: Date.now(),
       changedFieldLabels: [RAW_JSON_LABEL],
@@ -883,7 +899,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
       .then((stored) => {
         removeDraft(instanceId);
         setSpaceOverride(undefined);
-        setInstance(stored);
+        setInstance(withClientLinks(stored, currentFieldValues));
         if (!isNewInstance) {
           updateListedInstance(instanceId, { space: stored.space });
         }
@@ -1025,7 +1041,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     setSpaceOverride(undefined);
   };
 
-  const hasOutgoingLinks = (instance.directLinks?.length ?? 0) > 0;
+  const hasOutgoingLinks = outgoingLinks.length > 0;
   const hasIncomingLinks = incomingLinks.some((group) =>
     group.types.some((entry) => (entry.total ?? entry.links.length) > 0),
   );
@@ -1443,7 +1459,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
 
         <aside className="instance-detail-side instance-detail-side--direct">
           <InstanceLinksPanel
-            links={instance?.directLinks || []}
+            links={outgoingLinks}
             onLinkClick={handleLinkClick}
             title="Outgoing Links"
             collapsed={collapsedSides.outgoing}
