@@ -1,13 +1,25 @@
 import React, { useMemo, useState } from "react";
 import { useTypes } from "../hooks/useTypes";
 import { typeLabel } from "../services/types";
+import { typeColors } from "../modules/editor/typeColors";
+import { FilterTypeLabel } from "./InstanceFilterPanel";
+import "../modules/editor/EditorHome.css";
+import "./TypeListFilter.css";
 
 type EntityType = {
   name: string;
   identifier: string;
+  description?: string;
+  color?: string;
 };
 
-/** Lists the types known to the core (loaded when the dialog is opened) to pick the one of the new instance from. */
+/** From this many types on, the number of matches is shown */
+const MATCH_COUNT_THRESHOLD = 8;
+
+/**
+ * Lists the types known to the core (loaded when the dialog is opened) to pick the one of the new instance from - each
+ * as in the type filter of the instance list: its color, its name, and its identifier.
+ */
 export default function TypeListFilter({
   onTypeSelect,
 }: {
@@ -18,15 +30,24 @@ export default function TypeListFilter({
   const types = useMemo<EntityType[]>(
     () =>
       knownTypes
-        .map((type) => ({ name: typeLabel(type), identifier: type.identifier }))
+        .map((type) => ({
+          name: typeLabel(type),
+          identifier: type.identifier,
+          description: type.description,
+          color: type.color || typeColors[typeLabel(type)],
+        }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [knownTypes],
   );
   const [filter, setFilter] = useState("");
   const [selectedType, setSelectedType] = useState<EntityType | null>(null);
 
-  const filteredTypes = types.filter((t) =>
-    t.name.toLowerCase().includes(filter.toLowerCase()),
+  // Types of different vocabularies often share a name - so they are found by their identifier as well
+  const query = filter.trim().toLowerCase();
+  const filteredTypes = types.filter(
+    (t) =>
+      t.name.toLowerCase().includes(query) ||
+      t.identifier.toLowerCase().includes(query),
   );
 
   const handleSelectType = (type: EntityType) => {
@@ -35,37 +56,40 @@ export default function TypeListFilter({
   };
 
   return (
-    <div>
+    <div className="type-select">
       <input
         type="text"
-        className="form-control form-control-sm mb-3"
+        className="form-control form-control-sm type-select-search"
         placeholder="Filter types..."
+        aria-label="Filter types"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
+      {query && types.length > MATCH_COUNT_THRESHOLD && (
+        <div className="instance-filter-match-count text-muted">
+          {filteredTypes.length} of {types.length}
+        </div>
+      )}
       {/* Scrolls on its own so a long list of types doesn't push the dialog beyond the screen */}
-      <div
-        className="list-group list-group-flush border rounded"
-        style={{ maxHeight: "40vh", overflowY: "auto" }}
-      >
+      <div className="type-select-options">
         {filteredTypes.length > 0 ? (
-          filteredTypes.map((type) => (
-            <button
-              type="button"
-              key={type.identifier}
-              className="list-group-item list-group-item-action"
-              style={{
-                backgroundColor: selectedType?.identifier === type.identifier ? "#e9ecef" : "transparent",
-                color: selectedType?.identifier === type.identifier ? "#212529" : "inherit",
-              }}
-              aria-pressed={selectedType?.identifier === type.identifier}
-              onClick={() => handleSelectType(type)}
-            >
-              <span className="fw-semibold">{type.name}</span>
-            </button>
-          ))
+          filteredTypes.map((type) => {
+            const selected = selectedType?.identifier === type.identifier;
+            return (
+              <button
+                type="button"
+                key={type.identifier}
+                className={`type-select-option${selected ? " type-select-option--selected" : ""}`}
+                title={type.description}
+                aria-pressed={selected}
+                onClick={() => handleSelectType(type)}
+              >
+                <FilterTypeLabel url={type.identifier} name={type.name} color={type.color} />
+              </button>
+            );
+          })
         ) : (
-          <div className="list-group-item text-muted">
+          <div className="type-select-empty text-muted">
             {types.length === 0
               ? "No types available"
               : `No types found matching "${filter}"`}
@@ -73,9 +97,13 @@ export default function TypeListFilter({
         )}
       </div>
       {selectedType && (
-        <div className="mt-3 p-2 bg-light border rounded">
-          <small className="text-muted">Selected: </small>
-          <strong>{selectedType.name}</strong>
+        <div className="type-select-selected">
+          <span className="type-select-selected-kicker">Selected</span>
+          <FilterTypeLabel
+            url={selectedType.identifier}
+            name={selectedType.name}
+            color={selectedType.color}
+          />
         </div>
       )}
     </div>
