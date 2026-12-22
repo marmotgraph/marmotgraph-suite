@@ -107,6 +107,8 @@ export type IncomingLink = Pick<
   | "linkStatus"
   | "hasDirectLinks"
   | "hasReverseLinks"
+  | "isDraft"
+  | "isNew"
 >;
 
 /** The instances of a type linking to an instance - more of them can be loaded with the nextMarker if there is one. */

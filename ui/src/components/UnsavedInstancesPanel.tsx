@@ -21,6 +21,7 @@ import { typeColors } from "../modules/editor/typeColors";
 import NoLinksIcon from "../assets/icons/NoLinks.svg";
 import UnsavedActionDialog, { linkedInstanceIds, orderDraftsForSave } from "./UnsavedActionDialog";
 import { isCreatedInstance, persistUnsavedDraft } from "./persistUnsavedDraft";
+import { savedDraftLinks } from "./clientIncomingLinks";
 import "./UnsavedInstancesPanel.css";
 
 /** The open rail lines up with the search bar. On a page without one, it lines up with the top of the page content. */
@@ -95,7 +96,7 @@ export default function UnsavedInstancesPanel({
   const navigate = useNavigate();
   const { getAccessToken } = useAuth();
   const { addInstance, instances } = useInstances();
-  const { drafts, removeDraft } = useUnsavedInstances();
+  const { drafts, removeDraft, recordSavedLinks } = useUnsavedInstances();
   const [isExpanded, setIsExpanded] = useState(false);
   const railTop = useRailTop();
   // The header slot is rendered with the subnav, which commits before this panel. undefined: not looked up yet.
@@ -201,7 +202,10 @@ export default function UnsavedInstancesPanel({
     const request =
       draft.instanceId === currentInstanceId && onSaveCurrent
         ? onSaveCurrent()
-        : saveDraft(draft).then(() => removeDraft(draft.instanceId));
+        : saveDraft(draft).then(() => {
+            removeDraft(draft.instanceId);
+            recordSavedLinks(draft.instanceId, savedDraftLinks(draft));
+          });
     return request
       .catch((e: unknown) => {
         setSaveErrors((previous) => ({

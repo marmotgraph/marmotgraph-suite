@@ -879,7 +879,8 @@ describe("InstanceDetail", () => {
     it("expands the identifiers if a draft of the instance navigated to has added some", async () => {
       renderNavigable("", {
         instanceId: "other",
-        instanceName: "other",
+        // The links to the instance show the name of its draft
+        instanceName: "Link to other",
         type: "Building",
         fieldValues: { "http://schema.org/identifier": ["hq", "bern-hq"] },
         updatedAt: 1,
@@ -960,7 +961,8 @@ describe("InstanceDetail", () => {
     it("reflects the mode of a draft in the URL", async () => {
       renderNavigable("", {
         instanceId: "other",
-        instanceName: "other",
+        // The links to the instance show the name of its draft
+        instanceName: "Link to other",
         type: "Building",
         fieldValues: { "http://schema.org/identifier": ["hq", "bern-hq"] },
         updatedAt: 1,

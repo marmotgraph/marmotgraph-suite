@@ -58,6 +58,13 @@ import InstanceLinksPanel, {
 import IncomingLinksPanel from "../../components/IncomingLinksPanel";
 import InstanceLinkConnectors from "../../components/InstanceLinkConnectors";
 import { outgoingLinksWithDrafts, withClientLinks } from "../../components/outgoingDraftLinks";
+import {
+  clientIncomingLinks,
+  clientOutgoingLinks,
+  incomingLinksWithDraftChanges,
+  mergeIncomingLinks,
+  savedDraftLinks,
+} from "../../components/clientIncomingLinks";
 import UnsavedActionDialog, { orderDraftsForSave } from "../../components/UnsavedActionDialog";
 import { isCreatedInstance, persistUnsavedDraft } from "../../components/persistUnsavedDraft";
 import UnsavedInstancesPanel from "../../components/UnsavedInstancesPanel";
@@ -215,7 +222,14 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
   const navigate = useNavigate();
   const { getAccessToken } = useAuth();
   const { addInstance, deleteInstances, instances, updateInstance: updateListedInstance } = useInstances();
-  const { drafts: unsavedDrafts, getDraft, upsertDraft, removeDraft } = useUnsavedInstances();
+  const {
+    drafts: unsavedDrafts,
+    getDraft,
+    upsertDraft,
+    removeDraft,
+    linkedFrom,
+    recordSavedLinks,
+  } = useUnsavedInstances();
   const [searchParams, setSearchParams] = useSearchParams();
   const [baseline, setBaseline] = useState<InstanceFieldValues>(
     emptyInstanceFieldValues,
@@ -368,7 +382,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
   const [loadError, setLoadError] = useState<string>();
   /** The HTTP status the instance was refused with - to tell a missing instance (404) apart from other failures */
   const [loadErrorStatus, setLoadErrorStatus] = useState<number>();
-  const [incomingLinks, setIncomingLinks] = useState<IncomingLinks[]>([]);
+  const [loadedIncomingLinks, setIncomingLinks] = useState<IncomingLinks[]>([]);
   const [incomingLinksLoading, setIncomingLinksLoading] =
     useState(!isNewInstance);
   const [incomingLinksError, setIncomingLinksError] = useState<string>();
@@ -515,6 +529,16 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     [incomingLinksLoadingMore],
   );
 
+  // The links the backend can't tell about - from unsaved instances, or to this one while it is not saved
+  const incomingLinks = useMemo(
+    () =>
+      mergeIncomingLinks(
+        incomingLinksWithDraftChanges(instanceId, loadedIncomingLinks, getDraft),
+        clientIncomingLinks(instanceId, unsavedDrafts, linkedFrom[instanceId]),
+      ),
+    [getDraft, instanceId, linkedFrom, loadedIncomingLinks, unsavedDrafts],
+  );
+
   const typeColor =
     instance?.typeColor || (instance && typeColors[instance.type]) || "var(--mg-type-fallback)";
 
@@ -563,6 +587,16 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
   );
   const fieldLabels = useMemo(
     () => new Map(fields.map((field) => [field.identifier, field.label])),
+    [fields],
+  );
+  /** The labels of the link fields - kept with the draft, so the instances it links to can tell how */
+  const linkFieldLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        fields
+          .filter((field) => field.kind === "LINK" || field.kind === "LINKS")
+          .map((field) => [field.identifier, field.label]),
+      ),
     [fields],
   );
   /** The fields and the identifiers - as their changes are named */
@@ -685,9 +719,15 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     }
 
     if (!areInstanceFieldValuesEqual(currentFieldValues, baseline) || spaceChanged) {
+      // The draft is named by the label as edited - so the links to the instance show it before it is saved
+      const labelField = fields.find((field) => field.labelProperty);
+      const editedLabel = labelField ? currentFieldValues[labelField.identifier] : undefined;
       upsertDraft({
         instanceId,
-        instanceName: instanceName ?? instance.instanceName,
+        instanceName:
+          typeof editedLabel === "string" && editedLabel.trim()
+            ? editedLabel.trim()
+            : (instanceName ?? instance.instanceName),
         type: instance.type,
         typeColor: instance.typeColor,
         fieldValues: currentFieldValues,
@@ -699,6 +739,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
         moveToSpace: !isNewInstance && spaceChanged ? selectedSpace : undefined,
         changedFieldLabels: pendingChangeLabels,
         hasReverseLinks,
+        linkFieldLabels,
       });
       return;
     }
@@ -733,6 +774,8 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     hasReverseLinks,
     instanceName,
     isEditMode,
+    fields,
+    linkFieldLabels,
     isFieldValuesReady,
     isNewInstance,
     newInstanceSpace,
@@ -798,6 +841,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
       changedFieldLabels: [RAW_JSON_LABEL],
       rawJson,
       hasReverseLinks,
+      linkFieldLabels,
     });
   };
 
@@ -898,6 +942,21 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
       })
       .then((stored) => {
         removeDraft(instanceId);
+        // The instances not saved yet don't know they are linked from here - unless told
+        recordSavedLinks(
+          stored.instanceId,
+          clientOutgoingLinks(
+            {
+              instanceId: stored.instanceId,
+              instanceName: stored.instanceName,
+              type: stored.type,
+              typeColor: stored.typeColor,
+              space: stored.space,
+            },
+            currentFieldValues,
+            linkFieldLabels,
+          ),
+        );
         setSpaceOverride(undefined);
         setInstance(withClientLinks(stored, currentFieldValues));
         if (!isNewInstance) {
@@ -973,6 +1032,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
         try {
           const stored = await persistUnsavedDraft(token, draft);
           removeDraft(draft.instanceId);
+          recordSavedLinks(draft.instanceId, savedDraftLinks(draft));
           if (draft.isNew && isCreatedInstance(stored)) {
             addInstance({
               id: instances.length + 1,

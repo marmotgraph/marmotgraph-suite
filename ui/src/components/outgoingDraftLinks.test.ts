@@ -1,7 +1,7 @@
 import { UnsavedInstanceDraft } from "../contexts/UnsavedInstancesContext";
 import { LinkedInstance } from "../modules/editor/editorMockData";
 import { InstanceDetail } from "../services/instances";
-import { outgoingLinksWithDrafts, resolveLinkFromDraft, withClientLinks } from "./outgoingDraftLinks";
+import { outgoingLinksWithDrafts, resolveLinkFromDraft, withClientLinks, withDraftChanges } from "./outgoingDraftLinks";
 
 const NEW_ID = "9f1c2d3e-0000-4000-8000-000000000001";
 
@@ -171,5 +171,48 @@ describe("withClientLinks", () => {
   it("returns the stored instance if there is nothing to resolve", () => {
     const stored_ = instance([stored]);
     expect(withClientLinks(stored_, { authors: [stored] })).toBe(stored_);
+  });
+});
+
+describe("withDraftChanges", () => {
+  const changedDraft: UnsavedInstanceDraft = {
+    instanceId: "stored-1",
+    instanceName: "John Roe (edited)",
+    type: "Person",
+    fieldValues: {},
+    updatedAt: 1,
+    moveToSpace: "otherspace",
+  };
+
+  it("shows the unsaved changes of a saved instance - flagged as draft", () => {
+    expect(withDraftChanges(stored, changedDraft)).toEqual({
+      ...stored,
+      instanceName: "John Roe (edited)",
+      space: "otherspace",
+      isDraft: true,
+      isNew: false,
+    });
+  });
+
+  it("applies to the outgoing links and the field values", () => {
+    const getDraft = drafts(changedDraft);
+    expect(outgoingLinksWithDrafts([stored], [], getDraft)[0]).toMatchObject({ instanceName: "John Roe (edited)", isDraft: true });
+    expect(resolveLinkFromDraft(stored, getDraft)).toMatchObject({ instanceName: "John Roe (edited)", isDraft: true });
+  });
+
+  it("shows the edited name of a new instance - still flagged as new", () => {
+    expect(withDraftChanges(newLinked, { ...newDraft, instanceName: "Jane Smith" })).toMatchObject({
+      instanceName: "Jane Smith",
+      space: "myspace",
+      isDraft: true,
+      isNew: true,
+    });
+    expect(resolveLinkFromDraft(newLinked, drafts({ ...newDraft, instanceName: "Jane Smith" })).instanceName).toBe("Jane Smith");
+  });
+
+  it("leaves links without changes and restricted ones as they are", () => {
+    expect(withDraftChanges(stored, undefined)).toBe(stored);
+    const restricted: LinkedInstance = { ...stored, linkStatus: "restricted" };
+    expect(withDraftChanges(restricted, changedDraft)).toBe(restricted);
   });
 });

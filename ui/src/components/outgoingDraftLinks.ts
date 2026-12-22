@@ -67,12 +67,33 @@ function clientLink(
 }
 
 /**
+ * A link to an instance with unsaved changes - shown as changed (e.g. by its edited label or the space it is moved to)
+ * and flagged as draft, or as new if the instance is not saved yet. Links the user can't read are returned as they are.
+ */
+export function withDraftChanges<T extends Pick<LinkedInstance, "instanceName" | "space" | "linkStatus" | "isDraft" | "isNew">>(
+  link: T,
+  draft: UnsavedInstanceDraft | undefined,
+): T {
+  if (!draft || (link.linkStatus && link.linkStatus !== "resolved")) {
+    return link;
+  }
+  const space = draft.isNew ? draft.space : draft.moveToSpace;
+  return {
+    ...link,
+    instanceName: draft.instanceName || link.instanceName,
+    ...(space ? { space } : {}),
+    isDraft: true,
+    isNew: Boolean(draft.isNew),
+  };
+}
+
+/**
  * Resolves a link the backend doesn't know the target of if it points to an unsaved instance - so it is shown by its
- * name (flagged as new) instead of as an unknown connection. Other links are returned as they are.
+ * name (flagged as new) instead of as an unknown connection. A link to a saved instance shows its unsaved changes.
  */
 export function resolveLinkFromDraft(link: LinkedInstance, getDraft: GetDraft): LinkedInstance {
   if (link.linkStatus !== "unresolved") {
-    return link;
+    return withDraftChanges(link, getDraft(link.instanceId));
   }
   const id = candidateIds(link.instanceId).find((candidate) => getDraft(candidate));
   return (id && clientLink(id, link.fieldLabel, getDraft(id), undefined)) || link;
@@ -98,7 +119,7 @@ export function outgoingLinksWithDrafts(
 
   const links = directLinks.map((link) => {
     if (link.linkStatus !== "unresolved") {
-      return link;
+      return withDraftChanges(link, getDraft(link.instanceId));
     }
     const id = findKnown(link.instanceId, (candidate) =>
       getDraft(candidate) || formInstances.has(candidate) ? candidate : undefined,

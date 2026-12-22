@@ -19,6 +19,7 @@ import {
   formatSpaceFilterValue,
 } from "./FilterPillsOverflow";
 import LinkedInstancesCreatePanel from "./LinkedInstancesCreatePanel";
+import { resolveLinkFromDraft } from "./outgoingDraftLinks";
 import { MultiSelectFilterDropdown } from "./MultiSelectFilterDropdown";
 import InstanceSingleSelectList from "./InstanceSingleSelectList";
 import InstanceTransferList, { InstanceListPaging, matchesSearch } from "./InstanceTransferList";
@@ -214,7 +215,11 @@ export default function LinkedInstancesEditModal({
     [loadedInstances, getDraft],
   );
   const enrichedLinkedInstances = useMemo(
-    () => enrichLinkedInstancesWithDrafts(linkedInstances, getDraft),
+    () =>
+      enrichLinkedInstancesWithDrafts(
+        linkedInstances.map((instance) => resolveLinkFromDraft(instance, getDraft)),
+        getDraft,
+      ),
     [getDraft, linkedInstances],
   );
   const [createdInstances, setCreatedInstances] = useState<LinkedInstance[]>([]);
