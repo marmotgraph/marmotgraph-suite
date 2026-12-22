@@ -227,8 +227,18 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
   const [newInstanceType] = useState(
     () => searchParams.get("type") || getDraft(instanceId)?.typeIdentifier || "",
   );
-  /** The space the new instance is created in (chosen when it was created for a link) */
-  const [newInstanceSpace] = useState(() => getDraft(instanceId)?.space);
+  /**
+   * The space the new instance is created in (chosen when it was created for a link, or the one of the instance
+   * created before it with "Create another")
+   */
+  const [newInstanceSpace] = useState(
+    () => getDraft(instanceId)?.space ?? (searchParams.get("space") || undefined),
+  );
+  /**
+   * Opens another new instance of the same type in the same space once the new instance is saved - stays ticked on the
+   * instances opened this way
+   */
+  const [createAnother, setCreateAnother] = useState(() => searchParams.get("another") === "1");
   /**
    * The space chosen while editing. Cleared as soon as another instance is shown, so a choice does not
    * follow the user to the next one.
@@ -898,6 +908,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
           // The instance is known to the core from now on - it is shown as any other instance
           navigate(`/editor/instances/${stored.instanceId}${modeSearch("edit")}`, { replace: true });
         }
+        return stored;
       })
       .catch((e: unknown) => {
         console.error("Failed to save the instance", e);
@@ -928,13 +939,16 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     const ordered = orderDraftsForSave(catalog, saveIncludedIds);
     setConfirmSave(false);
     const failures: string[] = [];
+    const createAnotherOf = isNewInstance && createAnother ? newInstanceType : undefined;
+    let createAnotherIn: string | undefined;
     void (async () => {
       const token = await getAccessToken();
       let parentError: string | undefined;
       for (const draft of ordered) {
         if (draft.instanceId === instanceId) {
           try {
-            await handleSave();
+            const stored = await handleSave();
+            createAnotherIn = stored.space;
           } catch (error) {
             parentError = error instanceof Error ? error.message : String(error);
           }
@@ -968,6 +982,12 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
           [parentError, failures.length > 0 ? `Could not save linked instances. ${failures.join(" ")}` : undefined]
             .filter(Boolean)
             .join(" "),
+        );
+      } else if (createAnotherOf && createAnotherIn) {
+        // Like "Create new instance" with the same type - the id is generated on the client
+        navigate(
+          `/editor/instances/${crypto.randomUUID()}?new=1&type=${encodeURIComponent(createAnotherOf)}` +
+            `&space=${encodeURIComponent(createAnotherIn)}&another=1`,
         );
       }
     })();
@@ -1337,32 +1357,46 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
                           Delete instance
                         </Button>
                       )}
-                      <div
-                        className={`instance-form-actions-commit${changedFieldKeys.size === 0 && !spaceChanged ? " instance-form-actions-commit--unchanged" : ""}`}
-                        title={changedFieldKeys.size === 0 && !spaceChanged ? "Nothing to change" : undefined}
-                      >
-                        <Button
-                          type="button"
-                          variant="outline-secondary"
-                          onClick={handleReset}
-                          disabled={(changedFieldKeys.size === 0 && !spaceChanged) || saving}
+                      {/* "Create another" sits on top of the buttons it applies to */}
+                      <div className="instance-form-actions-end">
+                        {isNewInstance && (
+                          <Form.Check
+                            type="checkbox"
+                            id={`create-another-${instanceId}`}
+                            className="instance-create-another"
+                            label="Create another"
+                            checked={createAnother}
+                            onChange={(e) => setCreateAnother(e.target.checked)}
+                            disabled={saving}
+                          />
+                        )}
+                        <div
+                          className={`instance-form-actions-commit${changedFieldKeys.size === 0 && !spaceChanged ? " instance-form-actions-commit--unchanged" : ""}`}
+                          title={changedFieldKeys.size === 0 && !spaceChanged ? "Nothing to change" : undefined}
                         >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="dark"
-                          onClick={() => {
-                            setSaveIncludedIds([instanceId]);
-                            setConfirmSave(true);
-                          }}
-                          disabled={(changedFieldKeys.size === 0 && !spaceChanged) || saving}
-                        >
-                          {saving && (
-                            <Spinner animation="border" size="sm" className="me-2" />
-                          )}
-                          Save
-                        </Button>
+                          <Button
+                            type="button"
+                            variant="outline-secondary"
+                            onClick={handleReset}
+                            disabled={(changedFieldKeys.size === 0 && !spaceChanged) || saving}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="dark"
+                            onClick={() => {
+                              setSaveIncludedIds([instanceId]);
+                              setConfirmSave(true);
+                            }}
+                            disabled={(changedFieldKeys.size === 0 && !spaceChanged) || saving}
+                          >
+                            {saving && (
+                              <Spinner animation="border" size="sm" className="me-2" />
+                            )}
+                            Save
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1422,7 +1456,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
       <UnsavedInstancesPanel
         currentInstanceId={instanceId}
         onDiscardCurrent={resetToSaved}
-        onSaveCurrent={handleSave}
+        onSaveCurrent={() => handleSave().then(() => undefined)}
       />
       <UnsavedActionDialog
         show={confirmSave}

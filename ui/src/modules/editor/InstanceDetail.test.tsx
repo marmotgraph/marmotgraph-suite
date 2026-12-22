@@ -560,6 +560,61 @@ describe("InstanceDetail", () => {
     expect(updateInstance).not.toHaveBeenCalled();
   });
 
+  it("opens another new instance of the same type in the same space when 'Create another' is ticked", async () => {
+    const device = "https://example.org/types/Device";
+    const serialNumber = "https://example.org/serialNumber";
+    const instanceId = "7d3c5b52-4d4b-4d0e-9a3e-2f6f2b1c8e03";
+    vi.mocked(fetchTypes).mockResolvedValue([{ identifier: device, name: "Device", labelProperty: serialNumber }]);
+    vi.mocked(fetchTypeFields).mockResolvedValue([
+      { identifier: serialNumber, label: "Serial number", kind: "TEXT", required: true, readOnly: false },
+    ]);
+    const stored = {
+      instanceId,
+      type: "Device",
+      instanceName: "SN-42",
+      space: "shared",
+      permissions: "View, Edit",
+      releaseStatus: "in progress" as const,
+      fields: [],
+      directLinks: [],
+    };
+    vi.mocked(createInstance).mockResolvedValue(stored);
+    vi.mocked(fetchInstance).mockResolvedValue(stored);
+    vi.mocked(fetchIncomingLinks).mockResolvedValue([]);
+    function LocationProbe() {
+      const location = useLocation();
+      return <div data-testid="location">{location.pathname}{location.search}</div>;
+    }
+    render(
+      <MemoryRouter initialEntries={[`/editor/instances/${instanceId}?new=1&type=${encodeURIComponent(device)}&space=shared`]}>
+        <UnsavedInstancesProvider>
+          <LocationProbe />
+          <Routes>
+            <Route path="/editor/instances/:instanceId" element={<InstanceDetail />} />
+          </Routes>
+        </UnsavedInstancesProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("button", { name: "Save" });
+    fireEvent.change(within(document.querySelector(".instance-form") as HTMLElement).getByRole("textbox"), { target: { value: "SN-42" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Create another" }));
+    await confirmInstanceSave();
+
+    // Created in the space carried over from the instance created before
+    await waitFor(() =>
+      expect(createInstance).toHaveBeenCalledWith("token", instanceId, device, { [serialNumber]: "SN-42" }, "shared"),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("location").textContent).toMatch(
+        new RegExp(`^/editor/instances/(?!${instanceId})[^?]+\\?new=1&type=${encodeURIComponent(device).replace(/\./g, "\\.")}&space=shared&another=1$`),
+      ),
+    );
+    // The form of the next one is empty again - ready to create yet another one
+    expect(await screen.findByRole("heading", { level: 2 })).toHaveTextContent("New instance");
+    expect(screen.getByRole("checkbox", { name: "Create another" })).toBeChecked();
+  });
+
   describe("a draft of a new instance reopened from the unsaved instances", () => {
     const device = "https://example.org/types/Device";
     const serialNumber = "https://example.org/serialNumber";
