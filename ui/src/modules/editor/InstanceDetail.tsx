@@ -93,6 +93,7 @@ import NoLinksIcon from "../../assets/icons/NoLinks.svg";
 import ProblemMessage, { illustrationForStatus } from "../../components/ProblemMessage";
 import { HttpError, isNotFoundStatus } from "../../services/http";
 import "./InstanceDetail.css";
+import { preferredInstanceMode, rememberPreferredInstanceMode } from "./preferredInstanceMode";
 import { typeColors } from "./typeColors";
 
 /** The ways an instance can be shown - switched by the icons in the header */
@@ -111,11 +112,14 @@ const INSTANCE_MODES: Array<{ mode: InstanceMode; icon: IconDefinition }> = [
   { mode: "info", icon: faCircleInfo },
 ];
 
-/** The modes which are kept in the URL (e.g. ?edit=1) - without any of them, the instance is shown in the read mode */
-const URL_MODES: InstanceMode[] = ["raw", "release", "edit", "info", "review"];
+/**
+ * The modes which are kept in the URL (e.g. ?edit=1) - without any of them, the instance is shown in the mode the user
+ * chose last. The read mode is only named (?read=1) if it differs from that choice (e.g. after discarding the changes).
+ */
+const URL_MODES: InstanceMode[] = ["raw", "release", "edit", "info", "review", "read"];
 
-const modeFromUrl = (searchParams: URLSearchParams): InstanceMode =>
-  URL_MODES.find((mode) => searchParams.get(mode) === "1") ?? "read";
+const modeFromUrl = (searchParams: URLSearchParams): InstanceMode | undefined =>
+  URL_MODES.find((mode) => searchParams.get(mode) === "1");
 
 const modeSearch = (mode: InstanceMode) => (mode === "read" ? "" : `?${mode}=1`);
 
@@ -269,17 +273,24 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     setSpaceState({ id: instanceId, space });
   }, [instanceId]);
   /**
-   * The mode asked for by the URL - a new instance always shows its form. It is kept when navigating between instances
-   * and stays even if the user lacks the permission for it on one of them (see mode): the next instance they are allowed
-   * to use it on shows it again.
+   * The mode the user chose last - read once when the editor shows an instance (so a choice made in another tab does
+   * not switch the mode of the instance shown) and only changed by choosing a mode explicitly.
+   */
+  const [preferredMode, setPreferredMode] = useState<InstanceMode>(
+    () => preferredInstanceMode(INSTANCE_MODES.map(({ mode }) => mode)) ?? "read",
+  );
+  /**
+   * The mode asked for by the URL (the preferred one if it asks for none) - a new instance always shows its form. It is
+   * kept when navigating between instances and stays even if the user lacks the permission for it on one of them (see
+   * mode): the next instance they are allowed to use it on shows it again.
    */
   const location = useLocation();
   /** Where the instance was when it got created - it stays in the edit mode until the URL tells so */
   const [createdAtLocation, setCreatedAtLocation] = useState<string>();
   const requestedMode: InstanceMode =
-    isNewInstance || createdAtLocation === location.key ? "edit" : modeFromUrl(searchParams);
+    isNewInstance || createdAtLocation === location.key ? "edit" : (modeFromUrl(searchParams) ?? preferredMode);
   const requestMode = useCallback(
-    (target: InstanceMode) => {
+    (target: InstanceMode, preferred: InstanceMode = preferredMode) => {
       if (target === requestedMode) {
         return;
       }
@@ -287,7 +298,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
         (previous) => {
           const next = new URLSearchParams(previous);
           URL_MODES.forEach((urlMode) => next.delete(urlMode));
-          if (target !== "read") {
+          if (target !== "read" || preferred !== "read") {
             next.set(target, "1");
           }
           return next;
@@ -295,7 +306,7 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
         { replace: true },
       );
     },
-    [requestedMode, setSearchParams],
+    [preferredMode, requestedMode, setSearchParams],
   );
   /** Shows the comments on the instance as a whole */
   const [isInstanceCommentsOpen, setIsInstanceCommentsOpen] = useState(true);
@@ -890,7 +901,10 @@ function InstanceDetailView({ instanceId }: Readonly<{ instanceId: string }>) {
     if (target === "edit") {
       setBaseline(savedFieldValues);
     }
-    requestMode(target);
+    // Only an explicit choice changes the mode the next instances are opened in
+    setPreferredMode(target);
+    rememberPreferredInstanceMode(target);
+    requestMode(target, target);
   };
 
   // A failure to load the comments is always shown - the fields can't tell about their comments without them

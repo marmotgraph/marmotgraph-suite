@@ -182,6 +182,7 @@ describe("InstanceDetail", () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     querySpaces.current = { data: [], error: undefined };
   });
 
@@ -773,6 +774,7 @@ describe("InstanceDetail", () => {
           <RouterProbe />
           <Link to="/editor">to list</Link>
           <Link to="/editor/instances/other">open other from the list</Link>
+          <Link to="/editor/instances/readonly">open readonly from the list</Link>
           <Routes>
             <Route path="/editor" element={<div>Instance list</div>} />
             <Route path="/editor/instances/:instanceId" element={<InstanceDetail />} />
@@ -974,14 +976,56 @@ describe("InstanceDetail", () => {
       expect(modeButton("Edit")).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("starts over when coming back from the list", async () => {
+    const backToList = async () => {
+      fireEvent.click(screen.getByRole("link", { name: "to list" }));
+      await screen.findByText("Instance list");
+    };
+    const openFromList = async (target: "other" | "readonly") => {
+      fireEvent.click(screen.getByRole("link", { name: `open ${target} from the list` }));
+      await screen.findByRole("heading", { name: target });
+    };
+
+    it("opens the next instance from the list in the mode chosen last", async () => {
       renderNavigable();
 
       fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-      fireEvent.click(screen.getByRole("link", { name: "to list" }));
-      await screen.findByText("Instance list");
-      fireEvent.click(screen.getByRole("link", { name: "open other from the list" }));
-      await screen.findByRole("heading", { name: "other" });
+      await backToList();
+      await openFromList("other");
+
+      expect(modeButton("Edit")).toHaveAttribute("aria-pressed", "true");
+      expect(location()).toBe("/editor/instances/other");
+    });
+
+    it("keeps the mode chosen last after a read-only instance was shown in the read mode", async () => {
+      renderNavigable();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+      await backToList();
+      await openFromList("readonly");
+      expect(modeButton("Read")).toHaveAttribute("aria-pressed", "true");
+      await backToList();
+      await openFromList("other");
+
+      expect(modeButton("Edit")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("opens the next instance from the list in the read mode once it is chosen", async () => {
+      renderNavigable();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+      fireEvent.click(modeButton("Read"));
+      await backToList();
+      await openFromList("other");
+
+      expect(modeButton("Read")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("doesn't remember a mode requested by the URL", async () => {
+      renderNavigable("?edit=1");
+
+      await screen.findByRole("heading", { name: "editable" });
+      await backToList();
+      await openFromList("other");
 
       expect(modeButton("Read")).toHaveAttribute("aria-pressed", "true");
     });
