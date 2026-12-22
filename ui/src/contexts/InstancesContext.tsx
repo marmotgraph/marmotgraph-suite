@@ -42,7 +42,9 @@ interface InstancesContextType {
   updateInstance: (instanceId: string, updates: Partial<InstanceSummary>) => void;
   deleteInstances: (instanceIds: string[]) => void;
   getInstance: (instanceId: string) => InstanceSummary | undefined;
-  /** Requests the instances to be loaded - they are kept (and reloaded when the query changes) from then on */
+  /** Requests the instances to be loaded - they are kept (and reloaded when the query changes) from then on. Requesting
+   *  them again (e.g. when returning to the list from the detail of an instance) loads them again, since they have
+   *  likely changed meanwhile. */
   requestInstances: () => void;
   /** Loads the instances of the current query again - e.g. when the search is run once more with the same term */
   reloadInstances: () => void;
@@ -74,10 +76,14 @@ export function InstancesProvider({ children }: Readonly<{ children: ReactNode }
   const [releaseStatusFilter, setReleaseStatusFilter] = useState<ReleaseStatus[]>(initial.releaseStatusFilter);
   const [sort, setSort] = useState<InstanceSort | null>(initial.sort);
   const [requested, setRequested] = useState<boolean>(false);
-  const requestInstances = useCallback(() => setRequested(true), []);
   // Changing it loads the instances again even though the query is the same
   const [reloadCount, setReloadCount] = useState<number>(0);
   const reloadInstances = useCallback(() => setReloadCount((count) => count + 1), []);
+  // The first request is batched with the reload into a single load
+  const requestInstances = useCallback(() => {
+    setRequested(true);
+    reloadInstances();
+  }, [reloadInstances]);
 
   useEffect(() => {
     if (!requested) {
