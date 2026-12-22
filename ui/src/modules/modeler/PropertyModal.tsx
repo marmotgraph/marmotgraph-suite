@@ -110,7 +110,7 @@ export default function PropertyModal({
     () => type.properties[0]?.identifier ?? types.flatMap((t) => t.properties)[0]?.identifier ?? type.identifier,
     [type, types],
   );
-  const effectiveIdentifier = property?.identifier ?? identifier ?? suggestIdentifier(specification?.name ?? "", example);
+  const effectiveIdentifier = property?.identifier ?? identifier ?? suggestIdentifier(specification?.name ?? "", example, true);
   const duplicate = !property && type.properties.some((p) => p.identifier === effectiveIdentifier);
   const known = widgetKind(specification?.widget);
   const holds = known?.kind.holds;

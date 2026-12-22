@@ -373,15 +373,27 @@ export function incomingRelations(types: ModelType[], type: string): Relation[] 
   return relations(types).filter((relation) => relation.target === type);
 }
 
+/** Turns a human readable label into a camel cased local name - e.g. "Date of birth" or "date-of-birth" to "dateOfBirth". */
+export function camelCase(label: string): string {
+  const words = label.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const joined = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("");
+  return joined.charAt(0).toLowerCase() + joined.slice(1);
+}
+
 /**
  * Suggests a full name for a new type or property based on an existing one - e.g. "https://example.org/types/Room"
- * for "Room" and "https://example.org/types/Device". The name is used as is if it already is an IRI.
+ * for "Room" and "https://example.org/types/Device". The name is used as is if it already is an IRI. Property names
+ * are normalized to camel case ("Located in" becomes "locatedIn").
  */
-export function suggestIdentifier(name: string, example?: string): string {
+export function suggestIdentifier(name: string, example?: string, property = false): string {
   const trimmed = name.trim();
-  if (!trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed) || !example) {
+  if (!trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
     return trimmed;
   }
+  const localName = property ? camelCase(trimmed) : trimmed.replace(/\s+/g, "");
+  if (!example) {
+    return localName;
+  }
   const namespace = example.substring(0, Math.max(example.lastIndexOf("/"), example.lastIndexOf("#")) + 1);
-  return namespace + trimmed.replace(/\s+/g, "");
+  return namespace + localName;
 }

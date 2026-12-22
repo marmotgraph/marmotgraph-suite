@@ -68,6 +68,14 @@ describe("suggestIdentifier", () => {
     expect(suggestIdentifier("name", "https://schema.org/description")).toBe("https://schema.org/name");
   });
 
+  it("camel cases property names", () => {
+    expect(suggestIdentifier("Located in", LOCATED_IN, true)).toBe("https://example.org/locatedIn");
+    expect(suggestIdentifier("date-of_birth (ISO)", LOCATED_IN, true)).toBe("https://example.org/dateOfBirthISO");
+    expect(suggestIdentifier("BirthDate", LOCATED_IN, true)).toBe("https://example.org/birthDate");
+    expect(suggestIdentifier("Address 2", undefined, true)).toBe("address2");
+    expect(suggestIdentifier("https://other.org/Thing", LOCATED_IN, true)).toBe("https://other.org/Thing");
+  });
+
   it("keeps full names", () => {
     expect(suggestIdentifier("https://other.org/Thing", DEVICE)).toBe("https://other.org/Thing");
   });
