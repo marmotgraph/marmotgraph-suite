@@ -114,9 +114,6 @@ export default function UnsavedInstancesPanel({
   const selectedCount = drafts.filter((draft) => selectedIds.has(draft.instanceId)).length;
   const allSelected = canSelect && selectedCount === drafts.length;
   const someSelected = selectedCount > 0 && !allSelected;
-  const selectedSaving = drafts.some(
-    (draft) => selectedIds.has(draft.instanceId) && savingIds.has(draft.instanceId),
-  );
 
   useEffect(() => {
     setSelectedIds((current) => {
@@ -237,10 +234,12 @@ export default function UnsavedInstancesPanel({
     );
   };
 
-  const selectedDrafts = drafts.filter((draft) => selectedIds.has(draft.instanceId));
-  const bulkScope = allSelected ? "all" : "selected";
-  const saveLabel = `Save ${bulkScope} (${selectedCount})`;
-  const cancelLabel = `Discard ${bulkScope} changes (${selectedCount})`;
+  // Without a selection, the bulk actions apply to all drafts.
+  const bulkDrafts = selectedCount > 0 ? drafts.filter((draft) => selectedIds.has(draft.instanceId)) : drafts;
+  const bulkScope = someSelected ? "selected" : "all";
+  const bulkSaving = bulkDrafts.some((draft) => savingIds.has(draft.instanceId));
+  const saveLabel = `Save ${bulkScope} (${bulkDrafts.length})`;
+  const cancelLabel = `Discard ${bulkScope} (${bulkDrafts.length})`;
   const openAction = (
     action: PendingAction["action"],
     instanceIds: string[],
@@ -481,7 +480,7 @@ export default function UnsavedInstancesPanel({
                 </>
               )}
             </div>
-            {canSelect && selectedCount > 0 && (
+            {canSelect && (
               <div className="unsaved-instances-panel-actions">
                 <Button
                   type="button"
@@ -491,11 +490,11 @@ export default function UnsavedInstancesPanel({
                   onClick={() =>
                     openAction(
                       "cancel",
-                      selectedDrafts.map((draft) => draft.instanceId),
-                      allSelected ? "all" : "selected",
+                      bulkDrafts.map((draft) => draft.instanceId),
+                      bulkScope,
                     )
                   }
-                  disabled={selectedSaving}
+                  disabled={bulkSaving}
                 >
                   <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
                   {cancelLabel}
@@ -508,14 +507,14 @@ export default function UnsavedInstancesPanel({
                   onClick={() =>
                     openAction(
                       "save",
-                      selectedDrafts.map((draft) => draft.instanceId),
-                      allSelected ? "all" : "selected",
+                      bulkDrafts.map((draft) => draft.instanceId),
+                      bulkScope,
                     )
                   }
-                  disabled={selectedSaving}
-                  aria-busy={selectedSaving}
+                  disabled={bulkSaving}
+                  aria-busy={bulkSaving}
                 >
-                  {selectedSaving ? (
+                  {bulkSaving ? (
                     <Spinner animation="border" size="sm" role="status" />
                   ) : (
                     <FontAwesomeIcon icon={faFloppyDisk} aria-hidden="true" />

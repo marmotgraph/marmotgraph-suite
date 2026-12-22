@@ -22,7 +22,7 @@ const TITLES: Record<UnsavedAction, Record<UnsavedActionScope, string>> = {
 
 const CONFIRM_LABELS: Record<UnsavedAction, Record<UnsavedActionScope, string>> = {
   save: { all: "Save all", selected: "Save selected", one: "Save" },
-  cancel: { all: "Discard all changes", selected: "Discard selected changes", one: "Discard changes" },
+  cancel: { all: "Discard all", selected: "Discard selected", one: "Discard changes" },
 };
 
 /** The scope of the instances chosen - all of them, a selection of several, or a single one */

@@ -293,6 +293,25 @@
   background-color: var(--mg-surface-subtle);
 }
 
+/* Keep the dialog within the viewport so the footer stays reachable; the lists scroll inside. */
+.unsaved-action-dialog .modal-content {
+  max-height: calc(100dvh - var(--bs-modal-margin) * 2);
+}
+
+.unsaved-action-dialog .modal-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.unsaved-action-dialog .modal-body > .unsaved-action-issues {
+  flex: none;
+  max-height: min(200px, 25dvh);
+  overflow-y: auto;
+}
+
 .unsaved-action-dialog .modal-footer,
 .leave-confirmation-dialog .modal-footer {
   padding: 12px 20px;
@@ -367,6 +386,7 @@
 .unsaved-action-scroll {
   display: flex;
   flex-direction: column;
+  flex: 0 1 auto;
   gap: 12px;
   min-height: 0;
   max-height: min(360px, 50vh);
@@ -419,14 +439,6 @@
   .unsaved-action-dialog .modal-content {
     height: 80%;
     max-height: 80%;
-  }
-
-  .unsaved-action-dialog .modal-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
   }
 
   .unsaved-action-dialog .unsaved-action-scroll {
